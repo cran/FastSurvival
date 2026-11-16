@@ -46,7 +46,9 @@ The order is checked, and an error is given when it does not hold.}
 
 \item{data}{A data frame in which the variables of a formula given as
 \code{time} are evaluated. Used only with the formula interface; see
-\code{\link{formula_interface}}.}
+\code{\link{formula_interface}}. With the native pipe,
+\code{d |> wkm_fast(formula, ...)} uses the data frame \code{d} in
+the same way.}
 }
 \value{
 A named numeric vector of class \code{"wkm_fast"} with the weighted
@@ -72,11 +74,24 @@ w(t) = n G1(t) G2(t) / (n1 G1(t) + n2 G2(t)), where G1 and G2 are the
 Kaplan-Meier estimates of the censoring survival functions of the two
 groups. This weight gives less weight to regions with heavy censoring and
 stabilizes the variance in the
-tail. The choice \code{weight = "sqrtPF"} uses its square root, and
+tail. The choice \code{weight = "sqrtPF"} uses its square root (also
+studied by Pepe and Fleming, 1989), and
 \code{weight = "constant"} uses a weight of 1, in which case the numerator
 reduces to the difference in restricted mean survival time over the observed
-range. With \code{weight = "PF"} the result reproduces
-\code{nphsim::wkm.Stat} for data without tied times.
+range.
+
+The standard error is the square root of the pooled variance estimator of
+Pepe and Fleming (1989, p. 501) divided by \code{sqrt(n1 n2 / n)}. The
+estimator is minus the sum, over the event times t, of
+A(t)^2 dS(t) / (S(t) S(t-) w(t-)), where S is the pooled Kaplan-Meier
+estimate, dS(t) its jump at t, A(t) the integral from t to the largest
+observed time of the selected weight times S, and w the Pepe-Fleming weight,
+whatever weight is selected. Without censoring the Pepe-Fleming weight is 1,
+the weighted difference is the difference in mean survival times, and the
+variance estimate is the variance of the pooled sample, so the test is the
+two-sample z test (Pepe and Fleming, 1989, p. 501). Versions of FastSurvival
+before 2.0.0 divided by S(t-)^2 in place of S(t) S(t-), which gave a smaller
+variance.
 
 Because the integral extends to the largest observed time of the pooled
 data, the curve of a group whose follow-up ends earlier with a censored time
@@ -106,6 +121,7 @@ wkm_fast(time, event, group = g, control = 0)
 # Formula interface
 d <- data.frame(time, event, g)
 wkm_fast(Surv(time, event) ~ g, data = d)
+d |> wkm_fast(Surv(time, event) ~ g)
 
 }
 \references{

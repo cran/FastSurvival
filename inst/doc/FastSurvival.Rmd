@@ -30,14 +30,14 @@ library(FastSurvival)
 
 # Function families
 
-The package has two families of functions. Collett (2014) gives the
+The package has two families of functions. Collett (2023) gives the
 methodological background of the standard methods they implement.
 
 The estimation and testing functions operate on a single dataset and return
 an S3 object with a `print()` method. `survfit_fast()` evaluates the
 Kaplan-Meier estimate at a single time point. `survdiff_fast()` computes the
 log-rank test and its weighted and stratified variants. `coxph_fast()`
-returns a closed-form hazard ratio, the Pike-Halley Estimator. `rmst_fast()` returns the restricted mean
+fits the Cox proportional hazards model for two groups. `rmst_fast()` returns the restricted mean
 survival time, and `wmst_fast()` the window mean survival time over an
 interval. `milestone_fast()` compares survival at a milestone timepoint, and
 `medsurv_fast()` compares median survival times. `maxcombo_fast()` computes the
@@ -76,7 +76,7 @@ survfit_fast(ovarian$futime[ord], ovarian$fustat[ord],
 survdiff_fast(ovarian$futime, ovarian$fustat, ovarian$rx,
               control = 1, side = 1)
 
-# Hazard ratio via the Pike-Halley Estimator
+# Hazard ratio from the Cox model
 coxph_fast(ovarian$futime, ovarian$fustat, ovarian$rx,
            control = 1, side = 1)
 ```
@@ -96,21 +96,48 @@ fit <- coxph_fast(Surv(futime, fustat) ~ rx, data = ovarian, side = 1)
 as.data.frame(fit)
 exp(confint(fit))
 
-as.data.frame(rmst_fast(Surv(futime, fustat) ~ rx, data = ovarian,
-                        tau = 500))
+rmst_fast(Surv(futime, fustat) ~ rx, data = ovarian, tau = 500) |>
+  as.data.frame()
 ```
 
 `kmcurve_fast()` builds the Kaplan-Meier curves of a data set, and its
 `plot()` method can add the numbers at risk below the curves.
 
 ```{r km-plot, eval = requireNamespace("survival", quietly = TRUE), fig.width = 7, fig.height = 5}
-km <- kmcurve_fast(Surv(futime, fustat) ~ rx, data = ovarian)
-plot(km, risk_table = TRUE, conf.style = "band")
+kmcurve_fast(Surv(futime, fustat) ~ rx, data = ovarian) |>
+  plot(risk_table = TRUE, conf.style = "band")
+```
+
+# Chaining with the native pipe
+
+The functions can be chained with the native pipe `|>` of R. A data frame
+piped into an estimation or testing function is used as the data of its
+formula interface. The simulation functions take the data, or the result of
+the previous step, as their first argument, and `cutoff.looks` of
+`analysis_fast()` and `pairwise_fast()`, like `cutoff` of `switch_fast()`,
+also accepts a function of the data, so that cutoffs from a rule of
+`cutoff_fast()` are computed inside the chain. Here the final analysis is at
+180 events or at month 36, whichever comes first, and the nominal one-sided
+levels of the two looks are only for illustration.
+
+```{r pipe, eval = requireNamespace("survival", quietly = TRUE)}
+ovarian |> coxph_fast(Surv(futime, fustat) ~ rx, side = 1) |> as.data.frame()
+
+simdata_fast(nsim = 200, n = c(150, 150), a.time = c(0, 12),
+             a.rate = 300 / 12, e.median = list(12, 18),
+             d.hazard = 0.01, seed = 1) |>
+  analysis_fast(control = 1, side = 1,
+                cutoff.looks = function(x)
+                  cutoff_fast(x, event.looks = c(120, 180),
+                              max.time = c(NA, 36))) |>
+  simsummary_fast(p.col = "logrank.p", alpha = c(0.003, 0.024))
 ```
 
 # Where to go next
 
-Several further vignettes cover the package in depth. *Validation of
+Several further vignettes cover the package in depth. *Simulation studies
+with the native pipe* writes complete simulation studies as chains of the
+functions above. *Validation of
 FastSurvival* checks numerical agreement with established packages on a real
 clinical-trial dataset. *Speed comparison* quantifies the performance gain.
 *Group sequential design with the simulation trio* demonstrates
@@ -123,5 +150,5 @@ functions.
 
 # References
 
-Collett, D. (2014). *Modelling Survival Data in Medical Research* (3rd ed.).
+Collett, D. (2023). *Modelling Survival Data in Medical Research* (4th ed.).
 Chapman and Hall/CRC.

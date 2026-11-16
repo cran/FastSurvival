@@ -44,7 +44,10 @@ crossover opens:
 5. the OS analysis is run on the modified data.
 
 The interim analysis is unaffected by step 4 by construction, which is checked
-below.
+below. Switching rules that belong to the data-generating process, such as a
+switch after or before progression with a given hazard, are given to
+`simdata_fast()` directly (see the section on switching rules in the
+data-generating model).
 
 ## Design
 
@@ -69,30 +72,20 @@ df <- simdata_fast(
   d.hazard   = -log(1 - 0.05) / 12,
   seed       = seed
 )
-
-# Single-endpoint view of PFS (k = 1) or OS (k = 2) for analysis_fast().
-ep <- function(d, k) {
-  data.frame(
-    sim          = d$sim,
-    group        = d$group,
-    accrual_time = d$accrual_time,
-    tte          = d[[paste0("e", k, "_tte")]],
-    event        = d[[paste0("e", k, "_event")]]
-  )
-}
 ```
 
 ## PFS analysis and the crossover decision
 
 `cutoff_fast()` counts the PFS events (the columns `e1_tte` and `e1_event`) to
 find the analysis time of each trial, and `analysis_fast()` analyzes PFS at
-those times.
+those times, with the same columns given by `tte.col` and `event.col`.
 
 ```{r pfs}
-pfs_cut <- cutoff_fast(df, event.looks = 380,
-                       tte.col = "e1_tte", event.col = "e1_event")
-pfs_res <- analysis_fast(ep(df, 1), control = 1, cutoff.looks = pfs_cut,
-                         side = 1)
+pfs_cut <- df |>
+  cutoff_fast(event.looks = 380, tte.col = "e1_tte", event.col = "e1_event")
+pfs_res <- df |>
+  analysis_fast(control = 1, cutoff.looks = pfs_cut, side = 1,
+                tte.col = "e1_tte", event.col = "e1_event")
 pfs_pos <- (pfs_res$reached & pfs_res$logrank.p <= 0.025) %in% TRUE
 
 c(PFS_power = mean(pfs_pos),
@@ -114,22 +107,25 @@ Three scenarios are compared with the trial without switching.
   post-progression median survival of 18 months instead of 12.
 
 ```{r switching}
-sw_gated <- switch_fast(df, group = 1, when = "later", cutoff = pfs_cut,
-                        sims = pfs_pos, aft.factor = 1.3)
-sw_all   <- switch_fast(df, group = 1, when = "later", cutoff = pfs_cut,
-                        aft.factor = 1.3)
-sw_prog  <- switch_fast(df, group = 1, prob = 0.5, when = "intermediate",
-                        median = 18)
+sw_gated <- df |>
+  switch_fast(group = 1, when = "later", cutoff = pfs_cut, sims = pfs_pos,
+              aft.factor = 1.3)
+sw_all   <- df |>
+  switch_fast(group = 1, when = "later", cutoff = pfs_cut, aft.factor = 1.3)
+sw_prog  <- df |>
+  switch_fast(group = 1, prob = 0.5, when = "intermediate", median = 18)
 ```
 
 The OS analysis at the time of the PFS analysis is the same with and without
 switching, because every switch happens after that time.
 
 ```{r invariance}
-os_ia0 <- analysis_fast(ep(df, 2), control = 1, cutoff.looks = pfs_cut,
-                        side = 1)
-os_ia1 <- analysis_fast(ep(sw_gated, 2), control = 1, cutoff.looks = pfs_cut,
-                        side = 1)
+os_ia0 <- df |>
+  analysis_fast(control = 1, cutoff.looks = pfs_cut, side = 1,
+                tte.col = "e2_tte", event.col = "e2_event")
+os_ia1 <- sw_gated |>
+  analysis_fast(control = 1, cutoff.looks = pfs_cut, side = 1,
+                tte.col = "e2_tte", event.col = "e2_event")
 all.equal(os_ia0, os_ia1)
 ```
 
@@ -140,10 +136,12 @@ switching delays deaths and therefore the analysis.
 
 ```{r os-final}
 os_final <- function(d) {
-  cut <- cutoff_fast(d, event.looks = 350,
-                     tte.col = "e2_tte", event.col = "e2_event")
-  analysis_fast(ep(d, 2), control = 1, cutoff.looks = cut,
-                stat = c("logrank", "coxph"), side = 1)
+  d |>
+    analysis_fast(control = 1, stat = c("logrank", "coxph"), side = 1,
+                  tte.col = "e2_tte", event.col = "e2_event",
+                  cutoff.looks = \(x) cutoff_fast(x, event.looks = 350,
+                                                  tte.col = "e2_tte",
+                                                  event.col = "e2_event"))
 }
 
 scen <- list(
@@ -184,13 +182,16 @@ system.time({
                       h01.median = list(8, 12), h02.median = list(30, 36),
                       h12.median = list(12, 12),
                       d.hazard = -log(1 - 0.05) / 12, seed = seed)
-  pc  <- cutoff_fast(d0, event.looks = 380,
-                     tte.col = "e1_tte", event.col = "e1_event")
-  pr  <- analysis_fast(ep(d0, 1), control = 1, cutoff.looks = pc, side = 1)
+  pc  <- d0 |>
+    cutoff_fast(event.looks = 380, tte.col = "e1_tte", event.col = "e1_event")
+  pr  <- d0 |>
+    analysis_fast(control = 1, cutoff.looks = pc, side = 1,
+                  tte.col = "e1_tte", event.col = "e1_event")
   pos <- (pr$reached & pr$logrank.p <= 0.025) %in% TRUE
-  d1  <- switch_fast(d0, group = 1, when = "later", cutoff = pc, sims = pos,
-                     aft.factor = 1.3)
-  r1  <- os_final(d1)
+  r1  <- d0 |>
+    switch_fast(group = 1, when = "later", cutoff = pc, sims = pos,
+                aft.factor = 1.3) |>
+    os_final()
 })
 ```
 
@@ -217,9 +218,9 @@ big <- simdata_fast(
   nsim = n_rep, n = c(2000, 2000), a.time = c(0, 12), a.rate = 4000 / 12,
   h01.hazard = list(h01, h01 / f), h02.hazard = list(h02, h02 / f),
   h12.hazard = list(h12, h12 / f), seed = 7
-)
-big <- switch_fast(big, group = 1, prob = 0.6, when = "intermediate",
-                   aft.factor = f, seed = 8)
+) |>
+  switch_fast(group = 1, prob = 0.6, when = "intermediate", aft.factor = f,
+              seed = 8)
 
 suppressWarnings(suppressPackageStartupMessages({
   library(survival)
@@ -255,12 +256,90 @@ The mean of the estimates is close to the true value relative to its standard
 error, so the RPSFT method recovers the acceleration factor used to generate
 the switched survival times.
 
+## Switching rules in the data-generating model
+
+Some switching rules are part of the data-generating process rather than
+decisions taken at an analysis. `simdata_fast()` generates them in the
+illness-death model together with the other transitions:
+
+- `switch.prop`: a switch at progression with a given probability;
+- `h1s.hazard`: a switch after progression, for the patients who did not
+  switch at it, with a (piecewise) constant hazard that competes with death;
+- `h0s.hazard`: a switch before progression, after which progression and death
+  follow `h01.switch.hazard` and `h02.switch.hazard`; with
+  `e1.censor.switch = TRUE`, PFS is censored at the switch;
+- `h12.switch.hazard` or `switch.aft.factor`: the effect of a switch on
+  survival, as a new hazard or as an acceleration factor of the remaining
+  time.
+
+The post-progression hazards are functions of the time since progression by
+default (`switch.clock = "reset"`) or of the time since randomization
+(`switch.clock = "forward"`), and `h12.switch.clock` sets whether the
+post-switch hazard is measured from the switch or on the same clock. The rules
+follow the multistate model of the
+[DesignComplexSurvival](https://github.com/gosukehommaEX/DesignComplexSurvival)
+package; the script
+`validation/validate_switching.R` of the installed package compares the data
+of `simdata_fast()` with its analytic values and with independent simulations
+in Python.
+
+In the trial above, suppose that 30 percent of the control patients switch at
+progression, that the others switch after progression at 4 percent per month,
+and that 1 percent per month switch before progression, in which case PFS is
+censored at the switch. After a switch at or after progression the median
+survival is 18 months. After a switch before progression, death before
+progression keeps the control hazard (`h02.median` of 30 months), and death
+after a later progression has the median of 18 months, on the clock of
+`switch.clock` (from progression by default).
+
+```{r rules}
+df_rules <- simdata_fast(
+  nsim              = nsim,
+  n                 = c(300, 300),
+  a.time            = c(0, 18),
+  a.rate            = 600 / 18,
+  h01.median        = list(8, 12),
+  h02.median        = list(30, 36),
+  h12.median        = list(12, 12),
+  switch.prop       = list(0.3, 0),   # at progression
+  h1s.hazard        = list(0.04, 0),  # after progression, per month
+  h0s.hazard        = list(0.01, 0),  # before progression, per month
+  h12.switch.median = 18,             # survival after a switch
+  e1.censor.switch  = TRUE,           # PFS censored at an early switch
+  d.hazard          = -log(1 - 0.05) / 12,
+  seed              = seed
+)
+
+# Kind of switch in the control group, from the switch time and the time of
+# leaving the progression-free state
+ctl <- df_rules[df_rules$group == 1, ]
+kind <- ifelse(ctl$switched == 0, "no switch",
+               ifelse(ctl$switch_time < ctl$e1_surv_time,
+                      "before progression",
+                      ifelse(ctl$switch_time == ctl$e1_surv_time,
+                             "at progression", "after progression")))
+round(prop.table(table(kind)), 3)
+```
+
+The OS analysis of these data can be compared with the scenarios in the table
+above.
+
+```{r rules-os}
+r_rules <- os_final(df_rules)
+c(control_switched = round(mean(ctl$switched == 1), 3),
+  OS_power         = round(mean(r_rules$logrank.p <= 0.025, na.rm = TRUE), 3),
+  mean_HR          = round(exp(mean(r_rules$cox.coef, na.rm = TRUE)), 3))
+```
+
 ## Remarks
 
 `switch_fast()` covers switching rules whose timing is a function of the
 patient's own outcomes (progression), of an opening time per trial, or of both,
 with an effect on the remaining time to the terminal event given by an
-acceleration factor or by a new hazard. Designs in which an interim decision
+acceleration factor or by a new hazard. It can also be applied to data with
+the switching rules of `simdata_fast()`, for example for a crossover after an
+interim analysis; the patients who already switched are left unchanged.
+Designs in which an interim decision
 changes the enrollment or the randomization itself, such as dropping an arm and
 re-randomizing new patients, change the data-generating process and are outside
 this approach.
@@ -275,4 +354,4 @@ randomized trials using rank preserving structural failure time models.
 *Communications in Statistics - Theory and Methods*, 20(8), 2609-2631.
 
 Zhang, H. (2026). TrialSimulator: Clinical Trial Simulator. R package version
-1.35.8. https://CRAN.R-project.org/package=TrialSimulator
+1.39.0. https://CRAN.R-project.org/package=TrialSimulator

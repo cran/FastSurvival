@@ -46,20 +46,22 @@ data.frame(
 )
 
 ## ----cutoffs------------------------------------------------------------------
-cut <- cutoff_fast(dat, event.looks = c(150, 280), max.time = c(24, 48),
-                   min.gap = c(NA, 9))
+cut <- dat |>
+  cutoff_fast(event.looks = c(150, 280), max.time = c(24, 48),
+              min.gap = c(NA, 9))
 head(cut)
 colMeans(cut)
 
 ## ----analysis-----------------------------------------------------------------
 alpha_look <- c(0.002, 0.024)
 set.seed(1)
-res <- analysis_fast(dat, control = 1, cutoff.looks = cut,
-                     stat = c("logrank", "maxcombo"), side = 1,
-                     mc.alpha = alpha_look)
+res <- dat |>
+  analysis_fast(control = 1, cutoff.looks = cut,
+                stat = c("logrank", "maxcombo"), side = 1,
+                mc.alpha = alpha_look)
 
-oc_lr <- simsummary_fast(res, p.col = "logrank.p",  alpha = alpha_look)
-oc_mc <- simsummary_fast(res, p.col = "maxcombo.p", alpha = alpha_look)
+oc_lr <- res |> simsummary_fast(p.col = "logrank.p",  alpha = alpha_look)
+oc_mc <- res |> simsummary_fast(p.col = "maxcombo.p", alpha = alpha_look)
 data.frame(
   test             = c("Log-rank", "Max-combo"),
   reject_interim   = c(oc_lr[oc_lr$look == "1", "prob.stop.efficacy"],
@@ -70,17 +72,20 @@ data.frame(
 mean(res$maxcombo.p.exact, na.rm = TRUE)
 
 ## ----switching----------------------------------------------------------------
-sw <- switch_fast(dat, group = 1, when = "cutoff",
-                  cutoff = cut[, 1, drop = FALSE], aft.factor = 1.5)
-cut_sw <- cutoff_fast(sw, event.looks = c(150, 280), max.time = c(24, 48),
-                      min.gap = c(NA, 9))
+sw <- dat |>
+  switch_fast(group = 1, when = "cutoff", cutoff = cut[, 1, drop = FALSE],
+              aft.factor = 1.5)
+cut_sw <- sw |>
+  cutoff_fast(event.looks = c(150, 280), max.time = c(24, 48),
+              min.gap = c(NA, 9))
 all.equal(cut_sw[, 1], cut[, 1])
 
-res_sw <- analysis_fast(sw, control = 1, cutoff.looks = cut_sw,
-                        stat = "logrank", side = 1)
+res_sw <- sw |>
+  analysis_fast(control = 1, cutoff.looks = cut_sw, stat = "logrank",
+                side = 1)
 all.equal(res_sw$logrank.z[res_sw$look == 1], res$logrank.z[res$look == 1])
 
-oc_sw <- simsummary_fast(res_sw, p.col = "logrank.p", alpha = alpha_look)
+oc_sw <- res_sw |> simsummary_fast(p.col = "logrank.p", alpha = alpha_look)
 c(log_rank_power_without_switching = oc_lr[oc_lr$look == "overall", "cum.reject"],
   log_rank_power_with_crossover    = oc_sw[oc_sw$look == "overall", "cum.reject"])
 

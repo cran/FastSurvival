@@ -40,7 +40,9 @@
 #'   group variable.
 #' @param data A data frame in which the variables of a formula given as
 #'   \code{time} are evaluated. Used only with the formula interface; see
-#'   \code{\link{formula_interface}}.
+#'   \code{\link{formula_interface}}. With the native pipe,
+#'   \code{d |> kmcurve_fast(formula, ...)} uses the data frame \code{d} in
+#'   the same way.
 #'
 #' @return An object of class \code{kmcurve_fast}: a list with a logical
 #'   \code{two_group} flag, the group values and their labels, the per-group
@@ -69,6 +71,7 @@
 #' # Formula interface
 #' d <- data.frame(time, event, group)
 #' kmcurve_fast(Surv(time, event) ~ group, data = d)
+#' d |> kmcurve_fast(Surv(time, event) ~ group) |> plot()
 #'
 #' # Single-group object: pass group = NULL (or a single-level group)
 #' fit1 <- kmcurve_fast(time[group == 0], event[group == 0])
@@ -82,6 +85,14 @@
 #' @export
 kmcurve_fast <- function(time, event, group = NULL, control = NULL,
                          data = NULL) {
+  # Native pipe: d |> f(formula, ...) passes the data frame first and
+  # the formula second; it is handled as f(formula, data = d, ...)
+  pa <- if (!missing(event)) fastsurv_pipe_args(time, event, data)
+  if (!is.null(pa)) {
+    time <- pa$formula
+    event <- NULL
+    data <- pa$data
+  }
   # Formula interface: Surv(time, event) ~ group or ~ 1 evaluated in 'data'
   if (inherits(time, "formula")) {
     f <- fastsurv_formula(time, data,
@@ -163,74 +174,4 @@ kmcurve_fast <- function(time, event, group = NULL, control = NULL,
     ),
     class = "kmcurve_fast"
   )
-}
-
-# ------------------------------------------------------------------ #
-#  Internal helper: single-group Kaplan-Meier and Nelson-Aalen pieces
-# ------------------------------------------------------------------ #
-
-# Product-limit estimate with Greenwood standard error and Nelson-Aalen
-# increments for one group, computed in plain R.
-km_one_group <- function(t_in, e_in) {
-  n   <- length(t_in)
-  ord <- order(t_in)
-  tt  <- t_in[ord]
-  ee  <- as.integer(e_in[ord])
-  ev_t <- tt[ee == 1L]
-  cens <- tt[ee == 0L]
-
-  if (length(ev_t) == 0L) {
-    return(list(te = numeric(0), d = numeric(0), Y = numeric(0),
-                dLambda = numeric(0), surv = numeric(0), se = numeric(0),
-                cens = cens, n = n, n_event = 0L,
-                tmax = if (n > 0L) max(tt) else NA_real_))
-  }
-
-  te <- sort(unique(ev_t))
-  k  <- length(te)
-  d  <- as.numeric(tabulate(match(ev_t, te), nbins = k))
-  Y  <- vapply(te, function(u) sum(tt >= u), numeric(1L))
-
-  dLambda <- d / Y
-  surv    <- cumprod(1 - dLambda)
-  denom   <- Y * (Y - d)
-  gw_term <- ifelse(denom > 0, d / denom, 0)
-  se      <- surv * sqrt(cumsum(gw_term))
-
-  list(te = te, d = d, Y = Y, dLambda = dLambda, surv = surv, se = se,
-       cens = cens, n = n, n_event = length(ev_t), tmax = max(tt))
-}
-
-# Internal helper: place a legend at a keyword position computed explicitly from
-# par("usr"). Keyword positions passed straight to legend() can misbehave under
-# some multi-panel (mfrow) device states, so the corner coordinates and
-# justification are derived directly and passed as x, y, xjust, yjust.
-legend_fixed <- function(pos, inset = 0.04, ...) {
-  usr <- graphics::par("usr")
-  dx  <- inset * (usr[2L] - usr[1L])
-  dy  <- inset * (usr[4L] - usr[3L])
-  xl  <- usr[1L] + dx
-  xr  <- usr[2L] - dx
-  xc  <- (usr[1L] + usr[2L]) / 2
-  yb  <- usr[3L] + dy
-  yt  <- usr[4L] - dy
-  yc  <- (usr[3L] + usr[4L]) / 2
-  spec <- switch(
-    pos,
-    "topright"    = list(x = xr, y = yt, xj = 1,   yj = 1),
-    "topleft"     = list(x = xl, y = yt, xj = 0,   yj = 1),
-    "bottomright" = list(x = xr, y = yb, xj = 1,   yj = 0),
-    "bottomleft"  = list(x = xl, y = yb, xj = 0,   yj = 0),
-    "top"         = list(x = xc, y = yt, xj = 0.5, yj = 1),
-    "bottom"      = list(x = xc, y = yb, xj = 0.5, yj = 0),
-    "left"        = list(x = xl, y = yc, xj = 0,   yj = 0.5),
-    "right"       = list(x = xr, y = yc, xj = 1,   yj = 0.5),
-    "center"      = list(x = xc, y = yc, xj = 0.5, yj = 0.5),
-    NULL)
-  if (is.null(spec)) {
-    graphics::legend(pos, ...)
-  } else {
-    graphics::legend(x = spec$x, y = spec$y, xjust = spec$xj, yjust = spec$yj,
-                     ...)
-  }
 }

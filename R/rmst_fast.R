@@ -17,7 +17,8 @@
 #'
 #' RMST(tau) = integral over [0, tau] of S(u) du.
 #'
-#' The variance follows the Greenwood-type estimator
+#' The variance follows the Greenwood-type estimator (Tang, 2021,
+#' Section 2.2.1, without the small-sample correction factor proposed there)
 #'
 #' Var[RMST] = sum_\{t_i <= tau\} A_i^2 d_i / (n_i (n_i - d_i)),
 #'
@@ -31,8 +32,9 @@
 #' is diff = r1 - r0 with Var[diff] = v1 + v0, using the independence of the
 #' two groups. The ratio contrast is formed on the log scale by the delta
 #' method, Var[log(r1 / r0)] = v1 / r1^2 + v0 / r0^2, with the confidence
-#' interval exponentiated back to the ratio scale. These match the unadjusted
-#' contrasts reported by \code{survRM2}.
+#' interval exponentiated back to the ratio scale (Tang, 2021, Sections 2.2.1
+#' and 3.1). These match the unadjusted contrasts reported by
+#' \code{survRM2}.
 #'
 #' When \code{presorted = TRUE}, the input vectors are assumed to be sorted in
 #' ascending order of \code{time}; splitting into groups preserves the
@@ -70,12 +72,15 @@
 #'   The order is checked, and an error is given when it does not hold.
 #' @param data A data frame in which the variables of a formula given as
 #'   \code{time} are evaluated. Used only with the formula interface; see
-#'   \code{\link{formula_interface}}.
+#'   \code{\link{formula_interface}}. With the native pipe,
+#'   \code{d |> rmst_fast(formula, ...)} uses the data frame \code{d} in
+#'   the same way.
 #'
 #' @return An object of class \code{"rmst_fast"}, a named numeric vector. In
 #'   single-group mode it has length 4 with elements \code{rmst},
 #'   \code{std.err}, \code{lower}, and \code{upper}. In two-group mode it
-#'   contains the per-group RMST (\code{rmst.ctrl}, \code{rmst.trt}), the
+#'   contains the per-group RMST (\code{rmst.ctrl}, \code{rmst.trt}) and
+#'   their standard errors (\code{se.ctrl}, \code{se.trt}), the
 #'   difference contrast (\code{diff}, \code{se.diff}, \code{diff.lower},
 #'   \code{diff.upper}, \code{z.diff}, \code{p.diff}), and the ratio contrast
 #'   (\code{ratio}, \code{ratio.lower}, \code{ratio.upper}, \code{z.ratio},
@@ -111,6 +116,7 @@
 #' # Formula interface, and the result as a data frame
 #' d <- data.frame(time, event, group)
 #' as.data.frame(rmst_fast(Surv(time, event) ~ group, data = d, tau = 10))
+#' d |> rmst_fast(Surv(time, event) ~ group, tau = 10) |> as.data.frame()
 #'
 #' \donttest{
 #' # Validation against survRM2
@@ -125,6 +131,10 @@
 #' trials with a time-to-event outcome. \emph{BMC Medical Research
 #' Methodology}, \emph{13}, 152.
 #'
+#' Tang, Y. (2021). Some new confidence intervals for Kaplan-Meier based
+#' estimators from one and two sample survival data. \emph{Statistics in
+#' Medicine}, \emph{40}(23), 4961-4976.
+#'
 #' Uno, H., Claggett, B., Tian, L., et al. (2014). Moving beyond the hazard
 #' ratio in quantifying the between-group difference in survival analysis.
 #' \emph{Journal of Clinical Oncology}, \emph{32}(22), 2380-2385.
@@ -138,6 +148,14 @@
 rmst_fast <- function(time, event, group = NULL, control = NULL, side = 2,
                       conf.level = 0.95, tau, presorted = FALSE,
                       data = NULL) {
+  # Native pipe: d |> f(formula, ...) passes the data frame first and
+  # the formula second; it is handled as f(formula, data = d, ...)
+  pa <- if (!missing(event)) fastsurv_pipe_args(time, event, data)
+  if (!is.null(pa)) {
+    time <- pa$formula
+    event <- NULL
+    data <- pa$data
+  }
   # Formula interface: Surv(time, event) ~ group or ~ 1 evaluated in 'data'
   if (inherits(time, "formula")) {
     f <- fastsurv_formula(time, data,
@@ -266,6 +284,8 @@ rmst_fast <- function(time, event, group = NULL, control = NULL, side = 2,
   out <- c(
     rmst.ctrl   = r0,
     rmst.trt    = r1,
+    se.ctrl     = sqrt(v0),
+    se.trt      = sqrt(v1),
     diff        = est_diff,
     se.diff     = se_diff,
     diff.lower  = est_diff - z * se_diff,

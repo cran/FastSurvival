@@ -36,9 +36,10 @@
 #' the univariate normal is used. With two or three weights and a one-sided
 #' test, where the integration region is an orthant (all upper limits
 #' infinite), the deterministic
-#' \code{\link[mvtnorm]{TVPACK}} algorithm is used. For the two-sided test, whose
-#' region is a bounded rectangle, and for four or more weights, the randomized
-#' quasi-Monte-Carlo \code{\link[mvtnorm]{GenzBretz}} algorithm is used. It
+#' \code{\link[mvtnorm]{TVPACK}} algorithm of Genz (2004) is used. For the
+#' two-sided test, whose region is a bounded rectangle, and for four or more
+#' weights, the randomized quasi-Monte-Carlo \code{\link[mvtnorm]{GenzBretz}}
+#' algorithm, based on the transformation of Genz (1992), is used. It
 #' uses R's random-number generator, so call \code{set.seed()} beforehand for
 #' reproducible p-values, and it stops when its error estimate falls below
 #' \code{abseps} or after \code{maxpts} function evaluations, whichever comes
@@ -100,7 +101,9 @@
 #'   values reduce the integration error at a higher computing cost.
 #' @param data A data frame in which the variables of a formula given as
 #'   \code{time} are evaluated. Used only with the formula interface; see
-#'   \code{\link{formula_interface}}.
+#'   \code{\link{formula_interface}}. With the native pipe,
+#'   \code{d |> maxcombo_fast(formula, ...)} uses the data frame \code{d} in
+#'   the same way.
 #'
 #' @return An object of class \code{"maxcombo_fast"}, a named numeric vector of
 #'   length two with elements \code{statistic} (the max-combo statistic;
@@ -138,6 +141,7 @@
 #'
 #' # Formula interface
 #' maxcombo_fast(Surv(futime, fustat) ~ rx, data = ovarian, side = 1)
+#' ovarian |> maxcombo_fast(Surv(futime, fustat) ~ rx, side = 1)
 #'
 #' \donttest{
 #' # Cross-check against simtrial::maxcombo (one-sided)
@@ -154,6 +158,14 @@
 #' }
 #'
 #' @references
+#' Genz, A. (1992). Numerical computation of multivariate normal probabilities.
+#' \emph{Journal of Computational and Graphical Statistics}, \emph{1}(2),
+#' 141-149.
+#'
+#' Genz, A. (2004). Numerical computation of rectangular bivariate and
+#' trivariate normal and t probabilities. \emph{Statistics and Computing},
+#' \emph{14}(3), 251-260.
+#'
 #' Karrison, T. G. (2016). Versatile tests for comparing survival curves based
 #' on weighted log-rank statistics. \emph{The Stata Journal}, \emph{16}(3),
 #' 678-690.
@@ -173,6 +185,14 @@ maxcombo_fast <- function(time, event, group, control, side = 2,
                           rho = c(0, 0, 1, 1), gamma = c(0, 1, 0, 1),
                           presorted = FALSE, abseps = 1e-5, maxpts = 25000,
                           data = NULL) {
+  # Native pipe: d |> f(formula, ...) passes the data frame first and
+  # the formula second; it is handled as f(formula, data = d, ...)
+  pa <- if (!missing(event)) fastsurv_pipe_args(time, event, data)
+  if (!is.null(pa)) {
+    time <- pa$formula
+    event <- NULL
+    data <- pa$data
+  }
   # Formula interface: Surv(time, event) ~ group evaluated in 'data'
   if (inherits(time, "formula")) {
     f <- fastsurv_formula(time, data,

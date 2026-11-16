@@ -371,7 +371,10 @@ switch, changing only their outcomes after the switch;</li>
 <li>the OS analysis is run on the modified data.</li>
 </ol>
 <p>The interim analysis is unaffected by step 4 by construction, which
-is checked below.</p>
+is checked below. Switching rules that belong to the data-generating
+process, such as a switch after or before progression with a given
+hazard, are given to <code>simdata_fast()</code> directly (see the
+section on switching rules in the data-generating model).</p>
 </div>
 <div id="design" class="section level2">
 <h2>Design</h2>
@@ -394,35 +397,26 @@ level 0.025.</p>
 <span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a>  <span class="at">h12.median =</span> <span class="fu">list</span>(<span class="dv">12</span>, <span class="dv">12</span>),   <span class="co"># death after progression</span></span>
 <span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a>  <span class="at">d.hazard   =</span> <span class="sc">-</span><span class="fu">log</span>(<span class="dv">1</span> <span class="sc">-</span> <span class="fl">0.05</span>) <span class="sc">/</span> <span class="dv">12</span>,</span>
 <span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a>  <span class="at">seed       =</span> seed</span>
-<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a>)</span>
-<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a></span>
-<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a><span class="co"># Single-endpoint view of PFS (k = 1) or OS (k = 2) for analysis_fast().</span></span>
-<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a>ep <span class="ot">&lt;-</span> <span class="cf">function</span>(d, k) {</span>
-<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a>  <span class="fu">data.frame</span>(</span>
-<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a>    <span class="at">sim          =</span> d<span class="sc">$</span>sim,</span>
-<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a>    <span class="at">group        =</span> d<span class="sc">$</span>group,</span>
-<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a>    <span class="at">accrual_time =</span> d<span class="sc">$</span>accrual_time,</span>
-<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a>    <span class="at">tte          =</span> d[[<span class="fu">paste0</span>(<span class="st">&quot;e&quot;</span>, k, <span class="st">&quot;_tte&quot;</span>)]],</span>
-<span id="cb1-23"><a href="#cb1-23" tabindex="-1"></a>    <span class="at">event        =</span> d[[<span class="fu">paste0</span>(<span class="st">&quot;e&quot;</span>, k, <span class="st">&quot;_event&quot;</span>)]]</span>
-<span id="cb1-24"><a href="#cb1-24" tabindex="-1"></a>  )</span>
-<span id="cb1-25"><a href="#cb1-25" tabindex="-1"></a>}</span></code></pre></div>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div id="pfs-analysis-and-the-crossover-decision" class="section level2">
 <h2>PFS analysis and the crossover decision</h2>
 <p><code>cutoff_fast()</code> counts the PFS events (the columns
 <code>e1_tte</code> and <code>e1_event</code>) to find the analysis time
 of each trial, and <code>analysis_fast()</code> analyzes PFS at those
-times.</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>pfs_cut <span class="ot">&lt;-</span> <span class="fu">cutoff_fast</span>(df, <span class="at">event.looks =</span> <span class="dv">380</span>,</span>
-<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>                       <span class="at">tte.col =</span> <span class="st">&quot;e1_tte&quot;</span>, <span class="at">event.col =</span> <span class="st">&quot;e1_event&quot;</span>)</span>
-<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>pfs_res <span class="ot">&lt;-</span> <span class="fu">analysis_fast</span>(<span class="fu">ep</span>(df, <span class="dv">1</span>), <span class="at">control =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> pfs_cut,</span>
-<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>                         <span class="at">side =</span> <span class="dv">1</span>)</span>
-<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>pfs_pos <span class="ot">&lt;-</span> (pfs_res<span class="sc">$</span>reached <span class="sc">&amp;</span> pfs_res<span class="sc">$</span>logrank.p <span class="sc">&lt;=</span> <span class="fl">0.025</span>) <span class="sc">%in%</span> <span class="cn">TRUE</span></span>
-<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a></span>
-<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="fu">c</span>(<span class="at">PFS_power =</span> <span class="fu">mean</span>(pfs_pos),</span>
-<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>  <span class="at">mean_PFS_analysis_month =</span> <span class="fu">mean</span>(pfs_cut[, <span class="dv">1</span>], <span class="at">na.rm =</span> <span class="cn">TRUE</span>))</span>
-<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="co">#&gt;               PFS_power mean_PFS_analysis_month </span></span>
-<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="co">#&gt;                 0.93900                21.55091</span></span></code></pre></div>
+times, with the same columns given by <code>tte.col</code> and
+<code>event.col</code>.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>pfs_cut <span class="ot">&lt;-</span> df <span class="sc">|&gt;</span></span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>  <span class="fu">cutoff_fast</span>(<span class="at">event.looks =</span> <span class="dv">380</span>, <span class="at">tte.col =</span> <span class="st">&quot;e1_tte&quot;</span>, <span class="at">event.col =</span> <span class="st">&quot;e1_event&quot;</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>pfs_res <span class="ot">&lt;-</span> df <span class="sc">|&gt;</span></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>  <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> pfs_cut, <span class="at">side =</span> <span class="dv">1</span>,</span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>                <span class="at">tte.col =</span> <span class="st">&quot;e1_tte&quot;</span>, <span class="at">event.col =</span> <span class="st">&quot;e1_event&quot;</span>)</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>pfs_pos <span class="ot">&lt;-</span> (pfs_res<span class="sc">$</span>reached <span class="sc">&amp;</span> pfs_res<span class="sc">$</span>logrank.p <span class="sc">&lt;=</span> <span class="fl">0.025</span>) <span class="sc">%in%</span> <span class="cn">TRUE</span></span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="fu">c</span>(<span class="at">PFS_power =</span> <span class="fu">mean</span>(pfs_pos),</span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>  <span class="at">mean_PFS_analysis_month =</span> <span class="fu">mean</span>(pfs_cut[, <span class="dv">1</span>], <span class="at">na.rm =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="co">#&gt;               PFS_power mean_PFS_analysis_month </span></span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a><span class="co">#&gt;                 0.93900                21.55091</span></span></code></pre></div>
 </div>
 <div id="switching-scenarios" class="section level2">
 <h2>Switching scenarios</h2>
@@ -441,60 +435,65 @@ result.</li>
 who progress, with a post-progression median survival of 18 months
 instead of 12.</li>
 </ul>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>sw_gated <span class="ot">&lt;-</span> <span class="fu">switch_fast</span>(df, <span class="at">group =</span> <span class="dv">1</span>, <span class="at">when =</span> <span class="st">&quot;later&quot;</span>, <span class="at">cutoff =</span> pfs_cut,</span>
-<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>                        <span class="at">sims =</span> pfs_pos, <span class="at">aft.factor =</span> <span class="fl">1.3</span>)</span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>sw_all   <span class="ot">&lt;-</span> <span class="fu">switch_fast</span>(df, <span class="at">group =</span> <span class="dv">1</span>, <span class="at">when =</span> <span class="st">&quot;later&quot;</span>, <span class="at">cutoff =</span> pfs_cut,</span>
-<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>                        <span class="at">aft.factor =</span> <span class="fl">1.3</span>)</span>
-<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>sw_prog  <span class="ot">&lt;-</span> <span class="fu">switch_fast</span>(df, <span class="at">group =</span> <span class="dv">1</span>, <span class="at">prob =</span> <span class="fl">0.5</span>, <span class="at">when =</span> <span class="st">&quot;intermediate&quot;</span>,</span>
-<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>                        <span class="at">median =</span> <span class="dv">18</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>sw_gated <span class="ot">&lt;-</span> df <span class="sc">|&gt;</span></span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>  <span class="fu">switch_fast</span>(<span class="at">group =</span> <span class="dv">1</span>, <span class="at">when =</span> <span class="st">&quot;later&quot;</span>, <span class="at">cutoff =</span> pfs_cut, <span class="at">sims =</span> pfs_pos,</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>              <span class="at">aft.factor =</span> <span class="fl">1.3</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>sw_all   <span class="ot">&lt;-</span> df <span class="sc">|&gt;</span></span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>  <span class="fu">switch_fast</span>(<span class="at">group =</span> <span class="dv">1</span>, <span class="at">when =</span> <span class="st">&quot;later&quot;</span>, <span class="at">cutoff =</span> pfs_cut, <span class="at">aft.factor =</span> <span class="fl">1.3</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>sw_prog  <span class="ot">&lt;-</span> df <span class="sc">|&gt;</span></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>  <span class="fu">switch_fast</span>(<span class="at">group =</span> <span class="dv">1</span>, <span class="at">prob =</span> <span class="fl">0.5</span>, <span class="at">when =</span> <span class="st">&quot;intermediate&quot;</span>, <span class="at">median =</span> <span class="dv">18</span>)</span></code></pre></div>
 <p>The OS analysis at the time of the PFS analysis is the same with and
 without switching, because every switch happens after that time.</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>os_ia0 <span class="ot">&lt;-</span> <span class="fu">analysis_fast</span>(<span class="fu">ep</span>(df, <span class="dv">2</span>), <span class="at">control =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> pfs_cut,</span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>                        <span class="at">side =</span> <span class="dv">1</span>)</span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>os_ia1 <span class="ot">&lt;-</span> <span class="fu">analysis_fast</span>(<span class="fu">ep</span>(sw_gated, <span class="dv">2</span>), <span class="at">control =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> pfs_cut,</span>
-<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>                        <span class="at">side =</span> <span class="dv">1</span>)</span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="fu">all.equal</span>(os_ia0, os_ia1)</span>
-<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>os_ia0 <span class="ot">&lt;-</span> df <span class="sc">|&gt;</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>  <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> pfs_cut, <span class="at">side =</span> <span class="dv">1</span>,</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>                <span class="at">tte.col =</span> <span class="st">&quot;e2_tte&quot;</span>, <span class="at">event.col =</span> <span class="st">&quot;e2_event&quot;</span>)</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>os_ia1 <span class="ot">&lt;-</span> sw_gated <span class="sc">|&gt;</span></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>  <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> pfs_cut, <span class="at">side =</span> <span class="dv">1</span>,</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>                <span class="at">tte.col =</span> <span class="st">&quot;e2_tte&quot;</span>, <span class="at">event.col =</span> <span class="st">&quot;e2_event&quot;</span>)</span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="fu">all.equal</span>(os_ia0, os_ia1)</span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 </div>
 <div id="overall-survival-at-the-final-analysis" class="section level2">
 <h2>Overall survival at the final analysis</h2>
 <p>The OS analysis is triggered by 350 deaths in the modified data,
 since switching delays deaths and therefore the analysis.</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>os_final <span class="ot">&lt;-</span> <span class="cf">function</span>(d) {</span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  cut <span class="ot">&lt;-</span> <span class="fu">cutoff_fast</span>(d, <span class="at">event.looks =</span> <span class="dv">350</span>,</span>
-<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>                     <span class="at">tte.col =</span> <span class="st">&quot;e2_tte&quot;</span>, <span class="at">event.col =</span> <span class="st">&quot;e2_event&quot;</span>)</span>
-<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>  <span class="fu">analysis_fast</span>(<span class="fu">ep</span>(d, <span class="dv">2</span>), <span class="at">control =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> cut,</span>
-<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>                <span class="at">stat =</span> <span class="fu">c</span>(<span class="st">&quot;logrank&quot;</span>, <span class="st">&quot;coxph&quot;</span>), <span class="at">side =</span> <span class="dv">1</span>)</span>
-<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>}</span>
-<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a></span>
-<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>scen <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
-<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a>  <span class="st">&quot;no switching&quot;</span>                   <span class="ot">=</span> df,</span>
-<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a>  <span class="st">&quot;crossover after positive PFS&quot;</span>   <span class="ot">=</span> sw_gated,</span>
-<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a>  <span class="st">&quot;crossover after PFS, all trials&quot;</span> <span class="ot">=</span> sw_all,</span>
-<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a>  <span class="st">&quot;50% switch at progression&quot;</span>      <span class="ot">=</span> sw_prog</span>
-<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a>)</span>
-<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a>tab <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">names</span>(scen), <span class="cf">function</span>(nm) {</span>
-<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a>  d <span class="ot">&lt;-</span> scen[[nm]]</span>
-<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>  r <span class="ot">&lt;-</span> <span class="fu">os_final</span>(d)</span>
-<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a>  <span class="fu">data.frame</span>(</span>
-<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a>    <span class="at">scenario         =</span> nm,</span>
-<span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a>    <span class="at">control_switched =</span> <span class="fu">round</span>(<span class="fu">mean</span>(d<span class="sc">$</span>switched[d<span class="sc">$</span>group <span class="sc">==</span> <span class="dv">1</span>] <span class="sc">==</span> <span class="dv">1</span>), <span class="dv">3</span>),</span>
-<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a>    <span class="at">OS_power         =</span> <span class="fu">round</span>(<span class="fu">mean</span>(r<span class="sc">$</span>logrank.p <span class="sc">&lt;=</span> <span class="fl">0.025</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="dv">3</span>),</span>
-<span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a>    <span class="at">mean_HR          =</span> <span class="fu">round</span>(<span class="fu">exp</span>(<span class="fu">mean</span>(r<span class="sc">$</span>cox.coef, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)), <span class="dv">3</span>),</span>
-<span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a>    <span class="at">mean_OS_month    =</span> <span class="fu">round</span>(<span class="fu">mean</span>(r<span class="sc">$</span>cutoff, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="dv">1</span>)</span>
-<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a>  )</span>
-<span id="cb5-24"><a href="#cb5-24" tabindex="-1"></a>}))</span>
-<span id="cb5-25"><a href="#cb5-25" tabindex="-1"></a>tab</span>
-<span id="cb5-26"><a href="#cb5-26" tabindex="-1"></a><span class="co">#&gt;                          scenario control_switched OS_power mean_HR</span></span>
-<span id="cb5-27"><a href="#cb5-27" tabindex="-1"></a><span class="co">#&gt; 1                    no switching            0.000    0.399   0.834</span></span>
-<span id="cb5-28"><a href="#cb5-28" tabindex="-1"></a><span class="co">#&gt; 2    crossover after positive PFS            0.516    0.141   0.913</span></span>
-<span id="cb5-29"><a href="#cb5-29" tabindex="-1"></a><span class="co">#&gt; 3 crossover after PFS, all trials            0.550    0.134   0.918</span></span>
-<span id="cb5-30"><a href="#cb5-30" tabindex="-1"></a><span class="co">#&gt; 4       50% switch at progression            0.380    0.082   0.950</span></span>
-<span id="cb5-31"><a href="#cb5-31" tabindex="-1"></a><span class="co">#&gt;   mean_OS_month</span></span>
-<span id="cb5-32"><a href="#cb5-32" tabindex="-1"></a><span class="co">#&gt; 1          34.4</span></span>
-<span id="cb5-33"><a href="#cb5-33" tabindex="-1"></a><span class="co">#&gt; 2          35.6</span></span>
-<span id="cb5-34"><a href="#cb5-34" tabindex="-1"></a><span class="co">#&gt; 3          35.7</span></span>
-<span id="cb5-35"><a href="#cb5-35" tabindex="-1"></a><span class="co">#&gt; 4          35.9</span></span></code></pre></div>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  d <span class="sc">|&gt;</span></span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>    <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">stat =</span> <span class="fu">c</span>(<span class="st">&quot;logrank&quot;</span>, <span class="st">&quot;coxph&quot;</span>), <span class="at">side =</span> <span class="dv">1</span>,</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>                  <span class="at">tte.col =</span> <span class="st">&quot;e2_tte&quot;</span>, <span class="at">event.col =</span> <span class="st">&quot;e2_event&quot;</span>,</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>                  <span class="at">cutoff.looks =</span> \(x) <span class="fu">cutoff_fast</span>(x, <span class="at">event.looks =</span> <span class="dv">350</span>,</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>                                                  <span class="at">tte.col =</span> <span class="st">&quot;e2_tte&quot;</span>,</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>                                                  <span class="at">event.col =</span> <span class="st">&quot;e2_event&quot;</span>))</span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>}</span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a></span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a>scen <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a>  <span class="st">&quot;no switching&quot;</span>                   <span class="ot">=</span> df,</span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a>  <span class="st">&quot;crossover after positive PFS&quot;</span>   <span class="ot">=</span> sw_gated,</span>
+<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a>  <span class="st">&quot;crossover after PFS, all trials&quot;</span> <span class="ot">=</span> sw_all,</span>
+<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a>  <span class="st">&quot;50% switch at progression&quot;</span>      <span class="ot">=</span> sw_prog</span>
+<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a>)</span>
+<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>tab <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">names</span>(scen), <span class="cf">function</span>(nm) {</span>
+<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a>  d <span class="ot">&lt;-</span> scen[[nm]]</span>
+<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a>  r <span class="ot">&lt;-</span> <span class="fu">os_final</span>(d)</span>
+<span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a>  <span class="fu">data.frame</span>(</span>
+<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a>    <span class="at">scenario         =</span> nm,</span>
+<span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a>    <span class="at">control_switched =</span> <span class="fu">round</span>(<span class="fu">mean</span>(d<span class="sc">$</span>switched[d<span class="sc">$</span>group <span class="sc">==</span> <span class="dv">1</span>] <span class="sc">==</span> <span class="dv">1</span>), <span class="dv">3</span>),</span>
+<span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a>    <span class="at">OS_power         =</span> <span class="fu">round</span>(<span class="fu">mean</span>(r<span class="sc">$</span>logrank.p <span class="sc">&lt;=</span> <span class="fl">0.025</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="dv">3</span>),</span>
+<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a>    <span class="at">mean_HR          =</span> <span class="fu">round</span>(<span class="fu">exp</span>(<span class="fu">mean</span>(r<span class="sc">$</span>cox.coef, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)), <span class="dv">3</span>),</span>
+<span id="cb5-24"><a href="#cb5-24" tabindex="-1"></a>    <span class="at">mean_OS_month    =</span> <span class="fu">round</span>(<span class="fu">mean</span>(r<span class="sc">$</span>cutoff, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="dv">1</span>)</span>
+<span id="cb5-25"><a href="#cb5-25" tabindex="-1"></a>  )</span>
+<span id="cb5-26"><a href="#cb5-26" tabindex="-1"></a>}))</span>
+<span id="cb5-27"><a href="#cb5-27" tabindex="-1"></a>tab</span>
+<span id="cb5-28"><a href="#cb5-28" tabindex="-1"></a><span class="co">#&gt;                          scenario control_switched OS_power mean_HR</span></span>
+<span id="cb5-29"><a href="#cb5-29" tabindex="-1"></a><span class="co">#&gt; 1                    no switching            0.000    0.399   0.834</span></span>
+<span id="cb5-30"><a href="#cb5-30" tabindex="-1"></a><span class="co">#&gt; 2    crossover after positive PFS            0.516    0.141   0.913</span></span>
+<span id="cb5-31"><a href="#cb5-31" tabindex="-1"></a><span class="co">#&gt; 3 crossover after PFS, all trials            0.550    0.134   0.918</span></span>
+<span id="cb5-32"><a href="#cb5-32" tabindex="-1"></a><span class="co">#&gt; 4       50% switch at progression            0.380    0.082   0.950</span></span>
+<span id="cb5-33"><a href="#cb5-33" tabindex="-1"></a><span class="co">#&gt;   mean_OS_month</span></span>
+<span id="cb5-34"><a href="#cb5-34" tabindex="-1"></a><span class="co">#&gt; 1          34.4</span></span>
+<span id="cb5-35"><a href="#cb5-35" tabindex="-1"></a><span class="co">#&gt; 2          35.6</span></span>
+<span id="cb5-36"><a href="#cb5-36" tabindex="-1"></a><span class="co">#&gt; 3          35.7</span></span>
+<span id="cb5-37"><a href="#cb5-37" tabindex="-1"></a><span class="co">#&gt; 4          35.9</span></span></code></pre></div>
 <p>Switching pulls the intention-to-treat hazard ratio for OS toward one
 and lowers the power of the OS test. The two crossover scenarios differ
 only in the trials where PFS was not significant, in which crossover is
@@ -511,16 +510,19 @@ scenario, runs in about a second.</p>
 <span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>                      <span class="at">h01.median =</span> <span class="fu">list</span>(<span class="dv">8</span>, <span class="dv">12</span>), <span class="at">h02.median =</span> <span class="fu">list</span>(<span class="dv">30</span>, <span class="dv">36</span>),</span>
 <span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>                      <span class="at">h12.median =</span> <span class="fu">list</span>(<span class="dv">12</span>, <span class="dv">12</span>),</span>
 <span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>                      <span class="at">d.hazard =</span> <span class="sc">-</span><span class="fu">log</span>(<span class="dv">1</span> <span class="sc">-</span> <span class="fl">0.05</span>) <span class="sc">/</span> <span class="dv">12</span>, <span class="at">seed =</span> seed)</span>
-<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>  pc  <span class="ot">&lt;-</span> <span class="fu">cutoff_fast</span>(d0, <span class="at">event.looks =</span> <span class="dv">380</span>,</span>
-<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>                     <span class="at">tte.col =</span> <span class="st">&quot;e1_tte&quot;</span>, <span class="at">event.col =</span> <span class="st">&quot;e1_event&quot;</span>)</span>
-<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>  pr  <span class="ot">&lt;-</span> <span class="fu">analysis_fast</span>(<span class="fu">ep</span>(d0, <span class="dv">1</span>), <span class="at">control =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> pc, <span class="at">side =</span> <span class="dv">1</span>)</span>
-<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a>  pos <span class="ot">&lt;-</span> (pr<span class="sc">$</span>reached <span class="sc">&amp;</span> pr<span class="sc">$</span>logrank.p <span class="sc">&lt;=</span> <span class="fl">0.025</span>) <span class="sc">%in%</span> <span class="cn">TRUE</span></span>
-<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a>  d1  <span class="ot">&lt;-</span> <span class="fu">switch_fast</span>(d0, <span class="at">group =</span> <span class="dv">1</span>, <span class="at">when =</span> <span class="st">&quot;later&quot;</span>, <span class="at">cutoff =</span> pc, <span class="at">sims =</span> pos,</span>
-<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a>                     <span class="at">aft.factor =</span> <span class="fl">1.3</span>)</span>
-<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a>  r1  <span class="ot">&lt;-</span> <span class="fu">os_final</span>(d1)</span>
-<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a>})</span>
-<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a><span class="co">#&gt;    user  system elapsed </span></span>
-<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a><span class="co">#&gt;    0.42    0.03    0.47</span></span></code></pre></div>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>  pc  <span class="ot">&lt;-</span> d0 <span class="sc">|&gt;</span></span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>    <span class="fu">cutoff_fast</span>(<span class="at">event.looks =</span> <span class="dv">380</span>, <span class="at">tte.col =</span> <span class="st">&quot;e1_tte&quot;</span>, <span class="at">event.col =</span> <span class="st">&quot;e1_event&quot;</span>)</span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>  pr  <span class="ot">&lt;-</span> d0 <span class="sc">|&gt;</span></span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a>    <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> pc, <span class="at">side =</span> <span class="dv">1</span>,</span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a>                  <span class="at">tte.col =</span> <span class="st">&quot;e1_tte&quot;</span>, <span class="at">event.col =</span> <span class="st">&quot;e1_event&quot;</span>)</span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a>  pos <span class="ot">&lt;-</span> (pr<span class="sc">$</span>reached <span class="sc">&amp;</span> pr<span class="sc">$</span>logrank.p <span class="sc">&lt;=</span> <span class="fl">0.025</span>) <span class="sc">%in%</span> <span class="cn">TRUE</span></span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a>  r1  <span class="ot">&lt;-</span> d0 <span class="sc">|&gt;</span></span>
+<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a>    <span class="fu">switch_fast</span>(<span class="at">group =</span> <span class="dv">1</span>, <span class="at">when =</span> <span class="st">&quot;later&quot;</span>, <span class="at">cutoff =</span> pc, <span class="at">sims =</span> pos,</span>
+<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a>                <span class="at">aft.factor =</span> <span class="fl">1.3</span>) <span class="sc">|&gt;</span></span>
+<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a>    <span class="fu">os_final</span>()</span>
+<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a>})</span>
+<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a><span class="co">#&gt;    user  system elapsed </span></span>
+<span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a><span class="co">#&gt;    0.39    0.08    0.51</span></span></code></pre></div>
 </div>
 <div id="a-check-with-the-rank-preserving-structural-failure-time-model" class="section level2">
 <h2>A check with the rank-preserving structural failure time model</h2>
@@ -545,9 +547,9 @@ estimates <code>psi</code> in each trial with the rpsftm package
 <span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>  <span class="at">nsim =</span> n_rep, <span class="at">n =</span> <span class="fu">c</span>(<span class="dv">2000</span>, <span class="dv">2000</span>), <span class="at">a.time =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">12</span>), <span class="at">a.rate =</span> <span class="dv">4000</span> <span class="sc">/</span> <span class="dv">12</span>,</span>
 <span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a>  <span class="at">h01.hazard =</span> <span class="fu">list</span>(h01, h01 <span class="sc">/</span> f), <span class="at">h02.hazard =</span> <span class="fu">list</span>(h02, h02 <span class="sc">/</span> f),</span>
 <span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a>  <span class="at">h12.hazard =</span> <span class="fu">list</span>(h12, h12 <span class="sc">/</span> f), <span class="at">seed =</span> <span class="dv">7</span></span>
-<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a>)</span>
-<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a>big <span class="ot">&lt;-</span> <span class="fu">switch_fast</span>(big, <span class="at">group =</span> <span class="dv">1</span>, <span class="at">prob =</span> <span class="fl">0.6</span>, <span class="at">when =</span> <span class="st">&quot;intermediate&quot;</span>,</span>
-<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a>                   <span class="at">aft.factor =</span> f, <span class="at">seed =</span> <span class="dv">8</span>)</span>
+<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a>  <span class="fu">switch_fast</span>(<span class="at">group =</span> <span class="dv">1</span>, <span class="at">prob =</span> <span class="fl">0.6</span>, <span class="at">when =</span> <span class="st">&quot;intermediate&quot;</span>, <span class="at">aft.factor =</span> f,</span>
+<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a>              <span class="at">seed =</span> <span class="dv">8</span>)</span>
 <span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a></span>
 <span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a><span class="fu">suppressWarnings</span>(<span class="fu">suppressPackageStartupMessages</span>({</span>
 <span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a>  <span class="fu">library</span>(survival)</span>
@@ -583,12 +585,92 @@ estimates <code>psi</code> in each trial with the rpsftm package
 standard error, so the RPSFT method recovers the acceleration factor
 used to generate the switched survival times.</p>
 </div>
+<div id="switching-rules-in-the-data-generating-model" class="section level2">
+<h2>Switching rules in the data-generating model</h2>
+<p>Some switching rules are part of the data-generating process rather
+than decisions taken at an analysis. <code>simdata_fast()</code>
+generates them in the illness-death model together with the other
+transitions:</p>
+<ul>
+<li><code>switch.prop</code>: a switch at progression with a given
+probability;</li>
+<li><code>h1s.hazard</code>: a switch after progression, for the
+patients who did not switch at it, with a (piecewise) constant hazard
+that competes with death;</li>
+<li><code>h0s.hazard</code>: a switch before progression, after which
+progression and death follow <code>h01.switch.hazard</code> and
+<code>h02.switch.hazard</code>; with
+<code>e1.censor.switch = TRUE</code>, PFS is censored at the
+switch;</li>
+<li><code>h12.switch.hazard</code> or <code>switch.aft.factor</code>:
+the effect of a switch on survival, as a new hazard or as an
+acceleration factor of the remaining time.</li>
+</ul>
+<p>The post-progression hazards are functions of the time since
+progression by default (<code>switch.clock = &quot;reset&quot;</code>) or of the
+time since randomization (<code>switch.clock = &quot;forward&quot;</code>), and
+<code>h12.switch.clock</code> sets whether the post-switch hazard is
+measured from the switch or on the same clock. The rules follow the
+multistate model of the <a href="https://github.com/gosukehommaEX/DesignComplexSurvival">DesignComplexSurvival</a>
+package; the script <code>validation/validate_switching.R</code> of the
+installed package compares the data of <code>simdata_fast()</code> with
+its analytic values and with independent simulations in Python.</p>
+<p>In the trial above, suppose that 30 percent of the control patients
+switch at progression, that the others switch after progression at 4
+percent per month, and that 1 percent per month switch before
+progression, in which case PFS is censored at the switch. After a switch
+at or after progression the median survival is 18 months. After a switch
+before progression, death before progression keeps the control hazard
+(<code>h02.median</code> of 30 months), and death after a later
+progression has the median of 18 months, on the clock of
+<code>switch.clock</code> (from progression by default).</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>df_rules <span class="ot">&lt;-</span> <span class="fu">simdata_fast</span>(</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>  <span class="at">nsim              =</span> nsim,</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>  <span class="at">n                 =</span> <span class="fu">c</span>(<span class="dv">300</span>, <span class="dv">300</span>),</span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>  <span class="at">a.time            =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">18</span>),</span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>  <span class="at">a.rate            =</span> <span class="dv">600</span> <span class="sc">/</span> <span class="dv">18</span>,</span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>  <span class="at">h01.median        =</span> <span class="fu">list</span>(<span class="dv">8</span>, <span class="dv">12</span>),</span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a>  <span class="at">h02.median        =</span> <span class="fu">list</span>(<span class="dv">30</span>, <span class="dv">36</span>),</span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a>  <span class="at">h12.median        =</span> <span class="fu">list</span>(<span class="dv">12</span>, <span class="dv">12</span>),</span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a>  <span class="at">switch.prop       =</span> <span class="fu">list</span>(<span class="fl">0.3</span>, <span class="dv">0</span>),   <span class="co"># at progression</span></span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a>  <span class="at">h1s.hazard        =</span> <span class="fu">list</span>(<span class="fl">0.04</span>, <span class="dv">0</span>),  <span class="co"># after progression, per month</span></span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a>  <span class="at">h0s.hazard        =</span> <span class="fu">list</span>(<span class="fl">0.01</span>, <span class="dv">0</span>),  <span class="co"># before progression, per month</span></span>
+<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a>  <span class="at">h12.switch.median =</span> <span class="dv">18</span>,             <span class="co"># survival after a switch</span></span>
+<span id="cb8-13"><a href="#cb8-13" tabindex="-1"></a>  <span class="at">e1.censor.switch  =</span> <span class="cn">TRUE</span>,           <span class="co"># PFS censored at an early switch</span></span>
+<span id="cb8-14"><a href="#cb8-14" tabindex="-1"></a>  <span class="at">d.hazard          =</span> <span class="sc">-</span><span class="fu">log</span>(<span class="dv">1</span> <span class="sc">-</span> <span class="fl">0.05</span>) <span class="sc">/</span> <span class="dv">12</span>,</span>
+<span id="cb8-15"><a href="#cb8-15" tabindex="-1"></a>  <span class="at">seed              =</span> seed</span>
+<span id="cb8-16"><a href="#cb8-16" tabindex="-1"></a>)</span>
+<span id="cb8-17"><a href="#cb8-17" tabindex="-1"></a></span>
+<span id="cb8-18"><a href="#cb8-18" tabindex="-1"></a><span class="co"># Kind of switch in the control group, from the switch time and the time of</span></span>
+<span id="cb8-19"><a href="#cb8-19" tabindex="-1"></a><span class="co"># leaving the progression-free state</span></span>
+<span id="cb8-20"><a href="#cb8-20" tabindex="-1"></a>ctl <span class="ot">&lt;-</span> df_rules[df_rules<span class="sc">$</span>group <span class="sc">==</span> <span class="dv">1</span>, ]</span>
+<span id="cb8-21"><a href="#cb8-21" tabindex="-1"></a>kind <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(ctl<span class="sc">$</span>switched <span class="sc">==</span> <span class="dv">0</span>, <span class="st">&quot;no switch&quot;</span>,</span>
+<span id="cb8-22"><a href="#cb8-22" tabindex="-1"></a>               <span class="fu">ifelse</span>(ctl<span class="sc">$</span>switch_time <span class="sc">&lt;</span> ctl<span class="sc">$</span>e1_surv_time,</span>
+<span id="cb8-23"><a href="#cb8-23" tabindex="-1"></a>                      <span class="st">&quot;before progression&quot;</span>,</span>
+<span id="cb8-24"><a href="#cb8-24" tabindex="-1"></a>                      <span class="fu">ifelse</span>(ctl<span class="sc">$</span>switch_time <span class="sc">==</span> ctl<span class="sc">$</span>e1_surv_time,</span>
+<span id="cb8-25"><a href="#cb8-25" tabindex="-1"></a>                             <span class="st">&quot;at progression&quot;</span>, <span class="st">&quot;after progression&quot;</span>)))</span>
+<span id="cb8-26"><a href="#cb8-26" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">prop.table</span>(<span class="fu">table</span>(kind)), <span class="dv">3</span>)</span>
+<span id="cb8-27"><a href="#cb8-27" tabindex="-1"></a><span class="co">#&gt; kind</span></span>
+<span id="cb8-28"><a href="#cb8-28" tabindex="-1"></a><span class="co">#&gt;  after progression     at progression before progression          no switch </span></span>
+<span id="cb8-29"><a href="#cb8-29" tabindex="-1"></a><span class="co">#&gt;              0.192              0.209              0.080              0.519</span></span></code></pre></div>
+<p>The OS analysis of these data can be compared with the scenarios in
+the table above.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>r_rules <span class="ot">&lt;-</span> <span class="fu">os_final</span>(df_rules)</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a><span class="fu">c</span>(<span class="at">control_switched =</span> <span class="fu">round</span>(<span class="fu">mean</span>(ctl<span class="sc">$</span>switched <span class="sc">==</span> <span class="dv">1</span>), <span class="dv">3</span>),</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>  <span class="at">OS_power         =</span> <span class="fu">round</span>(<span class="fu">mean</span>(r_rules<span class="sc">$</span>logrank.p <span class="sc">&lt;=</span> <span class="fl">0.025</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="dv">3</span>),</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>  <span class="at">mean_HR          =</span> <span class="fu">round</span>(<span class="fu">exp</span>(<span class="fu">mean</span>(r_rules<span class="sc">$</span>cox.coef, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)), <span class="dv">3</span>))</span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a><span class="co">#&gt; control_switched         OS_power          mean_HR </span></span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a><span class="co">#&gt;            0.481            0.068            0.950</span></span></code></pre></div>
+</div>
 <div id="remarks" class="section level2">
 <h2>Remarks</h2>
 <p><code>switch_fast()</code> covers switching rules whose timing is a
 function of the patient’s own outcomes (progression), of an opening time
 per trial, or of both, with an effect on the remaining time to the
-terminal event given by an acceleration factor or by a new hazard.
+terminal event given by an acceleration factor or by a new hazard. It
+can also be applied to data with the switching rules of
+<code>simdata_fast()</code>, for example for a crossover after an
+interim analysis; the patients who already switched are left unchanged.
 Designs in which an interim decision changes the enrollment or the
 randomization itself, such as dropping an arm and re-randomizing new
 patients, change the data-generating process and are outside this
@@ -604,7 +686,7 @@ non-compliance in randomized trials using rank preserving structural
 failure time models. <em>Communications in Statistics - Theory and
 Methods</em>, 20(8), 2609-2631.</p>
 <p>Zhang, H. (2026). TrialSimulator: Clinical Trial Simulator. R package
-version 1.35.8. <a href="https://CRAN.R-project.org/package=TrialSimulator" class="uri">https://CRAN.R-project.org/package=TrialSimulator</a></p>
+version 1.39.0. <a href="https://CRAN.R-project.org/package=TrialSimulator" class="uri">https://CRAN.R-project.org/package=TrialSimulator</a></p>
 </div>
 
 

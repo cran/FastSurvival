@@ -42,11 +42,11 @@ Estimation and testing:
     and Tarone-Ware weights, and stratified and stratified-weighted
     variants. The C++ backend uses a two-pointer merge scan over pooled
     sorted vectors.}
-  \item{\code{\link{coxph_fast}}}{Closed-form hazard ratio estimator via
-    the Pike-Halley Estimator method, with Wald confidence interval. The
-    estimator anchors at the Pike estimate and applies a single analytic
-    Halley correction to the Cox partial likelihood score. A stratified
-    version approximates the stratified Cox model.}
+  \item{\code{\link{coxph_fast}}}{Cox proportional hazards model for two
+    groups: the maximum partial likelihood estimate of the hazard ratio by
+    Newton-Raphson iteration on the counts at the distinct event times,
+    with the Efron or Breslow handling of tied event times, a Wald
+    confidence interval, and an optional stratified model.}
   \item{\code{\link{rmst_fast}}}{Restricted mean survival time for a single
     group or a two-group comparison, with difference and ratio contrasts.}
   \item{\code{\link{wmst_fast}}}{Window mean survival time over an
@@ -110,8 +110,8 @@ Visualization:
 }
 }
 \references{
-Collett, D. (2014). \emph{Modelling Survival Data in Medical Research}
-(3rd ed.). Chapman and Hall/CRC.
+Collett, D. (2023). \emph{Modelling Survival Data in Medical Research}
+(4th ed.). Chapman and Hall/CRC.
 }
 \seealso{
 Useful links:
@@ -123,11 +123,11 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Gosuke Homma \email{my.name.is.gosuke@gmail.com}
+\strong{Maintainer}: Gosuke Homma \email{my.name.is.gosuke@gmail.com} (\href{https://orcid.org/0000-0002-6854-5627}{ORCID})
 
 Authors:
 \itemize{
-  \item Gosuke Homma \email{my.name.is.gosuke@gmail.com}
+  \item Gosuke Homma \email{my.name.is.gosuke@gmail.com} (\href{https://orcid.org/0000-0002-6854-5627}{ORCID})
 }
 
 }

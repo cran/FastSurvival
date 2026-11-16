@@ -69,33 +69,21 @@ df <- simdata_fast(
   seed       = seed
 )
 
-# Single-endpoint view of PFS (k = 1) or OS (k = 2), in the columns that
-# analysis_fast() reads.
-ep <- function(d, k) {
-  data.frame(
-    sim          = d$sim,
-    group        = d$group,
-    accrual_time = d$accrual_time,
-    tte          = d[[paste0("e", k, "_tte")]],
-    event        = d[[paste0("e", k, "_event")]]
-  )
-}
-pfs_dat <- ep(df, 1)
-os_dat  <- ep(df, 2)
-
 ## ----pfs-analysis-------------------------------------------------------------
 # Per-simulation calendar cutoffs A_l (rows = simulation, columns = look),
 # triggered by the PFS events.
-A_mat <- cutoff_fast(df, event.looks = d_PFS,
-                     tte.col = "e1_tte", event.col = "e1_event")
+A_mat <- df |>
+  cutoff_fast(event.looks = d_PFS, tte.col = "e1_tte", event.col = "e1_event")
 
-pfs_res <- analysis_fast(
-  pfs_dat,
-  control      = 1,
-  cutoff.looks = A_mat,
-  stat         = "logrank",
-  side         = 1
-)
+pfs_res <- df |>
+  analysis_fast(
+    control      = 1,
+    cutoff.looks = A_mat,
+    stat         = "logrank",
+    side         = 1,
+    tte.col      = "e1_tte",
+    event.col    = "e1_event"
+  )
 
 # With this sample size and these event targets the looks are reached in
 # essentially every simulation; warn if any target is not reached.
@@ -107,13 +95,15 @@ if (!all(pfs_res$reached)) {
 Z_PFS <- matrix(pfs_res$logrank.z, nrow = nsim, ncol = L, byrow = TRUE)
 
 ## ----os-analysis--------------------------------------------------------------
-os_res <- analysis_fast(
-  os_dat,
-  control      = 1,
-  cutoff.looks = A_mat,
-  stat         = "logrank",
-  side         = 1
-)
+os_res <- df |>
+  analysis_fast(
+    control      = 1,
+    cutoff.looks = A_mat,
+    stat         = "logrank",
+    side         = 1,
+    tte.col      = "e2_tte",
+    event.col    = "e2_event"
+  )
 
 # Standardized OS log-rank statistics
 Z_OS <- matrix(os_res$logrank.z, nrow = nsim, ncol = L, byrow = TRUE)
@@ -166,20 +156,20 @@ data.frame(
 )
 
 ## ----oc-pfs, eval = has_gsd---------------------------------------------------
-oc_PFS <- simsummary_fast(
-  pfs_res,
-  eff.col  = "logrank.z", efficacy = eff_PFS,
-  fut.col  = "logrank.z", futility = fut_PFS,
-  direction = "lower"
-)
+oc_PFS <- pfs_res |>
+  simsummary_fast(
+    eff.col  = "logrank.z", efficacy = eff_PFS,
+    fut.col  = "logrank.z", futility = fut_PFS,
+    direction = "lower"
+  )
 oc_PFS
 
 ## ----oc-os, eval = has_gsd----------------------------------------------------
-oc_OS <- simsummary_fast(
-  os_res,
-  eff.col = "logrank.z", efficacy = eff_OS,
-  direction = "lower"
-)
+oc_OS <- os_res |>
+  simsummary_fast(
+    eff.col = "logrank.z", efficacy = eff_OS,
+    direction = "lower"
+  )
 oc_OS
 
 ## ----joint, eval = has_gsd----------------------------------------------------

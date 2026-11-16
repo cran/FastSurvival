@@ -22,11 +22,9 @@ df <- simdata_fast(
 )
 
 ## ----analyze------------------------------------------------------------------
-res <- analysis_fast(
-  df, control = 2,
-  event.looks = c(252, 336),
-  stat = c("logrank", "coxph"), side = 2
-)
+res <- df |>
+  analysis_fast(control = 2, event.looks = c(252, 336),
+                stat = c("logrank", "coxph"), side = 2)
 
 ## ----boundaries, eval = has_gsd-----------------------------------------------
 gsd <- gsDesign::gsDesign(
@@ -42,11 +40,11 @@ spend_alpha <- 2 * pnorm(gsd$upper$bound, lower.tail = FALSE)
 spend_alpha
 
 ## ----summary, eval = has_gsd--------------------------------------------------
-oc <- simsummary_fast(res, p.col = "logrank.p", alpha = spend_alpha)
+oc <- res |> simsummary_fast(p.col = "logrank.p", alpha = spend_alpha)
 oc
 
 ## ----summary-plot, eval = has_gsd, fig.width = 6, fig.height = 4.5------------
-plot(oc, xaxis = "events")
+oc |> plot(xaxis = "events")
 
 ## ----closed-form, eval = has_gsd----------------------------------------------
 looks <- c(252, 336)
@@ -108,15 +106,15 @@ df_delay <- simdata_fast(
 )
 
 set.seed(1)
-res_delay <- analysis_fast(
-  df_delay, control = 2,
-  event.looks = looks,
-  stat = c("logrank", "maxcombo"), side = 2,
-  mc.alpha = spend_alpha
-)
+res_delay <- df_delay |>
+  analysis_fast(control = 2, event.looks = looks,
+                stat = c("logrank", "maxcombo"), side = 2,
+                mc.alpha = spend_alpha)
 
-oc_lr <- simsummary_fast(res_delay, p.col = "logrank.p",  alpha = spend_alpha)
-oc_mc <- simsummary_fast(res_delay, p.col = "maxcombo.p", alpha = spend_alpha)
+oc_lr <- res_delay |>
+  simsummary_fast(p.col = "logrank.p", alpha = spend_alpha)
+oc_mc <- res_delay |>
+  simsummary_fast(p.col = "maxcombo.p", alpha = spend_alpha)
 data.frame(
   test  = c("Log-rank", "Max-combo"),
   power = round(c(oc_lr[oc_lr$look == "overall", "cum.reject"],

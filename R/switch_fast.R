@@ -23,8 +23,9 @@
 #' survival), \code{e2_surv_time} (time to the terminal event, such as overall
 #' survival), \code{dropout_time}, and \code{intermediate}. The observed
 #' columns (\code{tte}, \code{event}, and \code{calendar_time}, or their
-#' \code{e1_} and \code{e2_} counterparts) are recomputed from the modified
-#' latent times, and the columns \code{switched} and \code{switch_time} (time
+#' \code{e1_} and \code{e2_} counterparts) of the switched subjects are
+#' recomputed from the modified latent times (those of the other subjects are
+#' kept), and the columns \code{switched} and \code{switch_time} (time
 #' from accrual to the switch) record the switches. The columns \code{sim},
 #' \code{group}, \code{accrual_time}, and the subgroup columns are unchanged.
 #'
@@ -44,8 +45,11 @@
 #' \code{prob} when the switch occurs before the terminal event and before
 #' dropout (\code{s < e2_surv_time}, or \code{s < surv_time} for
 #' single-endpoint data, and \code{s < dropout_time}) and the subject has not
-#' already switched (\code{switched == 1}, for example at progression through
-#' the \code{switch.prop} argument of \code{\link{simdata_fast}}). With \code{when = "cutoff"} or \code{"later"}, the switch
+#' already switched (\code{switched == 1}, for example through the
+#' \code{switch.prop}, \code{h1s.*}, or \code{h0s.*} arguments of
+#' \code{\link{simdata_fast}}, whose observed columns, such as a first
+#' endpoint censored at a switch before the intermediate event, are kept).
+#' With \code{when = "cutoff"} or \code{"later"}, the switch
 #' never occurs before the opening time, so every outcome observed by calendar
 #' time \code{cutoff + delay} is left unchanged; subjects accrued after the
 #' opening are also eligible, as in a protocol that opens crossover from that
@@ -98,6 +102,9 @@
 #'   matrix) are matched to the values of \code{data$sim}; without names the
 #'   elements are taken in the order of the sorted distinct values of
 #'   \code{data$sim}. \code{NA} disables switching in that simulated trial.
+#'   \code{cutoff} can also be a function of one argument, which is applied to
+#'   \code{data} (before switching) and must return such a vector or matrix,
+#'   for example \code{function(x) cutoff_fast(x, event.looks = 150)}.
 #' @param delay A single non-negative number added to \code{cutoff}, for
 #'   example the time needed to implement the crossover after an interim
 #'   analysis. Defaults to 0.
@@ -152,6 +159,13 @@
 #' fa0 <- analysis_fast(df,  control = 1, event.looks = 220)
 #' fa1 <- analysis_fast(dfs, control = 1, event.looks = 220)
 #' c(mean(fa0$logrank.z), mean(fa1$logrank.z))
+#'
+#' # The same switching and final analysis in one chain with the native pipe
+#' df |>
+#'   switch_fast(group = 1, when = "cutoff", aft.factor = 1.5,
+#'               cutoff = function(x) cutoff_fast(x, event.looks = 150)) |>
+#'   analysis_fast(control = 1, event.looks = 220) |>
+#'   head()
 #'
 #' # Switching at progression in an illness-death simulation: 50 percent of
 #' # the control subjects who progress switch, with a post-progression median
@@ -254,6 +268,14 @@ switch_fast <- function(data, group, prob = 1,
   if (uses_open) {
     if (is.null(cutoff)) {
       stop("'cutoff' must be supplied when when = \"", when, "\"")
+    }
+    # A function of the data gives the cutoffs (for a chain with |>)
+    if (is.function(cutoff)) {
+      cutoff <- cutoff(data)
+      if (!is.numeric(cutoff)) {
+        stop("the function given as 'cutoff' must return a numeric vector ",
+             "or matrix, such as the result of cutoff_fast()")
+      }
     }
     if (!is.matrix(cutoff) && !is.null(names(cutoff))) {
       cutoff <- matrix(as.numeric(cutoff), ncol = 1L,
@@ -384,40 +406,18 @@ switch_fast <- function(data, group, prob = 1,
     e2[idx] <- term_new
     out$e1_surv_time     <- e1
     out$e2_surv_time     <- e2
-    # Ties count as events; a subject with neither a finite event time nor a
-    # finite dropout time is censored, as in simdata_fast().
-    out$e1_tte           <- pmin(e1, drop_t)
-    out$e1_event         <- as.integer(e1 < drop_t |
-                                         (e1 == drop_t & is.finite(e1)))
-    out$e2_tte           <- pmin(e2, drop_t)
-    out$e2_event         <- as.integer(e2 < drop_t |
-                                         (e2 == drop_t & is.finite(e2)))
-    out$e1_calendar_time <- a + out$e1_tte
-    out$e2_calendar_time <- a + out$e2_tte
+    out <- set_observed(out, idx, e1, drop_t, a, "e1_tte", "e1_event",
+                        "e1_calendar_time")
+    out <- set_observed(out, idx, e2, drop_t, a, "e2_tte", "e2_event",
+                        "e2_calendar_time")
   } else {
     st <- as.numeric(out$surv_time)
     st[idx] <- term_new
     out$surv_time <- st
-    out$tte   <- pmin(st, drop_t)
-    out$event <- as.integer(st < drop_t | (st == drop_t & is.finite(st)))
-    if ("calendar_time" %in% names(out)) out$calendar_time <- a + out$tte
+    out <- set_observed(out, idx, st, drop_t, a, "tte", "event",
+                        if ("calendar_time" %in% names(out)) "calendar_time")
   }
   out$switched    <- sw_col
   out$switch_time <- st_col
   out
-}
-
-# ------------------------------------------------------------------ #
-#  Internal helper: inverse cumulative hazard of a piecewise exponential
-# ------------------------------------------------------------------ #
-# 'pc' is the output of piecewise_precompute(); 'e' are unit exponential
-# draws. The time t solves H(t) = e, and is Inf when the last hazard is zero
-# and e exceeds the cumulative hazard at the last breakpoint.
-inv_piecewise <- function(e, pc) {
-  if (length(pc$hazard) == 1L) {
-    return(if (pc$hazard > 0) e / pc$hazard else rep(Inf, length(e)))
-  }
-  k <- findInterval(e, pc$cum_haz)
-  h <- pc$hazard[k]
-  ifelse(h > 0, pc$fin_time[k] + (e - pc$cum_haz[k]) / h, Inf)
 }

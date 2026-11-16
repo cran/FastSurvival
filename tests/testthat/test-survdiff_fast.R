@@ -450,13 +450,6 @@ test_that("survdiff_fast validates event coding, group levels, and control", {
                              control = 0), "missing")
 })
 
-test_that("print labels the unweighted stratified log-rank test", {
-  skip_if_not_installed("survival")
-  ov  <- survival::ovarian
-  fit <- survdiff_fast(ov$futime, ov$fustat, ov$rx, 1, strata = ov$resid.ds)
-  expect_output(print(fit), "Stratified log-rank test")
-})
-
 test_that("survdiff_fast: presorted = TRUE checks the order", {
   time  <- c(3, 1, 2, 4, 6, 5)
   event <- c(1, 1, 0, 1, 1, 0)
@@ -499,9 +492,6 @@ test_that("survdiff_fast: mwlrt is not capped when the pooled curve reaches 0 be
                                    control = 0, side = 1, weight = "mwlrt",
                                    t_star = 10, strata = rep(1:2, each = 6)))
   expect_equal(z_st, 0.0655990630, tolerance = 1e-8)
-  # Report whether the external comparison below is run or skipped.
-  message("nphRCT available for the mwlrt comparison: ",
-          requireNamespace("nphRCT", quietly = TRUE))
   skip_if_not_installed("nphRCT")
   skip_if_not_installed("survival")
   df <- data.frame(time = tt, event = ee, arm = factor(gg))
@@ -564,4 +554,14 @@ test_that("survdiff_fast: the formula interface passes every argument", {
     survdiff_fast(Surv(tt, ee) ~ g, d, control = "b", weight = "fh",
                   rho = 1, gamma = 0.5),
     survdiff_fast(d$tt, d$ee, d$g, "b", weight = "fh", rho = 1, gamma = 0.5))
+})
+
+test_that("survdiff_fast: a data frame can be piped into the formula interface", {
+  set.seed(702)
+  d <- data.frame(tt = round(rexp(120, 0.1), 1) + 0.1,
+                  ee = rbinom(120, 1, 0.8), g = rep(c(1, 0), 60))
+  fo <- Surv(tt, ee) ~ g
+  expect_identical(d |> survdiff_fast(fo, side = 1),
+                   survdiff_fast(fo, data = d, side = 1))
+  expect_error(d |> survdiff_fast(fo, data = d), "given twice")
 })

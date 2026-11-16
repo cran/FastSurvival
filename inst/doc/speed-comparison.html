@@ -351,19 +351,20 @@ when the vignette is built, because timing many microbenchmark
 replicates would exceed the build-time limits. To reproduce the numbers,
 run the code blocks interactively. The same code is collected in the
 <code>tools/benchmark_speed.R</code> script of the package’s GitHub
-repository.</p>
+repository, which writes its results to <code>tools/benchmarks/</code>;
+the table below is written from them by
+<code>tools/update_speed_table.R</code>.</p>
 <p>The reported figures are median times of 1,000 microbenchmark
-replicates, measured on 2026-09-29 with R 4.6.0 on Windows 11 (x86_64)
+replicates, measured on 2026-11-15 with R 4.6.1 on Windows 11 (x86_64)
 for the data set of 500 subjects below, all of whom have an event. The
 FastSurvival functions are timed on presorted input, so the single sort
 of the data is excluded from their times, whereas the reference
 functions sort internally; in a simulation loop the sort is paid once
-per data set. <code>coxph_fast()</code> computes a closed-form
-approximation of the Cox estimate (the Pike-Halley Estimator) rather
-than the iterative maximum partial likelihood estimate, so its row
-compares two estimators of the same quantity. Absolute timings depend on
-hardware, sample size, and event rate, so the ratios matter more than
-the raw values.</p>
+per data set. <code>coxph_fast()</code> computes the same maximum
+partial likelihood estimate as <code>coxph()</code>, by Newton-Raphson
+iteration on the counts at the distinct event times. Absolute timings
+depend on hardware, sample size, and event rate, so the ratios matter
+more than the raw values.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(FastSurvival)</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">library</span>(survival)</span>
 <span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="fu">library</span>(microbenchmark)</span></code></pre></div>
@@ -479,9 +480,12 @@ block to reproduce it.</p>
 </div>
 <div id="medsurv_fast-vs-nphnphparams" class="section level1">
 <h1>medsurv_fast vs nph::nphparams</h1>
+<p>Both compute the difference in median survival time with a standard
+error and a test, but with different variance estimators (see
+<code>?medsurv_fast</code>), so only the computing time is compared.</p>
 <div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">microbenchmark</span>(</span>
 <span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>  <span class="at">fast =</span> <span class="fu">medsurv_fast</span>(t_s, e_s, g_s, <span class="at">control =</span> <span class="dv">1</span>, <span class="at">side =</span> <span class="dv">1</span>,</span>
-<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>                      <span class="at">method =</span> <span class="st">&quot;nph&quot;</span>, <span class="at">presorted =</span> <span class="cn">TRUE</span>),</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>                      <span class="at">presorted =</span> <span class="cn">TRUE</span>),</span>
 <span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>  <span class="at">ref  =</span> nph<span class="sc">::</span><span class="fu">nphparams</span>(<span class="at">time =</span> dataset<span class="sc">$</span>tte, <span class="at">event =</span> dataset<span class="sc">$</span>event,</span>
 <span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>                        <span class="at">group =</span> <span class="fu">as.integer</span>(dataset<span class="sc">$</span>group <span class="sc">==</span> <span class="dv">2</span>),</span>
 <span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>                        <span class="at">param_type =</span> <span class="st">&quot;Q&quot;</span>, <span class="at">param_par =</span> <span class="fl">0.5</span>),</span>
@@ -584,7 +588,7 @@ because nphsim was not installed when the table was produced.</p>
 <td><code>survfit_fast()</code></td>
 <td><code>survfit()</code> + <code>summary()</code> at one time
 point</td>
-<td>~40x</td>
+<td>~30x</td>
 </tr>
 <tr class="even">
 <td><code>survdiff_fast()</code></td>
@@ -594,27 +598,27 @@ point</td>
 <tr class="odd">
 <td><code>coxph_fast()</code></td>
 <td><code>coxph()</code> (point estimate + Wald CI)</td>
-<td>~35x</td>
+<td>~25x</td>
 </tr>
 <tr class="even">
 <td><code>rmst_fast()</code></td>
 <td><code>survRM2::rmst2()</code></td>
-<td>~35x</td>
+<td>~30x</td>
 </tr>
 <tr class="odd">
 <td><code>survdiff_fast(weight = &quot;fh&quot;)</code></td>
 <td><code>nph::logrank.test()</code></td>
-<td>~300x</td>
+<td>~250x</td>
 </tr>
 <tr class="even">
 <td><code>wmst_fast()</code></td>
 <td><code>survWMST::wmst()</code></td>
-<td>~900x</td>
+<td>~750x</td>
 </tr>
 <tr class="odd">
 <td><code>milestone_fast()</code></td>
 <td><code>survfit()</code> + <code>summary()</code> at a milestone</td>
-<td>~20x</td>
+<td>~15x</td>
 </tr>
 <tr class="even">
 <td><code>medsurv_fast()</code></td>
@@ -624,22 +628,22 @@ point</td>
 <tr class="odd">
 <td><code>maxcombo_fast()</code></td>
 <td><code>nph::logrank.maxtest()</code></td>
-<td>~350x</td>
+<td>~300x</td>
 </tr>
 <tr class="even">
 <td><code>rmw_fast()</code></td>
 <td><code>nphRCT::wlrt()</code> (two components)</td>
-<td>~75x</td>
+<td>~80x</td>
 </tr>
 <tr class="odd">
 <td><code>ahsw_fast()</code></td>
 <td><code>survAH::ah2()</code></td>
-<td>~450x</td>
+<td>~400x</td>
 </tr>
 <tr class="even">
 <td><code>ahr_fast()</code></td>
 <td><code>AHR::ahrKM()</code></td>
-<td>~200x</td>
+<td>~150x</td>
 </tr>
 </tbody>
 </table>
@@ -678,6 +682,15 @@ of the computing time; when only the decisions at given nominal levels
 are needed, the <code>mc.alpha</code> argument of
 <code>analysis_fast()</code> restricts the integration to the p-values
 near those levels.</p>
+<p>A whole study written as one chain with the native pipe is timed in
+the same way, for example for 10,000 trials with the log-rank and RMST
+statistics at two event-driven looks:</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a><span class="fu">system.time</span>(</span>
+<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a>  <span class="fu">simdata_fast</span>(<span class="at">nsim =</span> <span class="dv">10000</span>, <span class="at">n =</span> <span class="fu">c</span>(<span class="dv">300</span>, <span class="dv">300</span>), <span class="at">a.time =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">12</span>),</span>
+<span id="cb16-3"><a href="#cb16-3" tabindex="-1"></a>               <span class="at">a.rate =</span> <span class="dv">600</span> <span class="sc">/</span> <span class="dv">12</span>, <span class="at">e.median =</span> <span class="fu">list</span>(<span class="dv">12</span>, <span class="dv">18</span>), <span class="at">seed =</span> <span class="dv">1</span>) <span class="sc">|&gt;</span></span>
+<span id="cb16-4"><a href="#cb16-4" tabindex="-1"></a>    <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">event.looks =</span> <span class="fu">c</span>(<span class="dv">300</span>, <span class="dv">450</span>),</span>
+<span id="cb16-5"><a href="#cb16-5" tabindex="-1"></a>                  <span class="at">stat =</span> <span class="fu">c</span>(<span class="st">&quot;logrank&quot;</span>, <span class="st">&quot;rmst&quot;</span>), <span class="at">tau =</span> <span class="dv">18</span>, <span class="at">side =</span> <span class="dv">1</span>)</span>
+<span id="cb16-6"><a href="#cb16-6" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div id="references" class="section level1">
 <h1>References</h1>

@@ -475,21 +475,7 @@ both PFS and OS at the same time.</p>
 <span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a>  <span class="at">h02.hazard =</span> <span class="fu">list</span>(lam_OS_C, lam_OS_T),</span>
 <span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a>  <span class="at">d.hazard   =</span> eta,</span>
 <span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a>  <span class="at">seed       =</span> seed</span>
-<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a>)</span>
-<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a></span>
-<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="co"># Single-endpoint view of PFS (k = 1) or OS (k = 2), in the columns that</span></span>
-<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="co"># analysis_fast() reads.</span></span>
-<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a>ep <span class="ot">&lt;-</span> <span class="cf">function</span>(d, k) {</span>
-<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a>  <span class="fu">data.frame</span>(</span>
-<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a>    <span class="at">sim          =</span> d<span class="sc">$</span>sim,</span>
-<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a>    <span class="at">group        =</span> d<span class="sc">$</span>group,</span>
-<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a>    <span class="at">accrual_time =</span> d<span class="sc">$</span>accrual_time,</span>
-<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a>    <span class="at">tte          =</span> d[[<span class="fu">paste0</span>(<span class="st">&quot;e&quot;</span>, k, <span class="st">&quot;_tte&quot;</span>)]],</span>
-<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a>    <span class="at">event        =</span> d[[<span class="fu">paste0</span>(<span class="st">&quot;e&quot;</span>, k, <span class="st">&quot;_event&quot;</span>)]]</span>
-<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a>  )</span>
-<span id="cb3-26"><a href="#cb3-26" tabindex="-1"></a>}</span>
-<span id="cb3-27"><a href="#cb3-27" tabindex="-1"></a>pfs_dat <span class="ot">&lt;-</span> <span class="fu">ep</span>(df, <span class="dv">1</span>)</span>
-<span id="cb3-28"><a href="#cb3-28" tabindex="-1"></a>os_dat  <span class="ot">&lt;-</span> <span class="fu">ep</span>(df, <span class="dv">2</span>)</span></code></pre></div>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div id="primary-endpoint-analysis-pfs" class="section level2">
 <h2>Primary endpoint analysis (PFS)</h2>
@@ -500,28 +486,32 @@ analysis time of look <code>l</code>. It counts the events in the PFS
 columns <code>e1_tte</code> and <code>e1_event</code> of the
 illness-death data. These cutoffs are exactly the analysis times of the
 design, and both endpoints are analyzed at them through the
-<code>cutoff.looks</code> argument of <code>analysis_fast</code>.</p>
+<code>cutoff.looks</code> argument of <code>analysis_fast</code>, whose
+<code>tte.col</code> and <code>event.col</code> name the columns of the
+endpoint analyzed.</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="co"># Per-simulation calendar cutoffs A_l (rows = simulation, columns = look),</span></span>
 <span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="co"># triggered by the PFS events.</span></span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>A_mat <span class="ot">&lt;-</span> <span class="fu">cutoff_fast</span>(df, <span class="at">event.looks =</span> d_PFS,</span>
-<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>                     <span class="at">tte.col =</span> <span class="st">&quot;e1_tte&quot;</span>, <span class="at">event.col =</span> <span class="st">&quot;e1_event&quot;</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>A_mat <span class="ot">&lt;-</span> df <span class="sc">|&gt;</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  <span class="fu">cutoff_fast</span>(<span class="at">event.looks =</span> d_PFS, <span class="at">tte.col =</span> <span class="st">&quot;e1_tte&quot;</span>, <span class="at">event.col =</span> <span class="st">&quot;e1_event&quot;</span>)</span>
 <span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a></span>
-<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>pfs_res <span class="ot">&lt;-</span> <span class="fu">analysis_fast</span>(</span>
-<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>  pfs_dat,</span>
-<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>  <span class="at">control      =</span> <span class="dv">1</span>,</span>
-<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a>  <span class="at">cutoff.looks =</span> A_mat,</span>
-<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a>  <span class="at">stat         =</span> <span class="st">&quot;logrank&quot;</span>,</span>
-<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a>  <span class="at">side         =</span> <span class="dv">1</span></span>
-<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a>)</span>
-<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a></span>
-<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a><span class="co"># With this sample size and these event targets the looks are reached in</span></span>
-<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a><span class="co"># essentially every simulation; warn if any target is not reached.</span></span>
-<span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">all</span>(pfs_res<span class="sc">$</span>reached)) {</span>
-<span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a>  <span class="fu">warning</span>(<span class="st">&quot;Some PFS event targets were not reached; increase n or lower d_PFS.&quot;</span>)</span>
-<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a>}</span>
-<span id="cb4-19"><a href="#cb4-19" tabindex="-1"></a></span>
-<span id="cb4-20"><a href="#cb4-20" tabindex="-1"></a><span class="co"># Standardized PFS log-rank statistics (natural sign: benefit is negative)</span></span>
-<span id="cb4-21"><a href="#cb4-21" tabindex="-1"></a>Z_PFS <span class="ot">&lt;-</span> <span class="fu">matrix</span>(pfs_res<span class="sc">$</span>logrank.z, <span class="at">nrow =</span> nsim, <span class="at">ncol =</span> L, <span class="at">byrow =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>pfs_res <span class="ot">&lt;-</span> df <span class="sc">|&gt;</span></span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>  <span class="fu">analysis_fast</span>(</span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>    <span class="at">control      =</span> <span class="dv">1</span>,</span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a>    <span class="at">cutoff.looks =</span> A_mat,</span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a>    <span class="at">stat         =</span> <span class="st">&quot;logrank&quot;</span>,</span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a>    <span class="at">side         =</span> <span class="dv">1</span>,</span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a>    <span class="at">tte.col      =</span> <span class="st">&quot;e1_tte&quot;</span>,</span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a>    <span class="at">event.col    =</span> <span class="st">&quot;e1_event&quot;</span></span>
+<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a>  )</span>
+<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a></span>
+<span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a><span class="co"># With this sample size and these event targets the looks are reached in</span></span>
+<span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a><span class="co"># essentially every simulation; warn if any target is not reached.</span></span>
+<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">all</span>(pfs_res<span class="sc">$</span>reached)) {</span>
+<span id="cb4-19"><a href="#cb4-19" tabindex="-1"></a>  <span class="fu">warning</span>(<span class="st">&quot;Some PFS event targets were not reached; increase n or lower d_PFS.&quot;</span>)</span>
+<span id="cb4-20"><a href="#cb4-20" tabindex="-1"></a>}</span>
+<span id="cb4-21"><a href="#cb4-21" tabindex="-1"></a></span>
+<span id="cb4-22"><a href="#cb4-22" tabindex="-1"></a><span class="co"># Standardized PFS log-rank statistics (natural sign: benefit is negative)</span></span>
+<span id="cb4-23"><a href="#cb4-23" tabindex="-1"></a>Z_PFS <span class="ot">&lt;-</span> <span class="fu">matrix</span>(pfs_res<span class="sc">$</span>logrank.z, <span class="at">nrow =</span> nsim, <span class="at">ncol =</span> L, <span class="at">byrow =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
 <p>The same analysis is obtained with <code>event.looks = d_PFS</code>,
 which determines the cutoffs and analyzes PFS in one call; computing the
 cutoffs separately lets the OS analysis reuse them.</p>
@@ -532,16 +522,18 @@ cutoffs separately lets the OS analysis reuse them.</p>
 At each look the OS times are administratively censored at
 <code>A_l</code>, which reproduces the design rule that the OS analysis
 at a look uses the PFS-driven analysis time.</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>os_res <span class="ot">&lt;-</span> <span class="fu">analysis_fast</span>(</span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  os_dat,</span>
-<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>  <span class="at">control      =</span> <span class="dv">1</span>,</span>
-<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>  <span class="at">cutoff.looks =</span> A_mat,</span>
-<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>  <span class="at">stat         =</span> <span class="st">&quot;logrank&quot;</span>,</span>
-<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>  <span class="at">side         =</span> <span class="dv">1</span></span>
-<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>)</span>
-<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a></span>
-<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="co"># Standardized OS log-rank statistics</span></span>
-<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a>Z_OS <span class="ot">&lt;-</span> <span class="fu">matrix</span>(os_res<span class="sc">$</span>logrank.z, <span class="at">nrow =</span> nsim, <span class="at">ncol =</span> L, <span class="at">byrow =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>os_res <span class="ot">&lt;-</span> df <span class="sc">|&gt;</span></span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  <span class="fu">analysis_fast</span>(</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>    <span class="at">control      =</span> <span class="dv">1</span>,</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>    <span class="at">cutoff.looks =</span> A_mat,</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>    <span class="at">stat         =</span> <span class="st">&quot;logrank&quot;</span>,</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>    <span class="at">side         =</span> <span class="dv">1</span>,</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>    <span class="at">tte.col      =</span> <span class="st">&quot;e2_tte&quot;</span>,</span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>    <span class="at">event.col    =</span> <span class="st">&quot;e2_event&quot;</span></span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a>  )</span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a></span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a><span class="co"># Standardized OS log-rank statistics</span></span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a>Z_OS <span class="ot">&lt;-</span> <span class="fu">matrix</span>(os_res<span class="sc">$</span>logrank.z, <span class="at">nrow =</span> nsim, <span class="at">ncol =</span> L, <span class="at">byrow =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
 <p>The mean PFS and OS event counts at each look summarize the
 information available to each endpoint. PFS reaches its event targets by
 construction, while OS, being the slower endpoint, accrues far fewer
@@ -628,12 +620,12 @@ when the statistic is at or below the efficacy boundary and for futility
 when it is at or above the futility boundary. For OS the efficacy
 boundary is applied alone. The <code>cum.reject</code> value on the
 overall row is the power of that endpoint considered on its own.</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>oc_PFS <span class="ot">&lt;-</span> <span class="fu">simsummary_fast</span>(</span>
-<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>  pfs_res,</span>
-<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>  <span class="at">eff.col  =</span> <span class="st">&quot;logrank.z&quot;</span>, <span class="at">efficacy =</span> eff_PFS,</span>
-<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>  <span class="at">fut.col  =</span> <span class="st">&quot;logrank.z&quot;</span>, <span class="at">futility =</span> fut_PFS,</span>
-<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>  <span class="at">direction =</span> <span class="st">&quot;lower&quot;</span></span>
-<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>)</span>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>oc_PFS <span class="ot">&lt;-</span> pfs_res <span class="sc">|&gt;</span></span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>  <span class="fu">simsummary_fast</span>(</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>    <span class="at">eff.col  =</span> <span class="st">&quot;logrank.z&quot;</span>, <span class="at">efficacy =</span> eff_PFS,</span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>    <span class="at">fut.col  =</span> <span class="st">&quot;logrank.z&quot;</span>, <span class="at">futility =</span> fut_PFS,</span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>    <span class="at">direction =</span> <span class="st">&quot;lower&quot;</span></span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>  )</span>
 <span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a>oc_PFS</span>
 <span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a><span class="co">#&gt; Group-Sequential Operating Characteristics (simsummary_fast)</span></span>
 <span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a><span class="co">#&gt;   Simulations: 5000</span></span>
@@ -665,11 +657,11 @@ overall row is the power of that endpoint considered on its own.</p>
 <span id="cb8-35"><a href="#cb8-35" tabindex="-1"></a><span class="co">#&gt;   Expected events at stop:        312.7</span></span>
 <span id="cb8-36"><a href="#cb8-36" tabindex="-1"></a><span class="co">#&gt;   Expected sample size at stop:   599.6</span></span>
 <span id="cb8-37"><a href="#cb8-37" tabindex="-1"></a><span class="co">#&gt;   Expected analysis time at stop: 19.60</span></span></code></pre></div>
-<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>oc_OS <span class="ot">&lt;-</span> <span class="fu">simsummary_fast</span>(</span>
-<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>  os_res,</span>
-<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>  <span class="at">eff.col =</span> <span class="st">&quot;logrank.z&quot;</span>, <span class="at">efficacy =</span> eff_OS,</span>
-<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>  <span class="at">direction =</span> <span class="st">&quot;lower&quot;</span></span>
-<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>)</span>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>oc_OS <span class="ot">&lt;-</span> os_res <span class="sc">|&gt;</span></span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>  <span class="fu">simsummary_fast</span>(</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>    <span class="at">eff.col =</span> <span class="st">&quot;logrank.z&quot;</span>, <span class="at">efficacy =</span> eff_OS,</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>    <span class="at">direction =</span> <span class="st">&quot;lower&quot;</span></span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>  )</span>
 <span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>oc_OS</span>
 <span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a><span class="co">#&gt; Group-Sequential Operating Characteristics (simsummary_fast)</span></span>
 <span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a><span class="co">#&gt;   Simulations: 5000</span></span>

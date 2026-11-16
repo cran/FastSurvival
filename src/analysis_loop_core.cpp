@@ -21,11 +21,9 @@ void stratified_weighted_logrank_core_impl(const double*, const int*,
                                            const int*, const int*, int,
                                            int, double, double, double,
                                            double*);
-struct PiheEvSummary { double n1k; double n0k; double OTk; double Ok; };
-void pihe_core_strat_impl(const double*, const int*, const int*, const int*,
-                          int, std::vector<PiheEvSummary>&, double*);
-void pihe_core_impl(const double*, const int*, const int*, int,
-                    std::vector<PiheEvSummary>&, double*);
+struct CoxEvent { double nT; double nC; double OT; double O; };
+void cox_core_impl(const double*, const int*, const int*, const int*, int,
+                   bool, int, std::vector<CoxEvent>&, double*);
 struct RmstEvSummary { double cum_area; double g; };
 void rmst_core_impl(const double*, const double*, int, double,
                     std::vector<RmstEvSummary>&, double*);
@@ -61,11 +59,12 @@ struct MedsurvScratch {
 void medsurv_core_impl(const double*, const int*, int, double,
                        MedsurvScratch&, double*);
 
-// Silverman type default bandwidth for the median kernel hazard, computed from
-// the event times of a single group. Reproduces the default bw used by
-// medsurv_fast when bw is not supplied: 1.06 sd(evt) m^(-1/5) when the event
-// times have positive spread, falling back to range / max(m, 1)^(1/3), or 1.
-static double silverman_bw(const double* t, const int* e, int n) {
+// Default bandwidth for the median kernel hazard, computed from the event
+// times of a single group. Reproduces the default bw used by medsurv_fast when
+// bw is not supplied: (40 sqrt(pi))^(1/5) sd(evt) m^(-1/5), the normal
+// reference bandwidth of the Epanechnikov kernel, when the event times have
+// positive spread, falling back to range / max(m, 1)^(1/3), or 1.
+static double default_medsurv_bw(const double* t, const int* e, int n) {
   double sum = 0.0;
   int m = 0;
   for (int k = 0; k < n; ++k) {
@@ -79,7 +78,8 @@ static double silverman_bw(const double* t, const int* e, int n) {
     }
     double sd = std::sqrt(ss / (double) (m - 1));
     if (sd > 0.0) {
-      double b = 1.06 * sd * std::pow((double) m, -1.0 / 5.0);
+      double b = std::pow(40.0 * std::sqrt(std::acos(-1.0)), 1.0 / 5.0) * sd *
+                 std::pow((double) m, -1.0 / 5.0);
       if (std::isfinite(b) && b > 0.0) return b;
     }
   }
@@ -177,7 +177,8 @@ List analysis_loop_core(
     double rho, double gamma, double t_star,
     const NumericVector& mc_rho, const NumericVector& mc_gamma,
     double tau, double t_eval, double s_star,
-    double wmst_tau1, double wmst_tau2, int wkm_weight, double medsurv_bw
+    double wmst_tau1, double wmst_tau2, int wkm_weight, double medsurv_bw,
+    bool cox_efron                  // true = Efron, false = Breslow ties
 ) {
   const int nsim    = sim_ptr.size() - 1;
   const int n_looks = look_values.size();
@@ -195,14 +196,14 @@ List analysis_loop_core(
   NumericMatrix ms_mat, rmw_mat, ahr_mat;
   NumericMatrix medsurv_mat, wkm_mat, wmst_mat;
   if (do_logrank) { lr_mat   = NumericMatrix(ncells, 2); std::fill(lr_mat.begin(),   lr_mat.end(),   NA_REAL); }
-  if (do_coxph)   { cox_mat  = NumericMatrix(ncells, 4); std::fill(cox_mat.begin(),  cox_mat.end(),  NA_REAL); }
+  if (do_coxph)   { cox_mat  = NumericMatrix(ncells, 3); std::fill(cox_mat.begin(),  cox_mat.end(),  NA_REAL); }
   if (do_rmst)    { rmst_mat = NumericMatrix(ncells, 4); std::fill(rmst_mat.begin(), rmst_mat.end(), NA_REAL); }
   if (do_km)      { km_mat   = NumericMatrix(ncells, 2); std::fill(km_mat.begin(),   km_mat.end(),   NA_REAL); }
   if (do_ahsw)    { ahsw_mat = NumericMatrix(ncells, 8); std::fill(ahsw_mat.begin(), ahsw_mat.end(), NA_REAL); }
   if (do_milestone) { ms_mat  = NumericMatrix(ncells, 4); std::fill(ms_mat.begin(),  ms_mat.end(),  NA_REAL); }
   if (do_rmw)       { rmw_mat = NumericMatrix(ncells, 5); std::fill(rmw_mat.begin(), rmw_mat.end(), NA_REAL); }
   if (do_ahr)       { ahr_mat = NumericMatrix(ncells, 5); std::fill(ahr_mat.begin(), ahr_mat.end(), NA_REAL); }
-  if (do_medsurv) { medsurv_mat = NumericMatrix(ncells, 10); std::fill(medsurv_mat.begin(), medsurv_mat.end(), NA_REAL); }
+  if (do_medsurv) { medsurv_mat = NumericMatrix(ncells, 6); std::fill(medsurv_mat.begin(), medsurv_mat.end(), NA_REAL); }
   if (do_wkm)     { wkm_mat  = NumericMatrix(ncells, 4); std::fill(wkm_mat.begin(),  wkm_mat.end(),  NA_REAL); }
   if (do_wmst)    { wmst_mat = NumericMatrix(ncells, 4); std::fill(wmst_mat.begin(), wmst_mat.end(), NA_REAL); }
   if (do_maxcombo) {
@@ -248,7 +249,7 @@ List analysis_loop_core(
   std::vector<int>    es(max_block), js(max_block), ss(max_block);
 
   // Core scratch reused across cells.
-  std::vector<PiheEvSummary> pihe_ev;
+  std::vector<CoxEvent> cox_ev;
   std::vector<RmstEvSummary> rmst_ev;
   std::vector<double> ahsw_dH, ahsw_Rrun, ahsw_Gfrac;
   std::vector<double> mc_w(nw > 0 ? nw : 1);
@@ -432,18 +433,21 @@ List analysis_loop_core(
           lr_mat(pos, 1) = var;
         }
 
-        // ---- Cox (PiHE) ---------------------------------------------------
+        // ---- Cox ----------------------------------------------------------
+        // Columns: log hazard ratio, standard error, and the status of the
+        // Newton-Raphson iteration (0 converged, 1 not converged, 2 infinite
+        // or undefined estimate; see cox_core.cpp).
         if (do_coxph && n_ev > 0 && both) {
-          double r[4];
+          double r[6];
           if (use_strata) {
-            pihe_core_strat_impl(ts.data(), es.data(), js.data(), ss.data(),
-                                 sz, pihe_ev, r);
+            cox_core_impl(ts.data(), es.data(), js.data(), ss.data(), sz,
+                          cox_efron, 20, cox_ev, r);
           } else {
-            pihe_core_impl(t_sel.data(), ei_sel.data(), j_sel.data(), sz,
-                           pihe_ev, r);
+            cox_core_impl(t_sel.data(), ei_sel.data(), j_sel.data(), nullptr,
+                          sz, cox_efron, 20, cox_ev, r);
           }
           cox_mat(pos, 0) = r[0]; cox_mat(pos, 1) = r[1];
-          cox_mat(pos, 2) = r[2]; cox_mat(pos, 3) = r[3];
+          cox_mat(pos, 2) = r[5];
         }
 
         // Group splits reused by rmst / km / ahsw / wmst / medsurv.
@@ -563,23 +567,21 @@ List analysis_loop_core(
 
         // ---- Median survival (per-group KM + variance summaries) ---------
         if (do_medsurv && both) {
-          double bw0 = (medsurv_bw > 0.0) ? medsurv_bw
-                                          : silverman_bw(t0d.data(), e0i.data(), n0);
-          double bw1 = (medsurv_bw > 0.0) ? medsurv_bw
-                                          : silverman_bw(t1d.data(), e1i.data(), n1);
-          double m0[6], m1[6];
+          double bw0 = (medsurv_bw > 0.0)
+                           ? medsurv_bw
+                           : default_medsurv_bw(t0d.data(), e0i.data(), n0);
+          double bw1 = (medsurv_bw > 0.0)
+                           ? medsurv_bw
+                           : default_medsurv_bw(t1d.data(), e1i.data(), n1);
+          double m0[4], m1[4];
           medsurv_core_impl(t0d.data(), e0i.data(), n0, bw0, medsurv_sc, m0);
           medsurv_core_impl(t1d.data(), e1i.data(), n1, bw1, medsurv_sc, m1);
           medsurv_mat(pos, 0) = m0[0];  // median (control)
           medsurv_mat(pos, 1) = m0[2];  // greenwood
           medsurv_mat(pos, 2) = m0[3];  // kernel hazard
-          medsurv_mat(pos, 3) = m0[4];  // nph variance increment
-          medsurv_mat(pos, 4) = m0[5];  // local hazard
-          medsurv_mat(pos, 5) = m1[0];  // median (treatment)
-          medsurv_mat(pos, 6) = m1[2];
-          medsurv_mat(pos, 7) = m1[3];
-          medsurv_mat(pos, 8) = m1[4];
-          medsurv_mat(pos, 9) = m1[5];
+          medsurv_mat(pos, 3) = m1[0];  // median (treatment)
+          medsurv_mat(pos, 4) = m1[2];
+          medsurv_mat(pos, 5) = m1[3];
         }
 
         ++pos;

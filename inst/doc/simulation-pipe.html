@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Simulation studies with the native pipe</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Simulation studies with the native
+pipe</h1>
+
+
+
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(FastSurvival)</span></code></pre></div>
+<div id="overview" class="section level1">
+<h1>Overview</h1>
+<p>A simulation study of a time-to-event trial has three steps: generate
+the trials, analyze each of them at its looks, and summarize the
+operating characteristics over the trials. In FastSurvival these steps
+are <code>simdata_fast()</code>, <code>analysis_fast()</code>, and
+<code>simsummary_fast()</code>, the simulation trio, and each of them
+takes the result of the previous step as its first argument. A study can
+therefore be written as one chain with the native pipe
+<code>|&gt;</code> of R, read from top to bottom in the order of the
+steps. <code>cutoff_fast()</code>, <code>switch_fast()</code>, and
+<code>pairwise_fast()</code> fit into the same chain.</p>
+<p>The pipe changes only how the calls are written:
+<code>x |&gt; f(y)</code> is the call <code>f(x, y)</code>, so a chain
+gives the same results as nested calls or calls with intermediate
+objects, and the tests of the package check this for every function. The
+code below uses only syntax of R 4.1, the version that the package
+requires: the pipe <code>|&gt;</code>, functions written as
+<code>function(x)</code> or in the short form <code>\(x)</code>, and no
+placeholder <code>_</code>, which needs R 4.2 and is not needed here
+because the data always go to the first argument.</p>
+</div>
+<div id="one-chain-from-data-to-operating-characteristics" class="section level1">
+<h1>One chain from data to operating characteristics</h1>
+<p>The trial randomizes 150 patients per group over 12 months. The
+median time to event is 12 months in the control group (group 1) and 18
+months in the experimental group (group 2), and 1 percent of the
+patients per month drop out. The log-rank test is performed at 120 and
+180 events, one-sided, with the nominal levels 0.003 and 0.024 at the
+two looks. These levels are only for illustration; the vignette
+<em>Group sequential design with the simulation trio</em> obtains such
+levels from a spending function with gsDesign.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>oc <span class="ot">&lt;-</span> <span class="fu">simdata_fast</span>(<span class="at">nsim =</span> <span class="dv">1000</span>, <span class="at">n =</span> <span class="fu">c</span>(<span class="dv">150</span>, <span class="dv">150</span>), <span class="at">a.time =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">12</span>),</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>                   <span class="at">a.rate =</span> <span class="dv">300</span> <span class="sc">/</span> <span class="dv">12</span>, <span class="at">e.median =</span> <span class="fu">list</span>(<span class="dv">12</span>, <span class="dv">18</span>),</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>                   <span class="at">d.hazard =</span> <span class="fl">0.01</span>, <span class="at">seed =</span> <span class="dv">1</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>  <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">event.looks =</span> <span class="fu">c</span>(<span class="dv">120</span>, <span class="dv">180</span>), <span class="at">side =</span> <span class="dv">1</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>  <span class="fu">simsummary_fast</span>(<span class="at">p.col =</span> <span class="st">&quot;logrank.p&quot;</span>, <span class="at">alpha =</span> <span class="fu">c</span>(<span class="fl">0.003</span>, <span class="fl">0.024</span>))</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>oc</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="co">#&gt; Group-Sequential Operating Characteristics (simsummary_fast)</span></span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="co">#&gt;   Simulations: 1000</span></span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="co">#&gt;   Boundaries: nominal p-value on &#39;logrank.p&#39;</span></span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a><span class="co">#&gt; Stopping Boundaries: Look by Look</span></span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Events (s) Sample (n) Nominal p Cum. Cross. Eff.</span></span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="co">#&gt;     1        0.67      120.0      300.0    0.0030           0.2480</span></span>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a><span class="co">#&gt;     2        1.00      180.0      300.0    0.0240           0.7710</span></span>
+<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a><span class="co">#&gt; Events, Sample Size, Dropouts, Pipeline and Analysis Times: Look by Look</span></span>
+<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Sample (n) Events (s) Dropouts (d) Pipeline Analysis Time</span></span>
+<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a><span class="co">#&gt;     1        0.67      300.0      120.0         25.3    154.7         17.85</span></span>
+<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a><span class="co">#&gt;     2        1.00      300.0      180.0         38.2     81.8         29.13</span></span>
+<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a><span class="co">#&gt;  Cross. Eff.</span></span>
+<span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a><span class="co">#&gt;       0.2480</span></span>
+<span id="cb2-22"><a href="#cb2-22" tabindex="-1"></a><span class="co">#&gt;       0.5230</span></span>
+<span id="cb2-23"><a href="#cb2-23" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb2-24"><a href="#cb2-24" tabindex="-1"></a><span class="co">#&gt; Overall</span></span>
+<span id="cb2-25"><a href="#cb2-25" tabindex="-1"></a><span class="co">#&gt;   Rejection rate (efficacy):      0.7710</span></span>
+<span id="cb2-26"><a href="#cb2-26" tabindex="-1"></a><span class="co">#&gt;   Expected events at stop:        165.1</span></span>
+<span id="cb2-27"><a href="#cb2-27" tabindex="-1"></a><span class="co">#&gt;   Expected sample size at stop:   300.0</span></span>
+<span id="cb2-28"><a href="#cb2-28" tabindex="-1"></a><span class="co">#&gt;   Expected analysis time at stop: 26.31</span></span></code></pre></div>
+<p>The probability of rejecting the null hypothesis at one of the looks,
+the power, is 0.771. The summary is given a name so that it can be
+printed, plotted, and quoted; the <code>plot()</code> method continues
+the chain and draws the cumulative probability of stopping for efficacy
+against the expected number of events.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>oc <span class="sc">|&gt;</span> <span class="fu">plot</span>(<span class="at">xaxis =</span> <span class="st">&quot;events&quot;</span>)</span></code></pre></div>
+<p><img role="img" src="data:image/png;base64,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" /><!-- --></p>
+</div>
+<div id="looks-from-event-and-calendar-time-rules" class="section level1">
+<h1>Looks from event and calendar-time rules</h1>
+<p>The looks of a trial are often defined by a combination of rules,
+such as a number of events or a calendar time, whichever comes first.
+<code>cutoff_fast()</code> computes the calendar time of each look in
+every simulated trial from such rules, and <code>analysis_fast()</code>
+accepts a function of the data in <code>cutoff.looks</code>, which it
+applies to the data it receives. The rule is then written inside the
+chain. Here the interim analysis is at 120 events or at month 18, and
+the final analysis at 180 events or at month 30, whichever comes
+first.</p>
+<p>The data are generated with the same arguments and seed as in the
+previous section, so they are the same data. They are given a name,
+<code>sims</code>, because the following sections analyze them in
+several ways.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>sims <span class="ot">&lt;-</span> <span class="fu">simdata_fast</span>(<span class="at">nsim =</span> <span class="dv">1000</span>, <span class="at">n =</span> <span class="fu">c</span>(<span class="dv">150</span>, <span class="dv">150</span>), <span class="at">a.time =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">12</span>),</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>                     <span class="at">a.rate =</span> <span class="dv">300</span> <span class="sc">/</span> <span class="dv">12</span>, <span class="at">e.median =</span> <span class="fu">list</span>(<span class="dv">12</span>, <span class="dv">18</span>),</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>                     <span class="at">d.hazard =</span> <span class="fl">0.01</span>, <span class="at">seed =</span> <span class="dv">1</span>)</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>oc_rule <span class="ot">&lt;-</span> sims <span class="sc">|&gt;</span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>  <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">side =</span> <span class="dv">1</span>,</span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>                <span class="at">cutoff.looks =</span> \(x) <span class="fu">cutoff_fast</span>(x, <span class="at">event.looks =</span> <span class="fu">c</span>(<span class="dv">120</span>, <span class="dv">180</span>),</span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>                                                <span class="at">max.time =</span> <span class="fu">c</span>(<span class="dv">18</span>, <span class="dv">30</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a>  <span class="fu">simsummary_fast</span>(<span class="at">p.col =</span> <span class="st">&quot;logrank.p&quot;</span>, <span class="at">alpha =</span> <span class="fu">c</span>(<span class="fl">0.003</span>, <span class="fl">0.024</span>))</span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a>oc_rule</span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="co">#&gt; Group-Sequential Operating Characteristics (simsummary_fast)</span></span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="co">#&gt;   Simulations: 1000</span></span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a><span class="co">#&gt;   Boundaries: nominal p-value on &#39;logrank.p&#39;</span></span>
+<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a><span class="co">#&gt; Stopping Boundaries: Look by Look</span></span>
+<span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Events (s) Sample (n) Nominal p Cum. Cross. Eff.</span></span>
+<span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a><span class="co">#&gt;     1        0.66      117.1      300.0    0.0030           0.2340</span></span>
+<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a><span class="co">#&gt;     2        1.00      178.0      300.0    0.0240           0.7690</span></span>
+<span id="cb4-19"><a href="#cb4-19" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb4-20"><a href="#cb4-20" tabindex="-1"></a><span class="co">#&gt; Events, Sample Size, Dropouts, Pipeline and Analysis Times: Look by Look</span></span>
+<span id="cb4-21"><a href="#cb4-21" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Sample (n) Events (s) Dropouts (d) Pipeline Analysis Time</span></span>
+<span id="cb4-22"><a href="#cb4-22" tabindex="-1"></a><span class="co">#&gt;     1        0.66      300.0      117.1         24.7    158.2         17.46</span></span>
+<span id="cb4-23"><a href="#cb4-23" tabindex="-1"></a><span class="co">#&gt;     2        1.00      300.0      178.0         37.8     84.1         28.60</span></span>
+<span id="cb4-24"><a href="#cb4-24" tabindex="-1"></a><span class="co">#&gt;  Cross. Eff.</span></span>
+<span id="cb4-25"><a href="#cb4-25" tabindex="-1"></a><span class="co">#&gt;       0.2340</span></span>
+<span id="cb4-26"><a href="#cb4-26" tabindex="-1"></a><span class="co">#&gt;       0.5350</span></span>
+<span id="cb4-27"><a href="#cb4-27" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb4-28"><a href="#cb4-28" tabindex="-1"></a><span class="co">#&gt; Overall</span></span>
+<span id="cb4-29"><a href="#cb4-29" tabindex="-1"></a><span class="co">#&gt;   Rejection rate (efficacy):      0.7690</span></span>
+<span id="cb4-30"><a href="#cb4-30" tabindex="-1"></a><span class="co">#&gt;   Expected events at stop:        163.8</span></span>
+<span id="cb4-31"><a href="#cb4-31" tabindex="-1"></a><span class="co">#&gt;   Expected sample size at stop:   300.0</span></span>
+<span id="cb4-32"><a href="#cb4-32" tabindex="-1"></a><span class="co">#&gt;   Expected analysis time at stop: 25.97</span></span></code></pre></div>
+<p>With the calendar limits the power is 0.769 and the mean calendar
+time of the final analysis is 28.6 months; with the event targets alone
+they are 0.771 and 29.1 months.</p>
+</div>
+<div id="several-statistics-from-one-analysis" class="section level1">
+<h1>Several statistics from one analysis</h1>
+<p>When the same analysis is summarized in several ways, the analysis is
+done once and its result is given a name; each summary then starts from
+it with the pipe. Here the log-rank test and the restricted mean
+survival time (RMST) up to month 12 are computed at the same looks and
+summarized with the same nominal levels.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>res <span class="ot">&lt;-</span> sims <span class="sc">|&gt;</span></span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">event.looks =</span> <span class="fu">c</span>(<span class="dv">120</span>, <span class="dv">180</span>), <span class="at">side =</span> <span class="dv">1</span>,</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>                <span class="at">stat =</span> <span class="fu">c</span>(<span class="st">&quot;logrank&quot;</span>, <span class="st">&quot;rmst&quot;</span>), <span class="at">tau =</span> <span class="dv">12</span>)</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>oc_lr   <span class="ot">&lt;-</span> res <span class="sc">|&gt;</span> <span class="fu">simsummary_fast</span>(<span class="at">p.col =</span> <span class="st">&quot;logrank.p&quot;</span>,</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>                                  <span class="at">alpha =</span> <span class="fu">c</span>(<span class="fl">0.003</span>, <span class="fl">0.024</span>))</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>oc_rmst <span class="ot">&lt;-</span> res <span class="sc">|&gt;</span> <span class="fu">simsummary_fast</span>(<span class="at">p.col =</span> <span class="st">&quot;rmst.p&quot;</span>, <span class="at">alpha =</span> <span class="fu">c</span>(<span class="fl">0.003</span>, <span class="fl">0.024</span>))</span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a></span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="fu">c</span>(<span class="at">log_rank =</span> oc_lr<span class="sc">$</span>cum.reject[oc_lr<span class="sc">$</span>look <span class="sc">==</span> <span class="st">&quot;overall&quot;</span>],</span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a>  <span class="at">RMST     =</span> oc_rmst<span class="sc">$</span>cum.reject[oc_rmst<span class="sc">$</span>look <span class="sc">==</span> <span class="st">&quot;overall&quot;</span>])</span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a><span class="co">#&gt; log_rank     RMST </span></span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a><span class="co">#&gt;    0.771    0.534</span></span></code></pre></div>
+<p>The log-rank result is that of the first section, because the data
+and the looks are the same:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">all.equal</span>(oc_lr<span class="sc">$</span>cum.reject, oc<span class="sc">$</span>cum.reject)</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+</div>
+<div id="one-simulated-trial" class="section level1">
+<h1>One simulated trial</h1>
+<p>The estimation and testing functions take a data frame piped into
+their formula interface. Below, the first simulated trial is taken from
+<code>sims</code> with its whole follow-up, that is, without the
+administrative censoring of an analysis, and analyzed with the Cox model
+and with the Kaplan-Meier curves. The control group is the first level
+of <code>group</code>.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>one <span class="ot">&lt;-</span> sims <span class="sc">|&gt;</span> <span class="fu">subset</span>(sim <span class="sc">==</span> <span class="dv">1</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>one <span class="sc">|&gt;</span> <span class="fu">coxph_fast</span>(<span class="fu">Surv</span>(tte, event) <span class="sc">~</span> group, <span class="at">side =</span> <span class="dv">1</span>) <span class="sc">|&gt;</span> <span class="fu">as.data.frame</span>()</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="co">#&gt;   term   estimate std.error   conf.low   conf.high statistic     p.value</span></span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a><span class="co">#&gt; 1 coef -0.3463223 0.1321666 -0.6053641 -0.08728047 -2.620346 0.004392029</span></span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a></span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>one <span class="sc">|&gt;</span> <span class="fu">kmcurve_fast</span>(<span class="fu">Surv</span>(tte, event) <span class="sc">~</span> group) <span class="sc">|&gt;</span> <span class="fu">plot</span>(<span class="at">risk_table =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+<p><img role="img" src="data:image/png;base64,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" /><!-- --></p>
+<p>Inside a simulation loop, the vector interface of these functions,
+with presorted data, remains the faster choice (see the vignette
+<em>Speed comparison</em>).</p>
+</div>
+<div id="illness-death-data-and-treatment-switching" class="section level1">
+<h1>Illness-death data and treatment switching</h1>
+<p>The design of the vignette <em>Treatment switching and crossover
+after an interim analysis</em> is written here as chains. The trial
+randomizes 300 patients per group over 18 months, progression-free
+survival (PFS) and overall survival (OS) follow an illness-death model,
+PFS is analyzed at 380 PFS events, and OS at 350 deaths. In the data of
+<code>simdata_fast()</code> PFS is in the columns <code>e1_tte</code>
+and <code>e1_event</code> and OS in <code>e2_tte</code> and
+<code>e2_event</code>; <code>cutoff_fast()</code> and
+<code>analysis_fast()</code> select them with <code>tte.col</code> and
+<code>event.col</code>. The two cutoff rules are written once as
+functions, because they are used several times.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>pfs_cut <span class="ot">&lt;-</span> \(x) <span class="fu">cutoff_fast</span>(x, <span class="at">event.looks =</span> <span class="dv">380</span>, <span class="at">tte.col =</span> <span class="st">&quot;e1_tte&quot;</span>,</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>                            <span class="at">event.col =</span> <span class="st">&quot;e1_event&quot;</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>os_cut  <span class="ot">&lt;-</span> \(x) <span class="fu">cutoff_fast</span>(x, <span class="at">event.looks =</span> <span class="dv">350</span>, <span class="at">tte.col =</span> <span class="st">&quot;e2_tte&quot;</span>,</span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>                            <span class="at">event.col =</span> <span class="st">&quot;e2_event&quot;</span>)</span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a></span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>ids <span class="ot">&lt;-</span> <span class="fu">simdata_fast</span>(<span class="at">nsim =</span> <span class="dv">1000</span>, <span class="at">n =</span> <span class="fu">c</span>(<span class="dv">300</span>, <span class="dv">300</span>), <span class="at">a.time =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">18</span>),</span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a>                    <span class="at">a.rate =</span> <span class="dv">600</span> <span class="sc">/</span> <span class="dv">18</span>, <span class="at">h01.median =</span> <span class="fu">list</span>(<span class="dv">8</span>, <span class="dv">12</span>),</span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a>                    <span class="at">h02.median =</span> <span class="fu">list</span>(<span class="dv">30</span>, <span class="dv">36</span>), <span class="at">h12.median =</span> <span class="fu">list</span>(<span class="dv">12</span>, <span class="dv">12</span>),</span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a>                    <span class="at">d.hazard =</span> <span class="sc">-</span><span class="fu">log</span>(<span class="dv">1</span> <span class="sc">-</span> <span class="fl">0.05</span>) <span class="sc">/</span> <span class="dv">12</span>, <span class="at">seed =</span> <span class="dv">20261007</span>)</span></code></pre></div>
+<p>In the first scenario, crossover opens at the PFS analysis of every
+trial: the control patients who are alive and on study switch at
+progression, but not before the PFS analysis, and their remaining
+survival time is multiplied by 1.3. <code>switch_fast()</code> applies
+the function <code>pfs_cut</code> to the data it receives, and
+<code>analysis_fast()</code> applies <code>os_cut</code> to the switched
+data, so the OS analysis is triggered by the deaths after switching.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>ids <span class="sc">|&gt;</span></span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>  <span class="fu">switch_fast</span>(<span class="at">group =</span> <span class="dv">1</span>, <span class="at">when =</span> <span class="st">&quot;later&quot;</span>, <span class="at">cutoff =</span> pfs_cut,</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>              <span class="at">aft.factor =</span> <span class="fl">1.3</span>) <span class="sc">|&gt;</span></span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>  <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">side =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> os_cut,</span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>                <span class="at">tte.col =</span> <span class="st">&quot;e2_tte&quot;</span>, <span class="at">event.col =</span> <span class="st">&quot;e2_event&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>  <span class="fu">simsummary_fast</span>(<span class="at">p.col =</span> <span class="st">&quot;logrank.p&quot;</span>, <span class="at">alpha =</span> <span class="fl">0.025</span>)</span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a><span class="co">#&gt; Group-Sequential Operating Characteristics (simsummary_fast)</span></span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a><span class="co">#&gt;   Simulations: 1000</span></span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a><span class="co">#&gt;   Boundaries: nominal p-value on &#39;logrank.p&#39;</span></span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a><span class="co">#&gt; Stopping Boundaries: Look by Look</span></span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Events (s) Sample (n) Nominal p Cum. Cross. Eff.</span></span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a><span class="co">#&gt;     1        1.00      350.0      600.0    0.0250           0.1340</span></span>
+<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a><span class="co">#&gt; Events, Sample Size, Dropouts, Pipeline and Analysis Times: Look by Look</span></span>
+<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Sample (n) Events (s) Dropouts (d) Pipeline Analysis Time</span></span>
+<span id="cb9-17"><a href="#cb9-17" tabindex="-1"></a><span class="co">#&gt;     1        1.00      600.0      350.0         42.8    207.2         35.71</span></span>
+<span id="cb9-18"><a href="#cb9-18" tabindex="-1"></a><span class="co">#&gt;  Cross. Eff.</span></span>
+<span id="cb9-19"><a href="#cb9-19" tabindex="-1"></a><span class="co">#&gt;       0.1340</span></span>
+<span id="cb9-20"><a href="#cb9-20" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb9-21"><a href="#cb9-21" tabindex="-1"></a><span class="co">#&gt; Overall</span></span>
+<span id="cb9-22"><a href="#cb9-22" tabindex="-1"></a><span class="co">#&gt;   Rejection rate (efficacy):      0.1340</span></span>
+<span id="cb9-23"><a href="#cb9-23" tabindex="-1"></a><span class="co">#&gt;   Expected events at stop:        350.0</span></span>
+<span id="cb9-24"><a href="#cb9-24" tabindex="-1"></a><span class="co">#&gt;   Expected sample size at stop:   600.0</span></span>
+<span id="cb9-25"><a href="#cb9-25" tabindex="-1"></a><span class="co">#&gt;   Expected analysis time at stop: 35.71</span></span></code></pre></div>
+<p>In the second scenario, crossover opens only in the trials with a
+significant PFS result. The decision needs the PFS analysis of the same
+data, so the chain starts from the named data <code>ids</code> twice:
+once for the PFS analysis, and once for the switch and the OS analysis,
+with the same rule <code>pfs_cut</code>.</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>pfs <span class="ot">&lt;-</span> ids <span class="sc">|&gt;</span></span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>  <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">side =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> pfs_cut,</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>                <span class="at">tte.col =</span> <span class="st">&quot;e1_tte&quot;</span>, <span class="at">event.col =</span> <span class="st">&quot;e1_event&quot;</span>)</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>pfs_pos <span class="ot">&lt;-</span> (pfs<span class="sc">$</span>reached <span class="sc">&amp;</span> pfs<span class="sc">$</span>logrank.p <span class="sc">&lt;=</span> <span class="fl">0.025</span>) <span class="sc">%in%</span> <span class="cn">TRUE</span></span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a></span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>ids <span class="sc">|&gt;</span></span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>  <span class="fu">switch_fast</span>(<span class="at">group =</span> <span class="dv">1</span>, <span class="at">when =</span> <span class="st">&quot;later&quot;</span>, <span class="at">cutoff =</span> pfs_cut, <span class="at">sims =</span> pfs_pos,</span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>              <span class="at">aft.factor =</span> <span class="fl">1.3</span>) <span class="sc">|&gt;</span></span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a>  <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">side =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> os_cut,</span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a>                <span class="at">tte.col =</span> <span class="st">&quot;e2_tte&quot;</span>, <span class="at">event.col =</span> <span class="st">&quot;e2_event&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a>  <span class="fu">simsummary_fast</span>(<span class="at">p.col =</span> <span class="st">&quot;logrank.p&quot;</span>, <span class="at">alpha =</span> <span class="fl">0.025</span>)</span>
+<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a><span class="co">#&gt; Group-Sequential Operating Characteristics (simsummary_fast)</span></span>
+<span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a><span class="co">#&gt;   Simulations: 1000</span></span>
+<span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a><span class="co">#&gt;   Boundaries: nominal p-value on &#39;logrank.p&#39;</span></span>
+<span id="cb10-15"><a href="#cb10-15" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb10-16"><a href="#cb10-16" tabindex="-1"></a><span class="co">#&gt; Stopping Boundaries: Look by Look</span></span>
+<span id="cb10-17"><a href="#cb10-17" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Events (s) Sample (n) Nominal p Cum. Cross. Eff.</span></span>
+<span id="cb10-18"><a href="#cb10-18" tabindex="-1"></a><span class="co">#&gt;     1        1.00      350.0      600.0    0.0250           0.1410</span></span>
+<span id="cb10-19"><a href="#cb10-19" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb10-20"><a href="#cb10-20" tabindex="-1"></a><span class="co">#&gt; Events, Sample Size, Dropouts, Pipeline and Analysis Times: Look by Look</span></span>
+<span id="cb10-21"><a href="#cb10-21" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Sample (n) Events (s) Dropouts (d) Pipeline Analysis Time</span></span>
+<span id="cb10-22"><a href="#cb10-22" tabindex="-1"></a><span class="co">#&gt;     1        1.00      600.0      350.0         42.7    207.3         35.64</span></span>
+<span id="cb10-23"><a href="#cb10-23" tabindex="-1"></a><span class="co">#&gt;  Cross. Eff.</span></span>
+<span id="cb10-24"><a href="#cb10-24" tabindex="-1"></a><span class="co">#&gt;       0.1410</span></span>
+<span id="cb10-25"><a href="#cb10-25" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb10-26"><a href="#cb10-26" tabindex="-1"></a><span class="co">#&gt; Overall</span></span>
+<span id="cb10-27"><a href="#cb10-27" tabindex="-1"></a><span class="co">#&gt;   Rejection rate (efficacy):      0.1410</span></span>
+<span id="cb10-28"><a href="#cb10-28" tabindex="-1"></a><span class="co">#&gt;   Expected events at stop:        350.0</span></span>
+<span id="cb10-29"><a href="#cb10-29" tabindex="-1"></a><span class="co">#&gt;   Expected sample size at stop:   600.0</span></span>
+<span id="cb10-30"><a href="#cb10-30" tabindex="-1"></a><span class="co">#&gt;   Expected analysis time at stop: 35.64</span></span></code></pre></div>
+<p>Switching rules that belong to the data-generating process are given
+to <code>simdata_fast()</code> itself, and the chain then has no
+switching step. Here 30 percent of the control patients switch at
+progression, after which their median survival is 18 months instead of
+12.</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="fu">simdata_fast</span>(<span class="at">nsim =</span> <span class="dv">1000</span>, <span class="at">n =</span> <span class="fu">c</span>(<span class="dv">300</span>, <span class="dv">300</span>), <span class="at">a.time =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">18</span>),</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>             <span class="at">a.rate =</span> <span class="dv">600</span> <span class="sc">/</span> <span class="dv">18</span>, <span class="at">h01.median =</span> <span class="fu">list</span>(<span class="dv">8</span>, <span class="dv">12</span>),</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>             <span class="at">h02.median =</span> <span class="fu">list</span>(<span class="dv">30</span>, <span class="dv">36</span>), <span class="at">h12.median =</span> <span class="fu">list</span>(<span class="dv">12</span>, <span class="dv">12</span>),</span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>             <span class="at">switch.prop =</span> <span class="fu">list</span>(<span class="fl">0.3</span>, <span class="dv">0</span>), <span class="at">h12.switch.median =</span> <span class="dv">18</span>,</span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a>             <span class="at">d.hazard =</span> <span class="sc">-</span><span class="fu">log</span>(<span class="dv">1</span> <span class="sc">-</span> <span class="fl">0.05</span>) <span class="sc">/</span> <span class="dv">12</span>, <span class="at">seed =</span> <span class="dv">20261007</span>) <span class="sc">|&gt;</span></span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a>  <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">side =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> os_cut,</span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a>                <span class="at">tte.col =</span> <span class="st">&quot;e2_tte&quot;</span>, <span class="at">event.col =</span> <span class="st">&quot;e2_event&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a>  <span class="fu">simsummary_fast</span>(<span class="at">p.col =</span> <span class="st">&quot;logrank.p&quot;</span>, <span class="at">alpha =</span> <span class="fl">0.025</span>)</span>
+<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a><span class="co">#&gt; Group-Sequential Operating Characteristics (simsummary_fast)</span></span>
+<span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a><span class="co">#&gt;   Simulations: 1000</span></span>
+<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a><span class="co">#&gt;   Boundaries: nominal p-value on &#39;logrank.p&#39;</span></span>
+<span id="cb11-12"><a href="#cb11-12" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb11-13"><a href="#cb11-13" tabindex="-1"></a><span class="co">#&gt; Stopping Boundaries: Look by Look</span></span>
+<span id="cb11-14"><a href="#cb11-14" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Events (s) Sample (n) Nominal p Cum. Cross. Eff.</span></span>
+<span id="cb11-15"><a href="#cb11-15" tabindex="-1"></a><span class="co">#&gt;     1        1.00      350.0      600.0    0.0250           0.1670</span></span>
+<span id="cb11-16"><a href="#cb11-16" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb11-17"><a href="#cb11-17" tabindex="-1"></a><span class="co">#&gt; Events, Sample Size, Dropouts, Pipeline and Analysis Times: Look by Look</span></span>
+<span id="cb11-18"><a href="#cb11-18" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Sample (n) Events (s) Dropouts (d) Pipeline Analysis Time</span></span>
+<span id="cb11-19"><a href="#cb11-19" tabindex="-1"></a><span class="co">#&gt;     1        1.00      600.0      350.0         42.5    207.5         35.28</span></span>
+<span id="cb11-20"><a href="#cb11-20" tabindex="-1"></a><span class="co">#&gt;  Cross. Eff.</span></span>
+<span id="cb11-21"><a href="#cb11-21" tabindex="-1"></a><span class="co">#&gt;       0.1670</span></span>
+<span id="cb11-22"><a href="#cb11-22" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb11-23"><a href="#cb11-23" tabindex="-1"></a><span class="co">#&gt; Overall</span></span>
+<span id="cb11-24"><a href="#cb11-24" tabindex="-1"></a><span class="co">#&gt;   Rejection rate (efficacy):      0.1670</span></span>
+<span id="cb11-25"><a href="#cb11-25" tabindex="-1"></a><span class="co">#&gt;   Expected events at stop:        350.0</span></span>
+<span id="cb11-26"><a href="#cb11-26" tabindex="-1"></a><span class="co">#&gt;   Expected sample size at stop:   600.0</span></span>
+<span id="cb11-27"><a href="#cb11-27" tabindex="-1"></a><span class="co">#&gt;   Expected analysis time at stop: 35.28</span></span></code></pre></div>
+</div>
+<div id="multi-arm-trials" class="section level1">
+<h1>Multi-arm trials</h1>
+<p><code>pairwise_fast()</code> takes the place of
+<code>analysis_fast()</code> in a trial with several experimental arms
+and a shared control. Here three arms of 150 patients have median
+survival times of 12 (control), 16, and 20 months; the 200th event of
+the control and the third arm fixes the cutoff of both comparisons, and
+the Bonferroni-adjusted p-values are compared with the one-sided level
+0.025. <code>simsummary_fast()</code> summarizes each arm
+separately.</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="fu">simdata_fast</span>(<span class="at">nsim =</span> <span class="dv">1000</span>, <span class="at">n =</span> <span class="fu">c</span>(<span class="dv">150</span>, <span class="dv">150</span>, <span class="dv">150</span>), <span class="at">a.time =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">12</span>),</span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>             <span class="at">a.rate =</span> <span class="dv">450</span> <span class="sc">/</span> <span class="dv">12</span>, <span class="at">e.median =</span> <span class="fu">list</span>(<span class="dv">12</span>, <span class="dv">16</span>, <span class="dv">20</span>), <span class="at">seed =</span> <span class="dv">2</span>) <span class="sc">|&gt;</span></span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>  <span class="fu">pairwise_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">event.looks =</span> <span class="dv">200</span>, <span class="at">primary =</span> <span class="dv">3</span>, <span class="at">side =</span> <span class="dv">1</span>,</span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>                <span class="at">adjust =</span> <span class="st">&quot;bonferroni&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>  <span class="fu">simsummary_fast</span>(<span class="at">p.col =</span> <span class="st">&quot;p.adj&quot;</span>, <span class="at">alpha =</span> <span class="fl">0.025</span>)</span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a><span class="co">#&gt; Group-Sequential Operating Characteristics (simsummary_fast)</span></span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a><span class="co">#&gt;   Simulations: 1000</span></span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a><span class="co">#&gt;   Boundaries: nominal p-value on &#39;p.adj&#39;</span></span>
+<span id="cb12-9"><a href="#cb12-9" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a><span class="co">#&gt; Arm: 2</span></span>
+<span id="cb12-11"><a href="#cb12-11" tabindex="-1"></a><span class="co">#&gt; Stopping Boundaries: Look by Look</span></span>
+<span id="cb12-12"><a href="#cb12-12" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Events (s) Sample (n) Nominal p Cum. Cross. Eff.</span></span>
+<span id="cb12-13"><a href="#cb12-13" tabindex="-1"></a><span class="co">#&gt;     1        1.00      211.6      300.0    0.0250           0.4450</span></span>
+<span id="cb12-14"><a href="#cb12-14" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb12-15"><a href="#cb12-15" tabindex="-1"></a><span class="co">#&gt; Events, Sample Size, Dropouts, Pipeline and Analysis Times: Look by Look</span></span>
+<span id="cb12-16"><a href="#cb12-16" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Sample (n) Events (s) Dropouts (d) Pipeline Analysis Time</span></span>
+<span id="cb12-17"><a href="#cb12-17" tabindex="-1"></a><span class="co">#&gt;     1        1.00      300.0      211.6          0.0     88.5         30.76</span></span>
+<span id="cb12-18"><a href="#cb12-18" tabindex="-1"></a><span class="co">#&gt;  Cross. Eff.</span></span>
+<span id="cb12-19"><a href="#cb12-19" tabindex="-1"></a><span class="co">#&gt;       0.4450</span></span>
+<span id="cb12-20"><a href="#cb12-20" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb12-21"><a href="#cb12-21" tabindex="-1"></a><span class="co">#&gt; Overall</span></span>
+<span id="cb12-22"><a href="#cb12-22" tabindex="-1"></a><span class="co">#&gt;   Rejection rate (efficacy):      0.4450</span></span>
+<span id="cb12-23"><a href="#cb12-23" tabindex="-1"></a><span class="co">#&gt;   Expected events at stop:        211.6</span></span>
+<span id="cb12-24"><a href="#cb12-24" tabindex="-1"></a><span class="co">#&gt;   Expected sample size at stop:   300.0</span></span>
+<span id="cb12-25"><a href="#cb12-25" tabindex="-1"></a><span class="co">#&gt;   Expected analysis time at stop: 30.76</span></span>
+<span id="cb12-26"><a href="#cb12-26" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb12-27"><a href="#cb12-27" tabindex="-1"></a><span class="co">#&gt; Arm: 3</span></span>
+<span id="cb12-28"><a href="#cb12-28" tabindex="-1"></a><span class="co">#&gt; Stopping Boundaries: Look by Look</span></span>
+<span id="cb12-29"><a href="#cb12-29" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Events (s) Sample (n) Nominal p Cum. Cross. Eff.</span></span>
+<span id="cb12-30"><a href="#cb12-30" tabindex="-1"></a><span class="co">#&gt;     1        1.00      200.0      300.0    0.0250           0.9150</span></span>
+<span id="cb12-31"><a href="#cb12-31" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb12-32"><a href="#cb12-32" tabindex="-1"></a><span class="co">#&gt; Events, Sample Size, Dropouts, Pipeline and Analysis Times: Look by Look</span></span>
+<span id="cb12-33"><a href="#cb12-33" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Sample (n) Events (s) Dropouts (d) Pipeline Analysis Time</span></span>
+<span id="cb12-34"><a href="#cb12-34" tabindex="-1"></a><span class="co">#&gt;     1        1.00      300.0      200.0          0.0    100.0         30.76</span></span>
+<span id="cb12-35"><a href="#cb12-35" tabindex="-1"></a><span class="co">#&gt;  Cross. Eff.</span></span>
+<span id="cb12-36"><a href="#cb12-36" tabindex="-1"></a><span class="co">#&gt;       0.9150</span></span>
+<span id="cb12-37"><a href="#cb12-37" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb12-38"><a href="#cb12-38" tabindex="-1"></a><span class="co">#&gt; Overall</span></span>
+<span id="cb12-39"><a href="#cb12-39" tabindex="-1"></a><span class="co">#&gt;   Rejection rate (efficacy):      0.9150</span></span>
+<span id="cb12-40"><a href="#cb12-40" tabindex="-1"></a><span class="co">#&gt;   Expected events at stop:        200.0</span></span>
+<span id="cb12-41"><a href="#cb12-41" tabindex="-1"></a><span class="co">#&gt;   Expected sample size at stop:   300.0</span></span>
+<span id="cb12-42"><a href="#cb12-42" tabindex="-1"></a><span class="co">#&gt;   Expected analysis time at stop: 30.76</span></span></code></pre></div>
+</div>
+<div id="large-studies-in-batches" class="section level1">
+<h1>Large studies in batches</h1>
+<p>The data of all simulated trials are held in memory at once, so a
+large study is run in batches. Each batch below is one chain from the
+data to the analysis results; the batches use the same seed and their
+own random-number streams (<code>stream = b</code>), so the data of a
+batch do not depend on the other batches or on the order in which the
+batches are run. The simulated trials are numbered from 1 in every batch
+and are renumbered before the results are combined and summarized. With
+<code>parallel::mclapply()</code> or the future framework in place of
+<code>lapply()</code>, the batches run in parallel and give the same
+results.</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>run_batch <span class="ot">&lt;-</span> <span class="cf">function</span>(b, <span class="at">nsim =</span> <span class="dv">250</span>) {</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>  res_b <span class="ot">&lt;-</span> <span class="fu">simdata_fast</span>(<span class="at">nsim =</span> nsim, <span class="at">n =</span> <span class="fu">c</span>(<span class="dv">150</span>, <span class="dv">150</span>), <span class="at">a.time =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">12</span>),</span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>                        <span class="at">a.rate =</span> <span class="dv">300</span> <span class="sc">/</span> <span class="dv">12</span>, <span class="at">e.median =</span> <span class="fu">list</span>(<span class="dv">12</span>, <span class="dv">18</span>),</span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>                        <span class="at">d.hazard =</span> <span class="fl">0.01</span>, <span class="at">seed =</span> <span class="dv">2026</span>, <span class="at">stream =</span> b) <span class="sc">|&gt;</span></span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a>    <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">event.looks =</span> <span class="fu">c</span>(<span class="dv">120</span>, <span class="dv">180</span>), <span class="at">side =</span> <span class="dv">1</span>)</span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a>  res_b<span class="sc">$</span>sim <span class="ot">&lt;-</span> res_b<span class="sc">$</span>sim <span class="sc">+</span> (b <span class="sc">-</span> <span class="dv">1</span>) <span class="sc">*</span> nsim</span>
+<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a>  res_b</span>
+<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a>}</span>
+<span id="cb13-9"><a href="#cb13-9" tabindex="-1"></a></span>
+<span id="cb13-10"><a href="#cb13-10" tabindex="-1"></a>oc_batch <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, run_batch)) <span class="sc">|&gt;</span></span>
+<span id="cb13-11"><a href="#cb13-11" tabindex="-1"></a>  <span class="fu">simsummary_fast</span>(<span class="at">p.col =</span> <span class="st">&quot;logrank.p&quot;</span>, <span class="at">alpha =</span> <span class="fu">c</span>(<span class="fl">0.003</span>, <span class="fl">0.024</span>))</span>
+<span id="cb13-12"><a href="#cb13-12" tabindex="-1"></a>oc_batch</span>
+<span id="cb13-13"><a href="#cb13-13" tabindex="-1"></a><span class="co">#&gt; Group-Sequential Operating Characteristics (simsummary_fast)</span></span>
+<span id="cb13-14"><a href="#cb13-14" tabindex="-1"></a><span class="co">#&gt;   Simulations: 1000</span></span>
+<span id="cb13-15"><a href="#cb13-15" tabindex="-1"></a><span class="co">#&gt;   Boundaries: nominal p-value on &#39;logrank.p&#39;</span></span>
+<span id="cb13-16"><a href="#cb13-16" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb13-17"><a href="#cb13-17" tabindex="-1"></a><span class="co">#&gt; Stopping Boundaries: Look by Look</span></span>
+<span id="cb13-18"><a href="#cb13-18" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Events (s) Sample (n) Nominal p Cum. Cross. Eff.</span></span>
+<span id="cb13-19"><a href="#cb13-19" tabindex="-1"></a><span class="co">#&gt;     1        0.67      120.0      300.0    0.0030           0.2920</span></span>
+<span id="cb13-20"><a href="#cb13-20" tabindex="-1"></a><span class="co">#&gt;     2        1.00      180.0      300.0    0.0240           0.7620</span></span>
+<span id="cb13-21"><a href="#cb13-21" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb13-22"><a href="#cb13-22" tabindex="-1"></a><span class="co">#&gt; Events, Sample Size, Dropouts, Pipeline and Analysis Times: Look by Look</span></span>
+<span id="cb13-23"><a href="#cb13-23" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Sample (n) Events (s) Dropouts (d) Pipeline Analysis Time</span></span>
+<span id="cb13-24"><a href="#cb13-24" tabindex="-1"></a><span class="co">#&gt;     1        0.67      300.0      120.0         25.0    155.0         17.80</span></span>
+<span id="cb13-25"><a href="#cb13-25" tabindex="-1"></a><span class="co">#&gt;     2        1.00      300.0      180.0         37.9     82.1         29.05</span></span>
+<span id="cb13-26"><a href="#cb13-26" tabindex="-1"></a><span class="co">#&gt;  Cross. Eff.</span></span>
+<span id="cb13-27"><a href="#cb13-27" tabindex="-1"></a><span class="co">#&gt;       0.2920</span></span>
+<span id="cb13-28"><a href="#cb13-28" tabindex="-1"></a><span class="co">#&gt;       0.4700</span></span>
+<span id="cb13-29"><a href="#cb13-29" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb13-30"><a href="#cb13-30" tabindex="-1"></a><span class="co">#&gt; Overall</span></span>
+<span id="cb13-31"><a href="#cb13-31" tabindex="-1"></a><span class="co">#&gt;   Rejection rate (efficacy):      0.7620</span></span>
+<span id="cb13-32"><a href="#cb13-32" tabindex="-1"></a><span class="co">#&gt;   Expected events at stop:        162.5</span></span>
+<span id="cb13-33"><a href="#cb13-33" tabindex="-1"></a><span class="co">#&gt;   Expected sample size at stop:   300.0</span></span>
+<span id="cb13-34"><a href="#cb13-34" tabindex="-1"></a><span class="co">#&gt;   Expected analysis time at stop: 25.74</span></span></code></pre></div>
+<p>The 1000 trials of the four batches give a power of 0.762, which
+differs from the value of the first section only by Monte Carlo error,
+because the batches are drawn from other random-number streams. The
+max-combo p-values of <code>analysis_fast()</code> with four or more
+weights, or with a two-sided test, use R’s own random-number generator;
+for p-values that are identical across runs, each batch then also calls
+<code>set.seed()</code> before the analysis.</p>
+</div>
+<div id="remarks" class="section level1">
+<h1>Remarks</h1>
+<p>The examples above follow a few rules. Each function of the chain
+receives the data, or the result of the previous step, as its first
+argument, so the placeholder <code>_</code> of R 4.2 is never needed,
+and the code runs with R 4.1. An intermediate result is given a name
+when it is used more than once, as the data <code>sims</code> and
+<code>ids</code> and the analysis results <code>res</code> and
+<code>pfs</code> above; a chain then starts from the name. Rules that
+depend on the data, such as the cutoffs of <code>cutoff_fast()</code>,
+are passed as functions, so that they are applied to the data at that
+point of the chain.</p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

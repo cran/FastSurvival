@@ -21,7 +21,7 @@ where the standard iterative or object-building overhead of `survfit()`,
 `survdiff()`, and `coxph()` becomes a computational bottleneck. Core
 computations are implemented in C++ via
 [Rcpp](https://cran.r-project.org/package=Rcpp) for maximum performance.
-Collett (2014) gives the methodological background of the standard methods.
+Collett (2023) gives the methodological background of the standard methods.
 
 The full documentation site, including function references and articles, is
 available at <https://gosukehommaEX.github.io/FastSurvival/>.
@@ -34,11 +34,11 @@ available at <https://gosukehommaEX.github.io/FastSurvival/>.
 |----------|-------------|
 | `survfit_fast()` | Single-time-point Kaplan-Meier estimate with Greenwood standard error and plain / log / log-log confidence intervals. |
 | `survdiff_fast()` | Log-rank test, including weighted (Fleming-Harrington, modestly-weighted, Gehan-Breslow, Tarone-Ware) and stratified variants. |
-| `coxph_fast()` | Closed-form hazard ratio via the Pike-Halley Estimator with a Wald confidence interval, optionally stratified. |
+| `coxph_fast()` | Cox proportional hazards model for two groups: maximum partial likelihood hazard ratio with a Wald confidence interval, Efron or Breslow ties, optionally stratified. |
 | `rmst_fast()` | Restricted mean survival time for a single group or a two-group comparison (difference and ratio). |
 | `wmst_fast()` | Window mean survival time over an interval, generalizing the restricted mean survival time, for a single group or a two-group comparison. |
 | `milestone_fast()` | Two-group comparison of Kaplan-Meier survival at a milestone timepoint (Wald, log-log, and MOVER methods). |
-| `medsurv_fast()` | Median survival time for a single group or a two-group comparison, with a native and an `nph`-compatible variance method. |
+| `medsurv_fast()` | Median survival time for a single group or a two-group comparison, with a delta-method standard error. |
 | `maxcombo_fast()` | Max-combo test, the maximum over a set of Fleming-Harrington weighted log-rank statistics, for non-proportional hazards. |
 | `rmw_fast()` | Robust modestly-weighted test (Magirr and Öhrn): the maximum of the standard log-rank and a modestly-weighted log-rank statistic, for non-proportional hazards. |
 | `wkm_fast()` | Weighted Kaplan-Meier (Pepe-Fleming) test, the weighted integrated difference between two Kaplan-Meier curves, for non-proportional hazards. |
@@ -104,7 +104,7 @@ survdiff_fast(ovarian$futime, ovarian$fustat, ovarian$rx,
               control = 1, side = 2)
 
 # ----------------------------------------------------------------
-# coxph_fast(): hazard ratio via the Pike-Halley Estimator (closed-form)
+# coxph_fast(): hazard ratio from the Cox model
 # ----------------------------------------------------------------
 coxph_fast(ovarian$futime, ovarian$fustat, ovarian$rx, control = 1)
 
@@ -198,32 +198,30 @@ Fleming-Harrington, modestly-weighted, Gehan-Breslow, and Tarone-Ware
 weighted tests, as well as stratified and stratified-weighted variants, all
 sharing the same single-scan backend.
 
-**coxph_fast** implements the Pike-Halley Estimator, a closed-form
-approximation to the Cox partial likelihood maximizer.
-The estimator anchors at the Pike closed-form estimate, the ratio of the
-observed-to-expected event ratios of the two groups from the log-rank
-computation (Berry, Kitchin, and Mock, 1991), and applies a single Halley
-correction to the Cox score, expanded to second order so that the result is
-in closed form. Because this correction converges cubically, the residual
-error relative to the Cox maximum likelihood estimate
-is of the order of the cube of the error of the Pike anchor. It is negligible
-near the null hypothesis. At a fixed hazard ratio away from 1 the Pike anchor
-keeps a bias that does not vanish with the sample size, so the residual error
-levels off at a small value. The validation vignette compares the estimate
-with `coxph(..., ties = "breslow")` on the `gbsg` data.
-The Wald confidence interval uses the observed information at the Pike
-anchor as the variance estimate. The C++ backend performs group splitting,
-at-risk counting, and per-distinct-event-time accumulation in a single pass.
-With `strata`, the risk sets are formed within each stratum and the Pike
-anchor, score, and information are summed over strata, which approximates the
-stratified Cox model `coxph(... + strata(s), ties = "breslow")`.
+**coxph_fast** fits the Cox (1972) proportional hazards model with a single
+treatment indicator and returns the maximum partial likelihood estimate of the
+hazard ratio, with the Efron (1977) handling of tied event times by default and
+the Breslow (1974) handling on request. The C++ backend forms the risk sets in
+one pass over the pooled sorted data and runs the Newton-Raphson iteration on
+the numbers at risk and of events at the distinct event times, with the
+starting value, convergence criterion, and maximum number of iterations of
+`coxph()`. The estimate therefore agrees with that of `coxph()` to rounding
+error, except in data, usually with an extreme hazard ratio or a small group,
+in which a step of the iteration must be halved (see `?coxph_fast`). The
+standard error comes from the observed information at
+the estimate, and the confidence interval is a Wald interval. An infinite
+estimate, for example when all events are in one group, is returned as `NA`.
+With `strata`, the risk sets are formed within each stratum, which gives the
+stratified Cox model `coxph(... + strata(s))`. The validation vignette compares
+the estimates and standard errors with `coxph()` on the `gbsg` data.
 
 **rmst_fast** integrates the Kaplan-Meier survival step function up to a
 horizon (Royston and Parmar, 2013) in a single C++ scan, reused once per
 group. With a single group it
 returns the RMST with a Greenwood-type standard error and a Wald confidence
-interval; with two groups it adds the RMST difference and ratio contrasts,
-each with a standard error, confidence interval, and test.
+interval; with two groups it returns the RMST and its standard error for
+each group and adds the RMST difference and ratio contrasts, each with a
+standard error, confidence interval, and test.
 
 **wmst_fast** computes the window mean survival time, the area under the
 Kaplan-Meier curve between a lower and an upper window limit, generalizing the
@@ -244,13 +242,10 @@ log transformed one-sample intervals, following Tang (2021).
 
 **medsurv_fast** estimates the Kaplan-Meier median survival time and, for two
 groups, the difference (treatment minus control), in a single C++ scan that
-locates the median on the Kaplan-Meier curve. Because the variance of a
-quantile depends on the local hazard, two variance methods are provided: a
-native method using a kernel-smoothed hazard with a Greenwood increment, and an
-`nph`-compatible method using a local constant hazard, which reproduces the
-standard error and p-value of the median comparison in the `nph` package to
-numerical precision when the Kaplan-Meier and Nelson-Aalen medians coincide
-(the usual case). The point estimate is the same under both methods.
+locates the median on the Kaplan-Meier curve. The standard error follows the
+delta method for a percentile (Collett, 2023): Greenwood's variance of the
+Kaplan-Meier estimate at the median divided by the squared density, which is
+estimated from a kernel-smoothed hazard (Ramlau-Hansen, 1983).
 
 **maxcombo_fast** computes the max-combo test, the maximum over a set of
 Fleming-Harrington weighted log-rank statistics, for comparing survival
@@ -285,8 +280,9 @@ censoring distributions of the two groups, gives less weight to regions with
 heavy
 censoring; square-root and constant weights are also available. The single C++
 scan evaluates the per-group Kaplan-Meier curves, the censoring weights, and
-the variance over the pooled event grid, and the result reproduces the
-weighted Kaplan-Meier statistic of the `nphsim` package.
+the pooled variance estimator of Pepe and Fleming (1989) over the pooled event
+grid. Without censoring the test reduces to the two-sample z test, as Pepe and
+Fleming (1989) note.
 
 **ahsw_fast** computes the average hazard with survival weight of Uno and
 Horiguchi for two groups. The average hazard on the window up to a horizon
@@ -450,6 +446,33 @@ oc
 plot(oc, xaxis = "events")
 ```
 
+The same steps can be chained with the native pipe `|>` (R 4.1 or later).
+`cutoff.looks` of `analysis_fast()` and `pairwise_fast()`, and `cutoff` of
+`switch_fast()`, also accept a function of the data, so that cutoffs from a
+rule of `cutoff_fast()` are computed inside the chain; here the final analysis
+is at 450 events or at month 48, whichever comes first. The estimation and
+testing functions take a data frame piped into their formula interface:
+
+```r
+simdata_fast(nsim = 1000, n = c(350, 350), a.time = c(0, 12),
+             a.rate = 700 / 12,
+             e.hazard = list(c(0.08, 0.08), c(0.08, 0.04)),
+             e.time = c(0, 6, Inf), d.hazard = list(0.01, 0.01), seed = 42) |>
+  analysis_fast(control = 1, stat = "logrank", side = 1,
+                cutoff.looks = \(x) cutoff_fast(x, event.looks = c(300, 450),
+                                                max.time = c(NA, 48))) |>
+  simsummary_fast(p.col = "logrank.p", alpha = c(0.0060, 0.0231)) |>
+  plot(xaxis = "events")
+
+library(survival)
+ovarian |> coxph_fast(Surv(futime, fustat) ~ rx) |> as.data.frame()
+```
+
+The vignette *Simulation studies with the native pipe* gives further examples
+of such chains: looks from combined event and calendar-time rules, several
+statistics from one analysis, illness-death data with treatment switching,
+multi-arm trials, and studies run in batches.
+
 The estimation functions can also be used directly inside a loop. Except for
 `milestone_fast()` and `ahr_fast()`, which return lists, each returned object
 is internally a numeric vector, so after stripping the class with
@@ -509,9 +532,11 @@ Magirr, D., & Burman, C.-F. (2019). Modestly weighted logrank tests.
 Cox, D. R. (1972). Regression models and life-tables. *Journal of the Royal
 Statistical Society. Series B (Methodological)*, 34(2), 187-202.
  
-Berry, G., Kitchin, R. M., & Mock, P. A. (1991). A comparison of two simple
-hazard ratio estimators based on the logrank test. *Statistics in Medicine*,
-10(5), 749-755.
+Breslow, N. (1974). Covariance analysis of censored survival data.
+*Biometrics*, 30(1), 89-99.
+
+Efron, B. (1977). The efficiency of Cox's likelihood function for censored
+data. *Journal of the American Statistical Association*, 72(359), 557-565.
  
 Royston, P., & Parmar, M. K. B. (2013). Restricted mean survival time: an
 alternative to the hazard ratio for the design and analysis of randomized
@@ -558,7 +583,10 @@ Robins, J. M., & Tsiatis, A. A. (1991). Correcting for non-compliance in
 randomized trials using rank preserving structural failure time models.
 *Communications in Statistics - Theory and Methods*, 20(8), 2609-2631.
  
-Collett, D. (2014). *Modelling Survival Data in Medical Research* (3rd ed.).
+Ramlau-Hansen, H. (1983). Smoothing counting process intensities by means of
+kernel functions. *The Annals of Statistics*, 11(2), 453-466.
+ 
+Collett, D. (2023). *Modelling Survival Data in Medical Research* (4th ed.).
 Chapman and Hall/CRC.
 
 ## License

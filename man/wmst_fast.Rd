@@ -55,7 +55,9 @@ The order is checked, and an error is given when it does not hold.}
 
 \item{data}{A data frame in which the variables of a formula given as
 \code{time} are evaluated. Used only with the formula interface; see
-\code{\link{formula_interface}}.}
+\code{\link{formula_interface}}. With the native pipe,
+\code{d |> wmst_fast(formula, ...)} uses the data frame \code{d} in
+the same way.}
 }
 \value{
 A named numeric vector of class \code{"wmst_fast"}. For a single
@@ -82,7 +84,9 @@ The variance of the WMST estimate uses the counting process (Greenwood) form
 in which each event time at or before \code{tau2} contributes the squared
 remaining window area. Event times at or before \code{tau1} contribute the
 full window area, since the hazard before \code{tau1} scales the survival
-curve throughout the window.
+curve throughout the window. This is the variance of Paukner and Chappell
+(2021, eqs. 5-7), written as a sum over the event times rather than over
+the pairs of intervals of the window.
 
 The difference is computed as treatment minus control, so a positive
 difference indicates a longer mean survival time within the window under
@@ -101,6 +105,7 @@ wmst_fast(time, event, group = g, control = 0, tau1 = 2, tau2 = 12)
 # Formula interface
 d <- data.frame(time, event, g)
 wmst_fast(Surv(time, event) ~ g, data = d, tau1 = 2, tau2 = 12)
+d |> wmst_fast(Surv(time, event) ~ g, tau1 = 2, tau2 = 12)
 
 }
 \references{

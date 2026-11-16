@@ -264,7 +264,7 @@ test_that("analysis_fast medsurv/wkm/wmst match per-cell wrappers (event looks)"
   looks <- c(110, 170)
   res <- analysis_fast(dat, control = 1, event.looks = looks,
                        stat = c("medsurv", "wkm", "wmst"),
-                       medsurv.method = "km", wkm.weight = "PF",
+                       wkm.weight = "PF",
                        wmst.tau1 = 2, wmst.tau2 = 12, side = 2)
 
   sims <- sort(unique(dat$sim))
@@ -280,9 +280,8 @@ test_that("analysis_fast medsurv/wkm/wmst match per-cell wrappers (event looks)"
       if (!both) next
       n_ev <- sum(cc$event)
 
-      # Median survival difference (km variance, default bandwidth).
-      md <- medsurv_fast(cc$time, cc$event, group = cc$group, control = 1,
-                         method = "km")
+      # Median survival difference (default bandwidth).
+      md <- medsurv_fast(cc$time, cc$event, group = cc$group, control = 1)
       expect_equal(res$medsurv.diff[row], unname(md["diff"]), tolerance = 1e-10)
       expect_equal(res$medsurv.z[row],    unname(md["z"]),    tolerance = 1e-10)
 
@@ -302,6 +301,44 @@ test_that("analysis_fast medsurv/wkm/wmst match per-cell wrappers (event looks)"
   }
 })
 
+test_that("analysis_fast rmw and ahr match rmw_fast and ahr_fast (time looks)", {
+  dat <- simdata_fast(nsim = 10, n = c(100, 100), a.time = c(0, 12),
+                      a.prop = 1,
+                      e.hazard = list(log(2) / 12, c(log(2) / 12, log(2) / 18)),
+                      e.time = list(NULL, c(0, 6, Inf)),
+                      d.median = list(36, 36), seed = 303)
+  looks <- c(18, 30)
+  tau <- 6
+  sims <- sort(unique(dat$sim))
+  # One-sided p-values use the TVPACK algorithm for rmw, two-sided ones Miwa.
+  for (sd_i in c(1, 2)) {
+    res <- analysis_fast(dat, control = 1, time.looks = looks,
+                         stat = c("rmw", "ahr"), s_star = 0.5, tau = tau,
+                         side = sd_i)
+    row <- 0L
+    for (s in sims) {
+      for (cv in looks) {
+        row <- row + 1L
+        cc <- cut_one(dat, s, cv)
+        rw <- rmw_fast(cc$time, cc$event, cc$group, control = 1, side = sd_i,
+                       s_star = 0.5, presorted = TRUE)
+        expect_equal(res$rmw.stat[row], unname(rw["statistic"]),
+                     tolerance = 1e-10)
+        expect_equal(res$rmw.p[row], unname(rw["p.value"]), tolerance = 1e-10)
+        ah <- ahr_fast(cc$time, cc$event, cc$group, control = 1, side = sd_i,
+                       tau = tau, presorted = TRUE)
+        expect_equal(res$ahr.ahr[row], ah$ahr, tolerance = 1e-10)
+        expect_equal(res$ahr.theta.ctrl[row], ah$theta[[1]], tolerance = 1e-10)
+        expect_equal(res$ahr.theta.trt[row], ah$theta[[2]], tolerance = 1e-10)
+        expect_equal(res$ahr.z[row], ah$z, tolerance = 1e-10)
+        expect_equal(res$ahr.p[row], ah$p.value, tolerance = 1e-10)
+      }
+    }
+    expect_equal(row, length(sims) * length(looks))
+    expect_true(all(is.finite(res$rmw.p)) && all(is.finite(res$ahr.p)))
+  }
+})
+
 test_that("analysis_fast: new statistic arguments are validated", {
   set.seed(89)
   dat <- simdata_fast(nsim = 5, n = c(40, 40), a.time = c(0, 6), a.prop = 1,
@@ -318,10 +355,7 @@ test_that("analysis_fast: new statistic arguments are validated", {
   # medsurv.bw, when supplied, must be positive.
   expect_error(analysis_fast(dat, control = 1, event.looks = 50,
                              stat = "medsurv", medsurv.bw = 0), "medsurv.bw")
-  # match.arg guards the method and weight selectors.
-  expect_error(analysis_fast(dat, control = 1, event.looks = 50,
-                             stat = "medsurv", medsurv.method = "bogus"),
-               "should be one of")
+  # match.arg guards the weight selector.
   expect_error(analysis_fast(dat, control = 1, event.looks = 50,
                              stat = "wkm", wkm.weight = "bogus"),
                "should be one of")
@@ -601,15 +635,12 @@ test_that("analysis_fast: medsurv is NA when a median at 0.5 runs up to Inf", {
   d <- data.frame(sim = 1L, group = rep(1:2, each = 10), accrual_time = 0,
                   tte = c(1:10, 1:5, rep(Inf, 5)),
                   event = c(rep(1L, 10), rep(1L, 5), rep(0L, 5)))
-  for (m in c("km", "nph")) {
-    r <- analysis_fast(d, control = 1, event.looks = 1000, stat = "medsurv",
-                       medsurv.method = m)
-    expect_false(r$reached)
-    expect_equal(r$medsurv.ctrl, 5.5)
-    for (cn in c("medsurv.trt", "medsurv.diff", "medsurv.diff.lower",
-                 "medsurv.diff.upper", "medsurv.z", "medsurv.p")) {
-      expect_true(is.na(r[[cn]]), info = paste(m, cn))
-    }
+  r <- analysis_fast(d, control = 1, event.looks = 1000, stat = "medsurv")
+  expect_false(r$reached)
+  expect_equal(r$medsurv.ctrl, 5.5)
+  for (cn in c("medsurv.trt", "medsurv.diff", "medsurv.diff.lower",
+               "medsurv.diff.upper", "medsurv.z", "medsurv.p")) {
+    expect_true(is.na(r[[cn]]), info = cn)
   }
 })
 
@@ -748,4 +779,157 @@ test_that("analysis_fast: further arguments are validated", {
                              conf.level = c(0.9, 0.95)), "conf.level")
   expect_error(analysis_fast(dat, control = 1, time.looks = 10,
                              by.subgroup = "yes"), "by.subgroup")
+})
+
+test_that("analysis_fast coxph follows ties and matches coxph_fast", {
+  dat <- simdata_fast(nsim = 4, n = c(60, 60), a.time = c(0, 6), a.prop = 1,
+                      e.hazard = list(log(2) / 10, log(2) / 14),
+                      d.median = list(30, 30), seed = 303)
+  # Whole-month times give tied event times
+  dat$tte <- ceiling(dat$tte)
+  res_e <- analysis_fast(dat, control = 1, time.looks = 20, stat = "coxph")
+  res_b <- analysis_fast(dat, control = 1, time.looks = 20, stat = "coxph",
+                         ties = "breslow")
+  sims <- sort(unique(dat$sim))
+  for (k in seq_along(sims)) {
+    cc <- cut_one(dat, sims[k], 20)
+    ce <- coxph_fast(cc$time, cc$event, cc$group, control = 1,
+                     presorted = TRUE)
+    cb <- coxph_fast(cc$time, cc$event, cc$group, control = 1,
+                     presorted = TRUE, ties = "breslow")
+    expect_equal(res_e$cox.coef[k], unname(ce["coef"]), tolerance = 1e-12)
+    expect_equal(res_e$cox.se[k], unname(ce["se(coef)"]), tolerance = 1e-12)
+    expect_equal(res_b$cox.coef[k], unname(cb["coef"]), tolerance = 1e-12)
+    expect_equal(res_b$cox.se[k], unname(cb["se(coef)"]), tolerance = 1e-12)
+  }
+  # The data have tied event times, so the two handlings differ
+  expect_false(isTRUE(all.equal(res_e$cox.coef, res_b$cox.coef)))
+  expect_error(analysis_fast(dat, control = 1, time.looks = 20,
+                             stat = "coxph", ties = "exact"),
+               "should be one of")
+})
+
+test_that("analysis_fast gives NA and one warning for a non-converged Cox fit", {
+  dat <- simdata_fast(nsim = 3, n = c(40, 40), a.time = c(0, 6), a.prop = 1,
+                      e.hazard = list(log(2) / 10, log(2) / 12), seed = 92)
+  ref <- analysis_fast(dat, control = 1, time.looks = 10,
+                       stat = c("logrank", "coxph"))
+  # The fused kernel is wrapped so that the second row reports no
+  # convergence of the Cox iteration
+  real_core <- analysis_loop_core
+  local_mocked_bindings(analysis_loop_core = function(...) {
+    r <- real_core(...)
+    r$coxph[2, 3] <- 1
+    r
+  })
+  expect_warning(
+    res <- analysis_fast(dat, control = 1, time.looks = 10,
+                         stat = c("logrank", "coxph")),
+    "did not converge in 1 of 3 rows")
+  cox_cols <- grep("^cox[.]", names(res), value = TRUE)
+  expect_true(all(is.na(unlist(res[2, cox_cols]))))
+  expect_identical(res[-2, cox_cols], ref[-2, cox_cols])
+  expect_identical(res$logrank.z, ref$logrank.z)
+  expect_false(anyNA(ref$cox.coef))
+})
+
+test_that("analysis_fast: cutoff.looks can be a function of the data", {
+  dat <- simdata_fast(nsim = 8, n = c(100, 100), a.time = c(0, 12),
+                      a.prop = 1, e.median = list(12, 18),
+                      d.median = list(48, 48), seed = 404)
+  rule <- function(x) cutoff_fast(x, event.looks = c(80, 140),
+                                  max.time = c(NA, 30))
+  expect_identical(
+    dat |> analysis_fast(control = 1, cutoff.looks = rule, side = 1),
+    analysis_fast(dat, control = 1, cutoff.looks = rule(dat), side = 1))
+  expect_error(analysis_fast(dat, control = 1,
+                             cutoff.looks = function(x) "a"),
+               "must return a numeric")
+})
+
+test_that("analysis_fast: tte.col and event.col select the endpoint", {
+  ids <- simdata_fast(nsim = 6, n = c(60, 60), a.time = c(0, 6),
+                      a.rate = 20, h01.median = list(6, 9),
+                      h02.median = list(20, 24), h12.median = list(10, 10),
+                      d.hazard = 0.01, seed = 41)
+  # Reference: the endpoint copied into the columns 'tte' and 'event'
+  as_ep <- function(d, k) {
+    d$tte   <- d[[paste0("e", k, "_tte")]]
+    d$event <- d[[paste0("e", k, "_event")]]
+    d
+  }
+  expect_identical(
+    analysis_fast(ids, control = 1, event.looks = c(40, 70),
+                  stat = c("logrank", "coxph"), side = 1,
+                  tte.col = "e1_tte", event.col = "e1_event"),
+    analysis_fast(as_ep(ids, 1), control = 1, event.looks = c(40, 70),
+                  stat = c("logrank", "coxph"), side = 1))
+  expect_identical(
+    analysis_fast(ids, control = 1, time.looks = c(12, 24),
+                  stat = c("logrank", "rmst"), tau = 10,
+                  tte.col = "e2_tte", event.col = "e2_event"),
+    analysis_fast(as_ep(ids, 2), control = 1, time.looks = c(12, 24),
+                  stat = c("logrank", "rmst"), tau = 10))
+  # OS at the looks triggered by PFS events; the function given as
+  # cutoff.looks receives the data as given
+  seen <- NULL
+  rule <- function(x) {
+    seen <<- x
+    cutoff_fast(x, event.looks = 50, tte.col = "e1_tte",
+                event.col = "e1_event")
+  }
+  got <- ids |>
+    analysis_fast(control = 1, cutoff.looks = rule, tte.col = "e2_tte",
+                  event.col = "e2_event")
+  expect_identical(seen, ids)
+  expect_identical(got, analysis_fast(as_ep(ids, 2), control = 1,
+                                      cutoff.looks = rule(ids)))
+})
+
+test_that("analysis_fast: tte.col and event.col keep the subgroup columns", {
+  ids <- simdata_fast(nsim = 4, n = c(60, 60), a.time = c(0, 6),
+                      a.rate = 20,
+                      h01.hazard = list(list(0.10, 0.05), list(0.07, 0.04)),
+                      h02.hazard = list(0.03, 0.02),
+                      h12.hazard = list(list(0.08, 0.20), 0.06),
+                      prevalence = c(0.3, 0.7), seed = 42)
+  ref <- ids
+  ref$tte   <- ref$e2_tte
+  ref$event <- ref$e2_event
+  expect_identical(
+    analysis_fast(ids, control = 1, time.looks = 18, by.subgroup = TRUE,
+                  stat = c("logrank", "coxph"), strata = "subgroup",
+                  tte.col = "e2_tte", event.col = "e2_event"),
+    analysis_fast(ref, control = 1, time.looks = 18, by.subgroup = TRUE,
+                  stat = c("logrank", "coxph"), strata = "subgroup"))
+})
+
+test_that("analysis_fast: tte.col and event.col are validated", {
+  ids <- simdata_fast(nsim = 2, n = c(30, 30), a.time = c(0, 6),
+                      a.rate = 10, h01.median = list(6, 9),
+                      h02.median = list(20, 24), h12.median = list(10, 10),
+                      seed = 43)
+  # The illness-death data have no columns 'tte' and 'event'
+  expect_error(analysis_fast(ids, control = 1, time.looks = 12),
+               "must be a data frame with columns")
+  expect_error(analysis_fast(ids, control = 1, time.looks = 12,
+                             tte.col = "e2_tte", event.col = "nope"),
+               "accrual_time, e2_tte, nope")
+  expect_error(analysis_fast(ids, control = 1, time.looks = 12, tte.col = 2,
+                             event.col = "e2_event"),
+               "single character strings")
+  expect_error(analysis_fast(ids, control = 1, time.looks = 12,
+                             tte.col = "e2_tte",
+                             event.col = c("e1_event", "e2_event")),
+               "single character strings")
+  ids_na <- ids
+  ids_na$e2_tte[1] <- NA
+  expect_error(analysis_fast(ids_na, control = 1, time.looks = 12,
+                             tte.col = "e2_tte", event.col = "e2_event"),
+               "'e2_tte' of 'data' must not contain missing values")
+  ids_ev <- ids
+  ids_ev$e2_event[1] <- 2L
+  expect_error(analysis_fast(ids_ev, control = 1, time.looks = 12,
+                             tte.col = "e2_tte", event.col = "e2_event"),
+               "'e2_event' of 'data' must be coded")
 })

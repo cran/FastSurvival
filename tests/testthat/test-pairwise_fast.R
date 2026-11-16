@@ -201,3 +201,40 @@ test_that("pairwise_fast: unreached shared cutoffs blank the statistics", {
   expect_true(all(is.na(miss$n.event)))
   expect_true(all(!is.na(pw$logrank.z[pw$sim != 2])))
 })
+
+test_that("pairwise_fast: cutoff.looks can be a function of the data of all arms", {
+  dfk <- simdata_fast(nsim = 6, n = c(80, 80, 80), a.time = c(0, 12),
+                      a.prop = 1, e.median = list(12, 16, 20), seed = 405)
+  rule <- function(x) cutoff_fast(x, event.looks = 120)
+  expect_identical(
+    dfk |> pairwise_fast(control = 1, cutoff.looks = rule, side = 1),
+    pairwise_fast(dfk, control = 1, cutoff.looks = rule(dfk), side = 1))
+  expect_error(pairwise_fast(dfk, control = 1,
+                             cutoff.looks = function(x) "a"),
+               "must return a numeric")
+})
+
+test_that("pairwise_fast: tte.col and event.col select the endpoint", {
+  dfk <- make_karm(8)
+  # The same endpoint under other column names
+  alt <- dfk
+  alt$os_tte   <- alt$tte
+  alt$os_event <- alt$event
+  alt$tte   <- NULL
+  alt$event <- NULL
+  looks <- list(list(time.looks = 30),
+                list(event.looks = c(100, 200), primary = 3),
+                list(cutoff.looks = cutoff_fast(dfk, event.looks = 150)))
+  for (lk in looks) {
+    expect_identical(
+      do.call(pairwise_fast,
+              c(list(alt, control = 1, side = 1, adjust = "bonferroni",
+                     tte.col = "os_tte", event.col = "os_event"), lk)),
+      do.call(pairwise_fast,
+              c(list(dfk, control = 1, side = 1, adjust = "bonferroni"), lk)))
+  }
+  expect_error(pairwise_fast(alt, control = 1, time.looks = 30),
+               "'tte', and 'event' columns")
+  expect_error(pairwise_fast(alt, control = 1, time.looks = 30, tte.col = 1),
+               "single character strings")
+})

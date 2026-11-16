@@ -37,9 +37,10 @@
 #' \code{side = 2} the statistic is \code{max(abs(Z_lr), abs(Z_mw))} and the
 #' two-sided p-value is \code{P(max(abs(Z_lr), abs(Z_mw)) >= observed)}. The
 #' joint normal probability is evaluated with \code{mvtnorm::pmvnorm}, using the
-#' exact \code{TVPACK} algorithm for the one-sided region, an orthant (all
-#' upper limits infinite), and the
-#' deterministic \code{Miwa} algorithm for the two-sided rectangle.
+#' deterministic \code{TVPACK} algorithm of Genz (2004) for the one-sided
+#' region, an orthant (all upper limits infinite), and the deterministic
+#' \code{Miwa} algorithm of Miwa, Hayter, and Kuriki (2003) for the two-sided
+#' rectangle.
 #'
 #' When \code{presorted = TRUE}, the input vectors are assumed to be sorted by
 #' ascending \code{time} and the internal \code{order()} call is skipped, which
@@ -72,7 +73,9 @@
 #'   The order is checked, and an error is given when it does not hold.
 #' @param data A data frame in which the variables of a formula given as
 #'   \code{time} are evaluated. Used only with the formula interface; see
-#'   \code{\link{formula_interface}}.
+#'   \code{\link{formula_interface}}. With the native pipe,
+#'   \code{d |> rmw_fast(formula, ...)} uses the data frame \code{d} in
+#'   the same way.
 #'
 #' @return An object of class \code{"rmw_fast"}, a length-two numeric vector
 #'   \code{c(statistic, p.value)} with attributes \code{z} (the named component
@@ -111,12 +114,17 @@
 #'
 #' # Formula interface
 #' rmw_fast(Surv(futime, fustat) ~ rx, data = ovarian, side = 1)
+#' ovarian |> rmw_fast(Surv(futime, fustat) ~ rx, side = 1)
 #'
 #' @seealso
 #' \code{\link{survdiff_fast}} for the standard and weighted log-rank tests.
 #' \code{\link{print.rmw_fast}} for the print method.
 #'
 #' @references
+#' Genz, A. (2004). Numerical computation of rectangular bivariate and
+#' trivariate normal and t probabilities. \emph{Statistics and Computing},
+#' \emph{14}(3), 251-260.
+#'
 #' Magirr, D., & \enc{Öhrn}{Ohrn}, F. (2026). Robust modestly weighted log-rank
 #' tests.
 #' \emph{Pharmaceutical Statistics}, \emph{25}(1), e70066.
@@ -124,10 +132,22 @@
 #' Magirr, D., & Burman, C.-F. (2019). Modestly weighted logrank tests.
 #' \emph{Statistics in Medicine}, \emph{38}(20), 3782-3790.
 #'
+#' Miwa, T., Hayter, A. J., & Kuriki, S. (2003). The evaluation of general
+#' non-centred orthant probabilities. \emph{Journal of the Royal Statistical
+#' Society, Series B}, \emph{65}(1), 223-234.
+#'
 #' @export
 rmw_fast <- function(time, event, group, control, side = 2,
                      s_star = 0.5, presorted = FALSE, data = NULL) {
 
+  # Native pipe: d |> f(formula, ...) passes the data frame first and
+  # the formula second; it is handled as f(formula, data = d, ...)
+  pa <- if (!missing(event)) fastsurv_pipe_args(time, event, data)
+  if (!is.null(pa)) {
+    time <- pa$formula
+    event <- NULL
+    data <- pa$data
+  }
   # Formula interface: Surv(time, event) ~ group evaluated in 'data'
   if (inherits(time, "formula")) {
     f <- fastsurv_formula(time, data,

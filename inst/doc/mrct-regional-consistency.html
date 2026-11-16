@@ -482,22 +482,22 @@ overall analysis and for each region, so the regional estimates are
 taken at the identical data cut as the overall test. We request the
 log-rank statistic for the overall efficacy decision and the Cox hazard
 ratio for the consistency criteria.</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">analysis_fast</span>(</span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  <span class="at">data        =</span> data_all,</span>
-<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>  <span class="at">control     =</span> <span class="dv">1</span>,</span>
-<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>  <span class="at">event.looks =</span> E,</span>
-<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>  <span class="at">stat        =</span> <span class="fu">c</span>(<span class="st">&quot;logrank&quot;</span>, <span class="st">&quot;coxph&quot;</span>),</span>
-<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>  <span class="at">side        =</span> <span class="dv">1</span>,</span>
-<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>  <span class="at">by.subgroup =</span> <span class="cn">TRUE</span></span>
-<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>)</span>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>res <span class="ot">&lt;-</span> data_all <span class="sc">|&gt;</span></span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  <span class="fu">analysis_fast</span>(</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>    <span class="at">control     =</span> <span class="dv">1</span>,</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>    <span class="at">event.looks =</span> E,</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>    <span class="at">stat        =</span> <span class="fu">c</span>(<span class="st">&quot;logrank&quot;</span>, <span class="st">&quot;coxph&quot;</span>),</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>    <span class="at">side        =</span> <span class="dv">1</span>,</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>    <span class="at">by.subgroup =</span> <span class="cn">TRUE</span></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>  )</span>
 <span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="fu">head</span>(res[, <span class="fu">c</span>(<span class="st">&quot;sim&quot;</span>, <span class="st">&quot;look&quot;</span>, <span class="st">&quot;population&quot;</span>, <span class="st">&quot;n.event&quot;</span>, <span class="st">&quot;logrank.z&quot;</span>, <span class="st">&quot;cox.hr&quot;</span>)])</span>
 <span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="co">#&gt;   sim look population n.event logrank.z    cox.hr</span></span>
 <span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a><span class="co">#&gt; 1   1    1    overall     142 -3.032779 0.5984187</span></span>
 <span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a><span class="co">#&gt; 2   1    1 subgroup_1       7 -2.071416 0.1455994</span></span>
 <span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a><span class="co">#&gt; 3   1    1 subgroup_2      77 -2.026667 0.6272952</span></span>
 <span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a><span class="co">#&gt; 4   1    1 subgroup_3      58 -1.549859 0.6640957</span></span>
-<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a><span class="co">#&gt; 5   1    2    overall     248 -3.678632 0.6250666</span></span>
-<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a><span class="co">#&gt; 6   1    2 subgroup_1      22 -2.766921 0.2995078</span></span></code></pre></div>
+<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a><span class="co">#&gt; 5   1    2    overall     248 -3.678632 0.6250665</span></span>
+<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a><span class="co">#&gt; 6   1    2 subgroup_1      22 -2.766921 0.2995075</span></span></code></pre></div>
 <p>The output is in long form: for each <code>(sim, look)</code> there
 is one <code>overall</code> row and one row per region
 (<code>subgroup_1</code>, <code>subgroup_2</code>,
@@ -629,12 +629,12 @@ simultaneous accrual, cannot capture.</p>
 the same boundaries on the overall population to give the usual
 group-sequential operating characteristics, here as an independent check
 on the efficacy column above.</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>gs <span class="ot">&lt;-</span> <span class="fu">simsummary_fast</span>(</span>
-<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>  res[res<span class="sc">$</span>population <span class="sc">==</span> <span class="st">&quot;overall&quot;</span>, ],</span>
-<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>  <span class="at">eff.col   =</span> <span class="st">&quot;logrank.z&quot;</span>, <span class="at">efficacy =</span> eff.bound,</span>
-<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>  <span class="at">fut.col   =</span> <span class="st">&quot;logrank.z&quot;</span>, <span class="at">futility =</span> fut.bound,</span>
-<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>  <span class="at">direction =</span> <span class="st">&quot;lower&quot;</span></span>
-<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>)</span>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>gs <span class="ot">&lt;-</span> res[res<span class="sc">$</span>population <span class="sc">==</span> <span class="st">&quot;overall&quot;</span>, ] <span class="sc">|&gt;</span></span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>  <span class="fu">simsummary_fast</span>(</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>    <span class="at">eff.col   =</span> <span class="st">&quot;logrank.z&quot;</span>, <span class="at">efficacy =</span> eff.bound,</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>    <span class="at">fut.col   =</span> <span class="st">&quot;logrank.z&quot;</span>, <span class="at">futility =</span> fut.bound,</span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>    <span class="at">direction =</span> <span class="st">&quot;lower&quot;</span></span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>  )</span>
 <span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a>gs</span>
 <span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a><span class="co">#&gt; Group-Sequential Operating Characteristics (simsummary_fast)</span></span>
 <span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a><span class="co">#&gt;   Simulations: 10000</span></span>

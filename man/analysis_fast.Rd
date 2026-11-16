@@ -26,19 +26,22 @@ analysis_fast(
   mc.gamma = c(0, 1, 0, 1),
   abseps = 1e-05,
   maxpts = 25000,
-  medsurv.method = c("km", "nph"),
   medsurv.bw = NULL,
   wkm.weight = c("PF", "sqrtPF", "constant"),
   wmst.tau1 = 0,
   wmst.tau2 = NULL,
   cutoff.looks = NULL,
-  mc.alpha = NULL
+  mc.alpha = NULL,
+  ties = c("efron", "breslow"),
+  tte.col = "tte",
+  event.col = "event"
 )
 }
 \arguments{
 \item{data}{A data frame from \code{\link{simdata_fast}} for a two-group
 trial, containing at least \code{sim}, \code{group}, \code{accrual_time},
-\code{tte}, and \code{event}.}
+and the columns named by \code{tte.col} and \code{event.col} (by default
+\code{tte} and \code{event}).}
 
 \item{control}{A scalar value indicating which level of \code{group}
 represents the control group.}
@@ -155,14 +158,10 @@ evaluations for the quasi-Monte-Carlo integration used by the
 test (see Details). Defaults to 25000. Larger values reduce the
 integration error at a higher computing cost.}
 
-\item{medsurv.method}{A character string naming the variance method for the
-\code{"medsurv"} statistic, one of \code{"km"} (default) or \code{"nph"}.
-See \code{\link{medsurv_fast}}.}
-
 \item{medsurv.bw}{An optional single positive numeric value, the kernel
-bandwidth for the median hazard used by \code{medsurv.method = "km"},
-applied to both groups. \code{NULL} (default) uses a Silverman type default
-computed per group from the cut data, matching \code{\link{medsurv_fast}}.}
+bandwidth for the hazard at the median, applied to both groups.
+\code{NULL} (default) uses the default bandwidth of
+\code{\link{medsurv_fast}}, computed per group from the cut data.}
 
 \item{wkm.weight}{A character string naming the weight for the \code{"wkm"}
 statistic, one of \code{"PF"} (default, Pepe-Fleming combined censoring
@@ -188,7 +187,14 @@ is treated as a single look. \code{NA} or \code{Inf} marks a look that is
 not reached. The \code{look.value} column of the output is taken from the
 \code{"look.value"} attribute of the matrix when it is present, and is
 \code{NA} otherwise. Mutually exclusive with \code{event.looks} and
-\code{time.looks}.}
+\code{time.looks}. \code{cutoff.looks} can also be a function of one
+argument, which is applied to \code{data} and must return such a matrix
+or vector, for example
+\code{function(x) cutoff_fast(x, event.looks = 150)}; the cutoffs are then
+computed inside a chain of calls with the native pipe \code{|>}. The
+function receives \code{data} as given, so with \code{tte.col} and
+\code{event.col} the call of \code{\link{cutoff_fast}} names the columns
+of the endpoint that triggers the looks.}
 
 \item{mc.alpha}{An optional numeric vector of nominal levels in (0, 1), one
 per look or a single value for all looks, at which the \code{"maxcombo"}
@@ -196,6 +202,18 @@ p-value is compared. When supplied, the p-value is computed by
 integration only when the Bonferroni bounds do not decide the comparison
 (see Details), and the output gains a logical column
 \code{maxcombo.p.exact}. \code{NULL} (default) computes every p-value.}
+
+\item{ties}{A character string, \code{"efron"} (default) or
+\code{"breslow"}, naming the handling of tied event times in the
+\code{"coxph"} statistic; see \code{\link{coxph_fast}}.}
+
+\item{tte.col}{A single character string naming the column of \code{data}
+with the observed time to event (numeric and non-negative). Defaults to
+\code{"tte"}, as in \code{\link{cutoff_fast}}.}
+
+\item{event.col}{A single character string naming the column of
+\code{data} with the event indicator (numeric or logical, 0 or 1).
+Defaults to \code{"event"}, as in \code{\link{cutoff_fast}}.}
 }
 \value{
 A data frame. When \code{by.subgroup = FALSE}, it has
@@ -211,7 +229,9 @@ A data frame. When \code{by.subgroup = FALSE}, it has
   and \code{n.pipeline} (\code{n.enrolled - n.event - n.dropout}, the
   subjects still in follow-up at the cutoff), followed by the
   columns of the requested statistics. A statistic that cannot be computed
-  for a row (no events, or an empty group) is \code{NA}. The statistic
+  for a row (no events, or an empty group; for \code{"coxph"}, also an
+  infinite estimate or an iteration that did not converge) is \code{NA}.
+  The statistic
   columns are \code{logrank.z}, \code{logrank.chisq}, and \code{logrank.p}
   for \code{"logrank"}; \code{cox.coef}, \code{cox.hr}, \code{cox.se},
   \code{cox.z}, \code{cox.p}, \code{cox.lower}, and \code{cox.upper} for
@@ -269,7 +289,12 @@ numeric and non-negative, \code{event} must be numeric or logical and coded
 as 0 or 1, and \code{group} must have exactly two distinct values, one of
 which is \code{control}. For a
 multi-arm trial, subset the data to two arms first or use
-\code{\link{pairwise_fast}}.
+\code{\link{pairwise_fast}}. Another endpoint is analyzed by naming its
+columns with \code{tte.col} and \code{event.col}, for example the first
+(\code{"e1_tte"} and \code{"e1_event"}) or the terminal (\code{"e2_tte"}
+and \code{"e2_event"}) endpoint of the illness-death model of
+\code{\link{simdata_fast}}; \code{tte} and \code{event} below then stand
+for those columns.
 
 For a look at calendar time \code{cutoff}, each subject with accrual time
 \code{a} contributes only if enrolled by then (\code{a <= cutoff}). The
@@ -333,9 +358,17 @@ the subgroup column that defines a subgroup population, the stratum is
 constant within that population and the stratified test there reduces to
 the ordinary one. Several columns define their combinations as strata.
 The same \code{strata} also stratify the
-\code{"coxph"} statistic, which is then the stratified Pike-Halley estimate
-of \code{\link{coxph_fast}} (a common hazard ratio with a separate baseline
+\code{"coxph"} statistic, which is then the stratified Cox model of
+\code{\link{coxph_fast}} (a common hazard ratio with a separate baseline
 hazard in each stratum).
+
+The \code{"coxph"} statistic is the maximum partial likelihood estimate of
+\code{\link{coxph_fast}}, computed by the same Newton-Raphson iteration,
+with the handling of tied event times chosen by \code{ties}. A row in
+which the estimate is infinite (for example, all events in one group) has
+\code{NA} in the \code{cox.} columns, and so has a row in which the
+iteration does not converge in 20 iterations; a single warning then gives
+the number of such rows.
 
 The \code{"maxcombo"} statistic is the max-combo test of \code{mc.rho} and
 \code{mc.gamma} Fleming-Harrington weights. Its \code{maxcombo.stat} is the
@@ -425,10 +458,9 @@ direction is an average hazard ratio below 1 (a negative Z), as in
 The \code{"medsurv"} statistic compares the non-parametric Kaplan-Meier
 median survival times of the two groups. It reports the per-group medians,
 their difference (treatment minus control) with a plain-scale confidence
-interval, the Wald statistic, and the p-value. The variance method is
-selected with \code{medsurv.method} (\code{"km"} or \code{"nph"}), matching
-\code{\link{medsurv_fast}}; \code{medsurv.bw} optionally overrides the kernel
-bandwidth used by \code{medsurv.method = "km"}. The benefit direction is a
+interval, the Wald statistic, and the p-value. The variance is that of
+\code{\link{medsurv_fast}}, and \code{medsurv.bw} optionally overrides its
+default kernel bandwidth. The benefit direction is a
 positive difference (a longer median under treatment), so a positive Z favors
 treatment. When the Kaplan-Meier estimate of a group stays at 0.5 up to an
 infinite observed time, as for subjects with \code{tte = Inf} at a look
@@ -504,6 +536,24 @@ res5 <- analysis_fast(df, control = 1, time.looks = 24,
                       stat = c("milestone", "rmw", "ahr"), tau = 18,
                       ms.method = "loglog", s_star = 0.5, side = 1)
 head(res5)
+
+# Cutoffs from a rule, computed inside a chain with the native pipe: the
+# final look at 140 events or at month 36, whichever comes first
+df |>
+  analysis_fast(control = 1, cutoff.looks = function(x)
+    cutoff_fast(x, event.looks = c(80, 140), max.time = c(NA, 36))) |>
+  head()
+
+# The terminal endpoint (overall survival) of an illness-death model,
+# analyzed at 60 deaths
+ids <- simdata_fast(nsim = 20, n = c(100, 100), a.time = c(0, 12),
+                    a.rate = 200 / 12, h01.median = list(6, 9),
+                    h02.median = list(20, 24), h12.median = list(10, 10),
+                    seed = 2)
+ids |>
+  analysis_fast(control = 1, event.looks = 60, tte.col = "e2_tte",
+                event.col = "e2_event") |>
+  head()
 
 }
 \seealso{

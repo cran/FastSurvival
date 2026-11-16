@@ -28,7 +28,12 @@
 #' as 0 or 1, and \code{group} must have exactly two distinct values, one of
 #' which is \code{control}. For a
 #' multi-arm trial, subset the data to two arms first or use
-#' \code{\link{pairwise_fast}}.
+#' \code{\link{pairwise_fast}}. Another endpoint is analyzed by naming its
+#' columns with \code{tte.col} and \code{event.col}, for example the first
+#' (\code{"e1_tte"} and \code{"e1_event"}) or the terminal (\code{"e2_tte"}
+#' and \code{"e2_event"}) endpoint of the illness-death model of
+#' \code{\link{simdata_fast}}; \code{tte} and \code{event} below then stand
+#' for those columns.
 #'
 #' For a look at calendar time \code{cutoff}, each subject with accrual time
 #' \code{a} contributes only if enrolled by then (\code{a <= cutoff}). The
@@ -92,9 +97,17 @@
 #' constant within that population and the stratified test there reduces to
 #' the ordinary one. Several columns define their combinations as strata.
 #' The same \code{strata} also stratify the
-#' \code{"coxph"} statistic, which is then the stratified Pike-Halley estimate
-#' of \code{\link{coxph_fast}} (a common hazard ratio with a separate baseline
+#' \code{"coxph"} statistic, which is then the stratified Cox model of
+#' \code{\link{coxph_fast}} (a common hazard ratio with a separate baseline
 #' hazard in each stratum).
+#'
+#' The \code{"coxph"} statistic is the maximum partial likelihood estimate of
+#' \code{\link{coxph_fast}}, computed by the same Newton-Raphson iteration,
+#' with the handling of tied event times chosen by \code{ties}. A row in
+#' which the estimate is infinite (for example, all events in one group) has
+#' \code{NA} in the \code{cox.} columns, and so has a row in which the
+#' iteration does not converge in 20 iterations; a single warning then gives
+#' the number of such rows.
 #'
 #' The \code{"maxcombo"} statistic is the max-combo test of \code{mc.rho} and
 #' \code{mc.gamma} Fleming-Harrington weights. Its \code{maxcombo.stat} is the
@@ -184,10 +197,9 @@
 #' The \code{"medsurv"} statistic compares the non-parametric Kaplan-Meier
 #' median survival times of the two groups. It reports the per-group medians,
 #' their difference (treatment minus control) with a plain-scale confidence
-#' interval, the Wald statistic, and the p-value. The variance method is
-#' selected with \code{medsurv.method} (\code{"km"} or \code{"nph"}), matching
-#' \code{\link{medsurv_fast}}; \code{medsurv.bw} optionally overrides the kernel
-#' bandwidth used by \code{medsurv.method = "km"}. The benefit direction is a
+#' interval, the Wald statistic, and the p-value. The variance is that of
+#' \code{\link{medsurv_fast}}, and \code{medsurv.bw} optionally overrides its
+#' default kernel bandwidth. The benefit direction is a
 #' positive difference (a longer median under treatment), so a positive Z favors
 #' treatment. When the Kaplan-Meier estimate of a group stays at 0.5 up to an
 #' infinite observed time, as for subjects with \code{tte = Inf} at a look
@@ -230,7 +242,8 @@
 #'
 #' @param data A data frame from \code{\link{simdata_fast}} for a two-group
 #'   trial, containing at least \code{sim}, \code{group}, \code{accrual_time},
-#'   \code{tte}, and \code{event}.
+#'   and the columns named by \code{tte.col} and \code{event.col} (by default
+#'   \code{tte} and \code{event}).
 #' @param control A scalar value indicating which level of \code{group}
 #'   represents the control group.
 #' @param event.looks A vector of positive whole numbers, the target cumulative
@@ -247,7 +260,14 @@
 #'   not reached. The \code{look.value} column of the output is taken from the
 #'   \code{"look.value"} attribute of the matrix when it is present, and is
 #'   \code{NA} otherwise. Mutually exclusive with \code{event.looks} and
-#'   \code{time.looks}.
+#'   \code{time.looks}. \code{cutoff.looks} can also be a function of one
+#'   argument, which is applied to \code{data} and must return such a matrix
+#'   or vector, for example
+#'   \code{function(x) cutoff_fast(x, event.looks = 150)}; the cutoffs are then
+#'   computed inside a chain of calls with the native pipe \code{|>}. The
+#'   function receives \code{data} as given, so with \code{tte.col} and
+#'   \code{event.col} the call of \code{\link{cutoff_fast}} names the columns
+#'   of the endpoint that triggers the looks.
 #' @param stat A character vector naming the statistics to compute. Any subset
 #'   of \code{"logrank"}, \code{"coxph"}, \code{"rmst"}, \code{"km"},
 #'   \code{"maxcombo"}, \code{"ahsw"}, \code{"milestone"}, \code{"rmw"},
@@ -336,13 +356,10 @@
 #'   \code{"maxcombo"} p-value with four or more weights or with a two-sided
 #'   test (see Details). Defaults to 25000. Larger values reduce the
 #'   integration error at a higher computing cost.
-#' @param medsurv.method A character string naming the variance method for the
-#'   \code{"medsurv"} statistic, one of \code{"km"} (default) or \code{"nph"}.
-#'   See \code{\link{medsurv_fast}}.
 #' @param medsurv.bw An optional single positive numeric value, the kernel
-#'   bandwidth for the median hazard used by \code{medsurv.method = "km"},
-#'   applied to both groups. \code{NULL} (default) uses a Silverman type default
-#'   computed per group from the cut data, matching \code{\link{medsurv_fast}}.
+#'   bandwidth for the hazard at the median, applied to both groups.
+#'   \code{NULL} (default) uses the default bandwidth of
+#'   \code{\link{medsurv_fast}}, computed per group from the cut data.
 #' @param wkm.weight A character string naming the weight for the \code{"wkm"}
 #'   statistic, one of \code{"PF"} (default, Pepe-Fleming combined censoring
 #'   weight), \code{"sqrtPF"}, or \code{"constant"}. See \code{\link{wkm_fast}},
@@ -361,6 +378,15 @@
 #'   integration only when the Bonferroni bounds do not decide the comparison
 #'   (see Details), and the output gains a logical column
 #'   \code{maxcombo.p.exact}. \code{NULL} (default) computes every p-value.
+#' @param ties A character string, \code{"efron"} (default) or
+#'   \code{"breslow"}, naming the handling of tied event times in the
+#'   \code{"coxph"} statistic; see \code{\link{coxph_fast}}.
+#' @param tte.col A single character string naming the column of \code{data}
+#'   with the observed time to event (numeric and non-negative). Defaults to
+#'   \code{"tte"}, as in \code{\link{cutoff_fast}}.
+#' @param event.col A single character string naming the column of
+#'   \code{data} with the event indicator (numeric or logical, 0 or 1).
+#'   Defaults to \code{"event"}, as in \code{\link{cutoff_fast}}.
 #'
 #' @return A data frame. When \code{by.subgroup = FALSE}, it has
 #'   \code{nsim * length(looks)} rows. When \code{by.subgroup = TRUE}, it has
@@ -375,7 +401,9 @@
 #'   and \code{n.pipeline} (\code{n.enrolled - n.event - n.dropout}, the
 #'   subjects still in follow-up at the cutoff), followed by the
 #'   columns of the requested statistics. A statistic that cannot be computed
-#'   for a row (no events, or an empty group) is \code{NA}. The statistic
+#'   for a row (no events, or an empty group; for \code{"coxph"}, also an
+#'   infinite estimate or an iteration that did not converge) is \code{NA}.
+#'   The statistic
 #'   columns are \code{logrank.z}, \code{logrank.chisq}, and \code{logrank.p}
 #'   for \code{"logrank"}; \code{cox.coef}, \code{cox.hr}, \code{cox.se},
 #'   \code{cox.z}, \code{cox.p}, \code{cox.lower}, and \code{cox.upper} for
@@ -441,6 +469,24 @@
 #'                       ms.method = "loglog", s_star = 0.5, side = 1)
 #' head(res5)
 #'
+#' # Cutoffs from a rule, computed inside a chain with the native pipe: the
+#' # final look at 140 events or at month 36, whichever comes first
+#' df |>
+#'   analysis_fast(control = 1, cutoff.looks = function(x)
+#'     cutoff_fast(x, event.looks = c(80, 140), max.time = c(NA, 36))) |>
+#'   head()
+#'
+#' # The terminal endpoint (overall survival) of an illness-death model,
+#' # analyzed at 60 deaths
+#' ids <- simdata_fast(nsim = 20, n = c(100, 100), a.time = c(0, 12),
+#'                     a.rate = 200 / 12, h01.median = list(6, 9),
+#'                     h02.median = list(20, 24), h12.median = list(10, 10),
+#'                     seed = 2)
+#' ids |>
+#'   analysis_fast(control = 1, event.looks = 60, tte.col = "e2_tte",
+#'                 event.col = "e2_event") |>
+#'   head()
+#'
 #' @seealso \code{\link{simdata_fast}}, \code{\link{survdiff_fast}},
 #'   \code{\link{coxph_fast}}, \code{\link{rmst_fast}},
 #'   \code{\link{survfit_fast}}, \code{\link{maxcombo_fast}},
@@ -467,21 +513,44 @@ analysis_fast <- function(data, control,
                           s_star = 0.5,
                           mc.rho = c(0, 0, 1, 1), mc.gamma = c(0, 1, 0, 1),
                           abseps = 1e-5, maxpts = 25000,
-                          medsurv.method = c("km", "nph"), medsurv.bw = NULL,
+                          medsurv.bw = NULL,
                           wkm.weight = c("PF", "sqrtPF", "constant"),
                           wmst.tau1 = 0, wmst.tau2 = NULL,
-                          cutoff.looks = NULL, mc.alpha = NULL) {
+                          cutoff.looks = NULL, mc.alpha = NULL,
+                          ties = c("efron", "breslow"),
+                          tte.col = "tte", event.col = "event") {
 
   weight <- match.arg(weight)
   ms.method <- match.arg(ms.method)
-  medsurv.method <- match.arg(medsurv.method)
   wkm.weight <- match.arg(wkm.weight)
+  ties <- match.arg(ties)
 
   # ---- Input validation --------------------------------------------------
-  req_cols <- c("sim", "group", "accrual_time", "tte", "event")
+  if (!is.character(tte.col) || length(tte.col) != 1L ||
+      !is.character(event.col) || length(event.col) != 1L) {
+    stop("'tte.col' and 'event.col' must be single character strings")
+  }
+  req_cols <- c("sim", "group", "accrual_time", tte.col, event.col)
   if (!is.data.frame(data) || !all(req_cols %in% names(data))) {
     stop("'data' must be a data frame with columns: ",
          paste(req_cols, collapse = ", "))
+  }
+  # A function of the data gives the cutoffs (for a chain with |>); it
+  # receives the data as given
+  if (is.function(cutoff.looks)) {
+    cutoff.looks <- cutoff.looks(data)
+    if (!is.numeric(cutoff.looks)) {
+      stop("the function given as 'cutoff.looks' must return a numeric ",
+           "matrix or vector, such as the result of cutoff_fast()")
+    }
+  }
+  # The endpoint named by 'tte.col' and 'event.col' is analyzed as the
+  # columns 'tte' and 'event' (both read before either is replaced)
+  if (tte.col != "tte" || event.col != "event") {
+    tte_col_values   <- data[[tte.col]]
+    event_col_values <- data[[event.col]]
+    data$tte   <- tte_col_values
+    data$event <- event_col_values
   }
   has_event  <- !is.null(event.looks)
   has_time   <- !is.null(time.looks)
@@ -524,18 +593,19 @@ analysis_fast <- function(data, control,
   }
   if (has_event) looks <- round(looks)
   if (anyNA(data$sim) || anyNA(data$accrual_time) || anyNA(data$tte)) {
-    stop("columns 'sim', 'accrual_time', and 'tte' of 'data' must not ",
-         "contain missing values")
+    stop("columns 'sim', 'accrual_time', and '", tte.col, "' of 'data' ",
+         "must not contain missing values")
   }
   if (!is.numeric(data$tte) || any(data$tte < 0)) {
-    stop("column 'tte' of 'data' must be numeric and non-negative")
+    stop("column '", tte.col, "' of 'data' must be numeric and non-negative")
   }
   if (!(is.numeric(data$event) || is.logical(data$event))) {
-    stop("column 'event' of 'data' must be numeric or logical, not a factor ",
-         "or a character vector")
+    stop("column '", event.col, "' of 'data' must be numeric or logical, ",
+         "not a factor or a character vector")
   }
   if (anyNA(data$event) || !all(data$event == 0 | data$event == 1)) {
-    stop("column 'event' of 'data' must be coded as 0 (censored) or 1 (event)")
+    stop("column '", event.col, "' of 'data' must be coded as 0 (censored) ",
+         "or 1 (event)")
   }
   # Treatment indicator (1 = treatment, 0 = control), validated on the whole
   # data: 'group' must have exactly two values, one of which is 'control'.
@@ -800,7 +870,8 @@ analysis_fast <- function(data, control,
     weight_scheme, rho, gamma, t_star_v,
     as.numeric(mc.rho), as.numeric(mc.gamma),
     tau_v, teval_v, s_star_v,
-    wmst_tau1_v, wmst_tau2_v, wkm_weight_v, medsurv_bw_v
+    wmst_tau1_v, wmst_tau2_v, wkm_weight_v, medsurv_bw_v,
+    ties == "efron"
   )
 
   total <- nsim * length(looks) * n_pop
@@ -846,15 +917,24 @@ analysis_fast <- function(data, control,
     out$logrank.p     <- p_from_z(z, eff_dir = -1)
   }
   if (do_coxph) {
-    theta0 <- core$coxph[, 1]; U0 <- core$coxph[, 2]
-    I0     <- core$coxph[, 3]; J0 <- core$coxph[, 4]
-    delta  <- U0 / I0 - (J0 * U0 * U0) / (2 * I0 * I0 * I0)
-    theta  <- theta0 * exp(delta)
-    se     <- 1 / sqrt(I0)
-    coef   <- log(theta)
+    # Kernel columns: log hazard ratio, standard error, and the status of the
+    # iteration (0 converged, 1 not converged, 2 infinite or undefined)
+    coef   <- core$coxph[, 1]
+    se     <- core$coxph[, 2]
+    status <- core$coxph[, 3]
+    n_nc   <- sum(status == 1, na.rm = TRUE)
+    if (n_nc > 0L) {
+      warning(sprintf(paste0("the Newton-Raphson iteration of the Cox model ",
+                             "did not converge in %d of %d rows; their ",
+                             "'cox.' columns are NA"), n_nc, length(status)),
+              call. = FALSE)
+    }
+    bad <- is.na(status) | status != 0
+    coef[bad] <- NA_real_
+    se[bad]   <- NA_real_
     z_v    <- ifelse(is.finite(se) & se > 0, coef / se, NA_real_)
     out$cox.coef  <- coef
-    out$cox.hr    <- theta
+    out$cox.hr    <- exp(coef)
     out$cox.se    <- se
     out$cox.z     <- z_v
     out$cox.p     <- p_from_z(z_v, eff_dir = -1)
@@ -1083,16 +1163,9 @@ analysis_fast <- function(data, control,
 
   if (do_medsurv) {
     med0 <- core$medsurv[, 1]; gw0 <- core$medsurv[, 2]; kh0 <- core$medsurv[, 3]
-    nv0  <- core$medsurv[, 4]; lh0 <- core$medsurv[, 5]
-    med1 <- core$medsurv[, 6]; gw1 <- core$medsurv[, 7]; kh1 <- core$medsurv[, 8]
-    nv1  <- core$medsurv[, 9]; lh1 <- core$medsurv[, 10]
-    if (medsurv.method == "nph") {
-      var0 <- ifelse(is.finite(lh0) & lh0 > 0, nv0 / (lh0 * lh0), NA_real_)
-      var1 <- ifelse(is.finite(lh1) & lh1 > 0, nv1 / (lh1 * lh1), NA_real_)
-    } else {
-      var0 <- ifelse(is.finite(kh0) & kh0 > 0, gw0 / (kh0 * kh0), NA_real_)
-      var1 <- ifelse(is.finite(kh1) & kh1 > 0, gw1 / (kh1 * kh1), NA_real_)
-    }
+    med1 <- core$medsurv[, 4]; gw1 <- core$medsurv[, 5]; kh1 <- core$medsurv[, 6]
+    var0 <- ifelse(is.finite(kh0) & kh0 > 0, gw0 / (kh0 * kh0), NA_real_)
+    var1 <- ifelse(is.finite(kh1) & kh1 > 0, gw1 / (kh1 * kh1), NA_real_)
     diff_v  <- med1 - med0
     se_diff <- sqrt(var0 + var1)
     z_med   <- ifelse(is.finite(se_diff) & se_diff > 0, diff_v / se_diff,

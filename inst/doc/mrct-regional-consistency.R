@@ -45,14 +45,14 @@ data_all <- do.call(rbind, blocks)
 head(data_all)
 
 ## ----analyze------------------------------------------------------------------
-res <- analysis_fast(
-  data        = data_all,
-  control     = 1,
-  event.looks = E,
-  stat        = c("logrank", "coxph"),
-  side        = 1,
-  by.subgroup = TRUE
-)
+res <- data_all |>
+  analysis_fast(
+    control     = 1,
+    event.looks = E,
+    stat        = c("logrank", "coxph"),
+    side        = 1,
+    by.subgroup = TRUE
+  )
 head(res[, c("sim", "look", "population", "n.event", "logrank.z", "cox.hr")])
 
 ## ----indicators---------------------------------------------------------------
@@ -126,11 +126,11 @@ consistency <- data.frame(
 consistency
 
 ## ----summary------------------------------------------------------------------
-gs <- simsummary_fast(
-  res[res$population == "overall", ],
-  eff.col   = "logrank.z", efficacy = eff.bound,
-  fut.col   = "logrank.z", futility = fut.bound,
-  direction = "lower"
-)
+gs <- res[res$population == "overall", ] |>
+  simsummary_fast(
+    eff.col   = "logrank.z", efficacy = eff.bound,
+    fut.col   = "logrank.z", futility = fut.bound,
+    direction = "lower"
+  )
 gs
 

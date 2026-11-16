@@ -447,26 +447,25 @@ in which a negative Z favors the experimental arm.</p>
 <span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="fu">colnames</span>(Z) <span class="ot">&lt;-</span> <span class="fu">colnames</span>(P) <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">&quot;arm&quot;</span>, exp_arms, <span class="st">&quot;_vs_ctrl&quot;</span>)</span>
 <span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a></span>
 <span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="cf">for</span> (k <span class="cf">in</span> <span class="fu">seq_along</span>(exp_arms)) {</span>
-<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>  sub <span class="ot">&lt;-</span> df[df<span class="sc">$</span>group <span class="sc">%in%</span> <span class="fu">c</span>(control_arm, exp_arms[k]), ]</span>
-<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a>  res <span class="ot">&lt;-</span> <span class="fu">analysis_fast</span>(</span>
-<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a>    sub,</span>
-<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a>    <span class="at">control    =</span> control_arm,</span>
-<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a>    <span class="at">time.looks =</span> analysis_month,</span>
-<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a>    <span class="at">stat       =</span> <span class="st">&quot;logrank&quot;</span>,</span>
-<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a>    <span class="at">side       =</span> <span class="dv">1</span></span>
-<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a>  )</span>
-<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a>  Z[, k] <span class="ot">&lt;-</span> res<span class="sc">$</span>logrank.z</span>
-<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a>  P[, k] <span class="ot">&lt;-</span> res<span class="sc">$</span>logrank.p</span>
-<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a>}</span>
-<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a></span>
-<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">round</span>(P, <span class="dv">4</span>))</span>
-<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a><span class="co">#&gt;      arm2_vs_ctrl arm3_vs_ctrl</span></span>
-<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a><span class="co">#&gt; [1,]       0.0016        0e+00</span></span>
-<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a><span class="co">#&gt; [2,]       0.0089        0e+00</span></span>
-<span id="cb3-26"><a href="#cb3-26" tabindex="-1"></a><span class="co">#&gt; [3,]       0.0111        0e+00</span></span>
-<span id="cb3-27"><a href="#cb3-27" tabindex="-1"></a><span class="co">#&gt; [4,]       0.0010        2e-04</span></span>
-<span id="cb3-28"><a href="#cb3-28" tabindex="-1"></a><span class="co">#&gt; [5,]       0.0000        0e+00</span></span>
-<span id="cb3-29"><a href="#cb3-29" tabindex="-1"></a><span class="co">#&gt; [6,]       0.1123        7e-04</span></span></code></pre></div>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>  res <span class="ot">&lt;-</span> df[df<span class="sc">$</span>group <span class="sc">%in%</span> <span class="fu">c</span>(control_arm, exp_arms[k]), ] <span class="sc">|&gt;</span></span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a>    <span class="fu">analysis_fast</span>(</span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a>      <span class="at">control    =</span> control_arm,</span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a>      <span class="at">time.looks =</span> analysis_month,</span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a>      <span class="at">stat       =</span> <span class="st">&quot;logrank&quot;</span>,</span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a>      <span class="at">side       =</span> <span class="dv">1</span></span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a>    )</span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a>  Z[, k] <span class="ot">&lt;-</span> res<span class="sc">$</span>logrank.z</span>
+<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a>  P[, k] <span class="ot">&lt;-</span> res<span class="sc">$</span>logrank.p</span>
+<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a>}</span>
+<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a></span>
+<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">round</span>(P, <span class="dv">4</span>))</span>
+<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a><span class="co">#&gt;      arm2_vs_ctrl arm3_vs_ctrl</span></span>
+<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a><span class="co">#&gt; [1,]       0.0016        0e+00</span></span>
+<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a><span class="co">#&gt; [2,]       0.0089        0e+00</span></span>
+<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a><span class="co">#&gt; [3,]       0.0111        0e+00</span></span>
+<span id="cb3-26"><a href="#cb3-26" tabindex="-1"></a><span class="co">#&gt; [4,]       0.0010        2e-04</span></span>
+<span id="cb3-27"><a href="#cb3-27" tabindex="-1"></a><span class="co">#&gt; [5,]       0.0000        0e+00</span></span>
+<span id="cb3-28"><a href="#cb3-28" tabindex="-1"></a><span class="co">#&gt; [6,]       0.1123        7e-04</span></span></code></pre></div>
 </div>
 <div id="the-pairwise_fast-convenience-wrapper" class="section level2">
 <h2>The <code>pairwise_fast()</code> convenience wrapper</h2>
@@ -477,14 +476,14 @@ With <code>time.looks</code> all contrasts share the fixed calendar
 cutoff, and <code>adjust = &quot;bonferroni&quot;</code> appends a
 <code>p.adj</code> column that multiplies each p-value by the number of
 contrasts.</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>pw <span class="ot">&lt;-</span> <span class="fu">pairwise_fast</span>(</span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>  df,</span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>  <span class="at">control    =</span> control_arm,</span>
-<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  <span class="at">time.looks =</span> analysis_month,</span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>  <span class="at">stat       =</span> <span class="st">&quot;logrank&quot;</span>,</span>
-<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>  <span class="at">side       =</span> <span class="dv">1</span>,</span>
-<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>  <span class="at">adjust     =</span> <span class="st">&quot;bonferroni&quot;</span></span>
-<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>)</span>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>pw <span class="ot">&lt;-</span> df <span class="sc">|&gt;</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>  <span class="fu">pairwise_fast</span>(</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>    <span class="at">control    =</span> control_arm,</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>    <span class="at">time.looks =</span> analysis_month,</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>    <span class="at">stat       =</span> <span class="st">&quot;logrank&quot;</span>,</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>    <span class="at">side       =</span> <span class="dv">1</span>,</span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>    <span class="at">adjust     =</span> <span class="st">&quot;bonferroni&quot;</span></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>  )</span>
 <span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="fu">head</span>(pw[, <span class="fu">c</span>(<span class="st">&quot;arm&quot;</span>, <span class="st">&quot;sim&quot;</span>, <span class="st">&quot;cutoff&quot;</span>, <span class="st">&quot;logrank.z&quot;</span>, <span class="st">&quot;logrank.p&quot;</span>, <span class="st">&quot;p.adj&quot;</span>)])</span>
 <span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="co">#&gt;   arm sim cutoff logrank.z    logrank.p        p.adj</span></span>
 <span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="co">#&gt; 1   2   1     30 -2.949901 1.589381e-03 3.178762e-03</span></span>
@@ -503,15 +502,15 @@ contrast fix the data cutoff. Here arm 3 is the primary comparison, its
 target of 200 control-plus-arm-3 events defines the per-simulation
 calendar cutoff, and both contrasts are analyzed at that same
 cutoff.</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>pw_ev <span class="ot">&lt;-</span> <span class="fu">pairwise_fast</span>(</span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>  df,</span>
-<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>  <span class="at">control     =</span> control_arm,</span>
-<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>  <span class="at">event.looks =</span> <span class="dv">200</span>,</span>
-<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>  <span class="at">primary     =</span> <span class="dv">3</span>,</span>
-<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>  <span class="at">stat        =</span> <span class="st">&quot;logrank&quot;</span>,</span>
-<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>  <span class="at">side        =</span> <span class="dv">1</span>,</span>
-<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>  <span class="at">adjust      =</span> <span class="st">&quot;bonferroni&quot;</span></span>
-<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>)</span>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>pw_ev <span class="ot">&lt;-</span> df <span class="sc">|&gt;</span></span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>  <span class="fu">pairwise_fast</span>(</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>    <span class="at">control     =</span> control_arm,</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>    <span class="at">event.looks =</span> <span class="dv">200</span>,</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>    <span class="at">primary     =</span> <span class="dv">3</span>,</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>    <span class="at">stat        =</span> <span class="st">&quot;logrank&quot;</span>,</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>    <span class="at">side        =</span> <span class="dv">1</span>,</span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>    <span class="at">adjust      =</span> <span class="st">&quot;bonferroni&quot;</span></span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>  )</span>
 <span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a><span class="fu">head</span>(pw_ev[, <span class="fu">c</span>(<span class="st">&quot;arm&quot;</span>, <span class="st">&quot;sim&quot;</span>, <span class="st">&quot;cutoff&quot;</span>, <span class="st">&quot;reached&quot;</span>, <span class="st">&quot;logrank.z&quot;</span>, <span class="st">&quot;p.adj&quot;</span>)])</span>
 <span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a><span class="co">#&gt;   arm sim   cutoff reached logrank.z        p.adj</span></span>
 <span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a><span class="co">#&gt; 1   2   1 30.41747    TRUE -2.948070 0.0031976438</span></span>
@@ -595,42 +594,41 @@ error.</p>
 gives the global null, under which no experimental arm truly beats
 control. The Bonferroni rule should reject at least one arm no more than
 the nominal family-wise level.</p>
-<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>df0 <span class="ot">&lt;-</span> <span class="fu">simdata_fast</span>(</span>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>pw0 <span class="ot">&lt;-</span> <span class="fu">simdata_fast</span>(</span>
 <span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>  <span class="at">nsim     =</span> nsim,</span>
 <span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>  <span class="at">n        =</span> n_arm,</span>
 <span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>  <span class="at">a.time   =</span> a_time,</span>
 <span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>  <span class="at">a.rate   =</span> a_rate,</span>
 <span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>  <span class="at">e.median =</span> <span class="fu">list</span>(mst[<span class="st">&quot;control&quot;</span>], mst[<span class="st">&quot;control&quot;</span>], mst[<span class="st">&quot;control&quot;</span>]),</span>
 <span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>  <span class="at">seed     =</span> seed <span class="sc">+</span> <span class="dv">1</span></span>
-<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>)</span>
-<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a></span>
-<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a>pw0 <span class="ot">&lt;-</span> <span class="fu">pairwise_fast</span>(df0, <span class="at">control =</span> control_arm,</span>
-<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a>                     <span class="at">time.looks =</span> analysis_month, <span class="at">stat =</span> <span class="st">&quot;logrank&quot;</span>, <span class="at">side =</span> <span class="dv">1</span>)</span>
-<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a><span class="co"># One column per contrast; the rows of each arm are ordered by simulation.</span></span>
-<span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a>P0 <span class="ot">&lt;-</span> <span class="fu">sapply</span>(exp_arms, <span class="cf">function</span>(k) pw0<span class="sc">$</span>logrank.p[pw0<span class="sc">$</span>arm <span class="sc">==</span> k])</span>
-<span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a></span>
-<span id="cb10-15"><a href="#cb10-15" tabindex="-1"></a>pce_hat  <span class="ot">&lt;-</span> <span class="fu">mean</span>(P0 <span class="sc">&lt;=</span> alpha_total)</span>
-<span id="cb10-16"><a href="#cb10-16" tabindex="-1"></a>fwer_hat <span class="ot">&lt;-</span> <span class="fu">mean</span>(<span class="fu">rowSums</span>(P0 <span class="sc">&lt;=</span> thr_bonferroni) <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
-<span id="cb10-17"><a href="#cb10-17" tabindex="-1"></a><span class="co"># Normal approximation with the shared-control correlation of one half.</span></span>
-<span id="cb10-18"><a href="#cb10-18" tabindex="-1"></a>fwer_nrm <span class="ot">&lt;-</span> <span class="dv">1</span> <span class="sc">-</span> mvtnorm<span class="sc">::</span><span class="fu">pmvnorm</span>(</span>
-<span id="cb10-19"><a href="#cb10-19" tabindex="-1"></a>  <span class="at">upper =</span> <span class="fu">rep</span>(stats<span class="sc">::</span><span class="fu">qnorm</span>(<span class="dv">1</span> <span class="sc">-</span> thr_bonferroni), n_contrast),</span>
-<span id="cb10-20"><a href="#cb10-20" tabindex="-1"></a>  <span class="at">corr =</span> <span class="fu">matrix</span>(<span class="fl">0.5</span>, n_contrast, n_contrast) <span class="sc">+</span> <span class="fu">diag</span>(<span class="fl">0.5</span>, n_contrast),</span>
-<span id="cb10-21"><a href="#cb10-21" tabindex="-1"></a>  <span class="at">algorithm =</span> mvtnorm<span class="sc">::</span><span class="fu">TVPACK</span>()</span>
-<span id="cb10-22"><a href="#cb10-22" tabindex="-1"></a>)[<span class="dv">1</span>]</span>
-<span id="cb10-23"><a href="#cb10-23" tabindex="-1"></a></span>
-<span id="cb10-24"><a href="#cb10-24" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
-<span id="cb10-25"><a href="#cb10-25" tabindex="-1"></a>  <span class="at">quantity =</span> <span class="fu">c</span>(<span class="st">&quot;Per-contrast type I error (nominal 0.025)&quot;</span>,</span>
-<span id="cb10-26"><a href="#cb10-26" tabindex="-1"></a>               <span class="st">&quot;Family-wise error, Bonferroni&quot;</span>,</span>
-<span id="cb10-27"><a href="#cb10-27" tabindex="-1"></a>               <span class="st">&quot;Family-wise error, Bonferroni (normal approximation)&quot;</span>),</span>
-<span id="cb10-28"><a href="#cb10-28" tabindex="-1"></a>  <span class="at">estimate =</span> <span class="fu">round</span>(<span class="fu">c</span>(pce_hat, fwer_hat, fwer_nrm), <span class="dv">4</span>),</span>
-<span id="cb10-29"><a href="#cb10-29" tabindex="-1"></a>  <span class="at">mc.se    =</span> <span class="fu">round</span>(<span class="fu">c</span>(<span class="fu">sqrt</span>(pce_hat <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> pce_hat) <span class="sc">/</span> nsim),</span>
-<span id="cb10-30"><a href="#cb10-30" tabindex="-1"></a>                     <span class="fu">sqrt</span>(fwer_hat <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> fwer_hat) <span class="sc">/</span> nsim), <span class="cn">NA</span>), <span class="dv">4</span>),</span>
-<span id="cb10-31"><a href="#cb10-31" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">NULL</span></span>
-<span id="cb10-32"><a href="#cb10-32" tabindex="-1"></a>)</span>
-<span id="cb10-33"><a href="#cb10-33" tabindex="-1"></a><span class="co">#&gt;                                               quantity estimate  mc.se</span></span>
-<span id="cb10-34"><a href="#cb10-34" tabindex="-1"></a><span class="co">#&gt; 1            Per-contrast type I error (nominal 0.025)   0.0243 0.0034</span></span>
-<span id="cb10-35"><a href="#cb10-35" tabindex="-1"></a><span class="co">#&gt; 2                        Family-wise error, Bonferroni   0.0220 0.0033</span></span>
-<span id="cb10-36"><a href="#cb10-36" tabindex="-1"></a><span class="co">#&gt; 3 Family-wise error, Bonferroni (normal approximation)   0.0232     NA</span></span></code></pre></div>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a>  <span class="fu">pairwise_fast</span>(<span class="at">control =</span> control_arm, <span class="at">time.looks =</span> analysis_month,</span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a>                <span class="at">stat =</span> <span class="st">&quot;logrank&quot;</span>, <span class="at">side =</span> <span class="dv">1</span>)</span>
+<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a><span class="co"># One column per contrast; the rows of each arm are ordered by simulation.</span></span>
+<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a>P0 <span class="ot">&lt;-</span> <span class="fu">sapply</span>(exp_arms, <span class="cf">function</span>(k) pw0<span class="sc">$</span>logrank.p[pw0<span class="sc">$</span>arm <span class="sc">==</span> k])</span>
+<span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a></span>
+<span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a>pce_hat  <span class="ot">&lt;-</span> <span class="fu">mean</span>(P0 <span class="sc">&lt;=</span> alpha_total)</span>
+<span id="cb10-15"><a href="#cb10-15" tabindex="-1"></a>fwer_hat <span class="ot">&lt;-</span> <span class="fu">mean</span>(<span class="fu">rowSums</span>(P0 <span class="sc">&lt;=</span> thr_bonferroni) <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
+<span id="cb10-16"><a href="#cb10-16" tabindex="-1"></a><span class="co"># Normal approximation with the shared-control correlation of one half.</span></span>
+<span id="cb10-17"><a href="#cb10-17" tabindex="-1"></a>fwer_nrm <span class="ot">&lt;-</span> <span class="dv">1</span> <span class="sc">-</span> mvtnorm<span class="sc">::</span><span class="fu">pmvnorm</span>(</span>
+<span id="cb10-18"><a href="#cb10-18" tabindex="-1"></a>  <span class="at">upper =</span> <span class="fu">rep</span>(stats<span class="sc">::</span><span class="fu">qnorm</span>(<span class="dv">1</span> <span class="sc">-</span> thr_bonferroni), n_contrast),</span>
+<span id="cb10-19"><a href="#cb10-19" tabindex="-1"></a>  <span class="at">corr =</span> <span class="fu">matrix</span>(<span class="fl">0.5</span>, n_contrast, n_contrast) <span class="sc">+</span> <span class="fu">diag</span>(<span class="fl">0.5</span>, n_contrast),</span>
+<span id="cb10-20"><a href="#cb10-20" tabindex="-1"></a>  <span class="at">algorithm =</span> mvtnorm<span class="sc">::</span><span class="fu">TVPACK</span>()</span>
+<span id="cb10-21"><a href="#cb10-21" tabindex="-1"></a>)[<span class="dv">1</span>]</span>
+<span id="cb10-22"><a href="#cb10-22" tabindex="-1"></a></span>
+<span id="cb10-23"><a href="#cb10-23" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="cb10-24"><a href="#cb10-24" tabindex="-1"></a>  <span class="at">quantity =</span> <span class="fu">c</span>(<span class="st">&quot;Per-contrast type I error (nominal 0.025)&quot;</span>,</span>
+<span id="cb10-25"><a href="#cb10-25" tabindex="-1"></a>               <span class="st">&quot;Family-wise error, Bonferroni&quot;</span>,</span>
+<span id="cb10-26"><a href="#cb10-26" tabindex="-1"></a>               <span class="st">&quot;Family-wise error, Bonferroni (normal approximation)&quot;</span>),</span>
+<span id="cb10-27"><a href="#cb10-27" tabindex="-1"></a>  <span class="at">estimate =</span> <span class="fu">round</span>(<span class="fu">c</span>(pce_hat, fwer_hat, fwer_nrm), <span class="dv">4</span>),</span>
+<span id="cb10-28"><a href="#cb10-28" tabindex="-1"></a>  <span class="at">mc.se    =</span> <span class="fu">round</span>(<span class="fu">c</span>(<span class="fu">sqrt</span>(pce_hat <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> pce_hat) <span class="sc">/</span> nsim),</span>
+<span id="cb10-29"><a href="#cb10-29" tabindex="-1"></a>                     <span class="fu">sqrt</span>(fwer_hat <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> fwer_hat) <span class="sc">/</span> nsim), <span class="cn">NA</span>), <span class="dv">4</span>),</span>
+<span id="cb10-30"><a href="#cb10-30" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">NULL</span></span>
+<span id="cb10-31"><a href="#cb10-31" tabindex="-1"></a>)</span>
+<span id="cb10-32"><a href="#cb10-32" tabindex="-1"></a><span class="co">#&gt;                                               quantity estimate  mc.se</span></span>
+<span id="cb10-33"><a href="#cb10-33" tabindex="-1"></a><span class="co">#&gt; 1            Per-contrast type I error (nominal 0.025)   0.0243 0.0034</span></span>
+<span id="cb10-34"><a href="#cb10-34" tabindex="-1"></a><span class="co">#&gt; 2                        Family-wise error, Bonferroni   0.0220 0.0033</span></span>
+<span id="cb10-35"><a href="#cb10-35" tabindex="-1"></a><span class="co">#&gt; 3 Family-wise error, Bonferroni (normal approximation)   0.0232     NA</span></span></code></pre></div>
 <p>The column <code>mc.se</code> is the Monte Carlo standard error of
 each estimate (for the per-contrast error, which pools the two
 correlated contrasts, it is an upper bound). The per-contrast error is

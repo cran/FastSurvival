@@ -376,8 +376,10 @@ columns named by <code>tte.col</code> and <code>event.col</code>
 </tr>
 <tr class="even">
 <td><code>analysis_fast()</code>, <code>pairwise_fast()</code></td>
-<td><code>sim</code>, <code>group</code>, <code>accrual_time</code>,
-<code>tte</code>, <code>event</code></td>
+<td><code>sim</code>, <code>group</code>, <code>accrual_time</code>, and
+the time and event columns named by <code>tte.col</code> and
+<code>event.col</code> (<code>tte</code> and <code>event</code> by
+default)</td>
 </tr>
 <tr class="odd">
 <td><code>switch_fast()</code></td>
@@ -460,19 +462,20 @@ whichever comes first, and the final analysis at 280 events, but not
 earlier than 9 months after the interim and not later than month 48.
 <code>cutoff_fast()</code> returns the calendar time of both looks for
 every simulated trial.</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>cut <span class="ot">&lt;-</span> <span class="fu">cutoff_fast</span>(dat, <span class="at">event.looks =</span> <span class="fu">c</span>(<span class="dv">150</span>, <span class="dv">280</span>), <span class="at">max.time =</span> <span class="fu">c</span>(<span class="dv">24</span>, <span class="dv">48</span>),</span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>                   <span class="at">min.gap =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">9</span>))</span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="fu">head</span>(cut)</span>
-<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="co">#&gt;      look1    look2</span></span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt; 1 17.72435 30.83964</span></span>
-<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co">#&gt; 2 17.01267 34.59461</span></span>
-<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co">#&gt; 3 18.24693 32.53216</span></span>
-<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="co">#&gt; 4 18.15349 40.04166</span></span>
-<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="co">#&gt; 5 17.81107 38.90341</span></span>
-<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="co">#&gt; 6 18.86204 37.84150</span></span>
-<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="fu">colMeans</span>(cut)</span>
-<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="co">#&gt;    look1    look2 </span></span>
-<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a><span class="co">#&gt; 17.06437 34.10453</span></span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>cut <span class="ot">&lt;-</span> dat <span class="sc">|&gt;</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>  <span class="fu">cutoff_fast</span>(<span class="at">event.looks =</span> <span class="fu">c</span>(<span class="dv">150</span>, <span class="dv">280</span>), <span class="at">max.time =</span> <span class="fu">c</span>(<span class="dv">24</span>, <span class="dv">48</span>),</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>              <span class="at">min.gap =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">9</span>))</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="fu">head</span>(cut)</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt;      look1    look2</span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co">#&gt; 1 17.72435 30.83964</span></span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co">#&gt; 2 17.01267 34.59461</span></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="co">#&gt; 3 18.24693 32.53216</span></span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="co">#&gt; 4 18.15349 40.04166</span></span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="co">#&gt; 5 17.81107 38.90341</span></span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="co">#&gt; 6 18.86204 37.84150</span></span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="fu">colMeans</span>(cut)</span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a><span class="co">#&gt;    look1    look2 </span></span>
+<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a><span class="co">#&gt; 17.06437 34.10453</span></span></code></pre></div>
 </div>
 <div id="log-rank-and-max-combo-tests" class="section level2">
 <h2>Log-rank and max-combo tests</h2>
@@ -488,24 +491,25 @@ the error of the randomized integration, as without
 <code>mc.alpha</code>.</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>alpha_look <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">0.002</span>, <span class="fl">0.024</span>)</span>
 <span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
-<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">analysis_fast</span>(dat, <span class="at">control =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> cut,</span>
-<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>                     <span class="at">stat =</span> <span class="fu">c</span>(<span class="st">&quot;logrank&quot;</span>, <span class="st">&quot;maxcombo&quot;</span>), <span class="at">side =</span> <span class="dv">1</span>,</span>
-<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>                     <span class="at">mc.alpha =</span> alpha_look)</span>
-<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a></span>
-<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>oc_lr <span class="ot">&lt;-</span> <span class="fu">simsummary_fast</span>(res, <span class="at">p.col =</span> <span class="st">&quot;logrank.p&quot;</span>,  <span class="at">alpha =</span> alpha_look)</span>
-<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>oc_mc <span class="ot">&lt;-</span> <span class="fu">simsummary_fast</span>(res, <span class="at">p.col =</span> <span class="st">&quot;maxcombo.p&quot;</span>, <span class="at">alpha =</span> alpha_look)</span>
-<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
-<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a>  <span class="at">test             =</span> <span class="fu">c</span>(<span class="st">&quot;Log-rank&quot;</span>, <span class="st">&quot;Max-combo&quot;</span>),</span>
-<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a>  <span class="at">reject_interim   =</span> <span class="fu">c</span>(oc_lr[oc_lr<span class="sc">$</span>look <span class="sc">==</span> <span class="st">&quot;1&quot;</span>, <span class="st">&quot;prob.stop.efficacy&quot;</span>],</span>
-<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a>                       oc_mc[oc_mc<span class="sc">$</span>look <span class="sc">==</span> <span class="st">&quot;1&quot;</span>, <span class="st">&quot;prob.stop.efficacy&quot;</span>]),</span>
-<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a>  <span class="at">power            =</span> <span class="fu">c</span>(oc_lr[oc_lr<span class="sc">$</span>look <span class="sc">==</span> <span class="st">&quot;overall&quot;</span>, <span class="st">&quot;cum.reject&quot;</span>],</span>
-<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a>                       oc_mc[oc_mc<span class="sc">$</span>look <span class="sc">==</span> <span class="st">&quot;overall&quot;</span>, <span class="st">&quot;cum.reject&quot;</span>])</span>
-<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a>)</span>
-<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a><span class="co">#&gt;        test reject_interim  power</span></span>
-<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a><span class="co">#&gt; 1  Log-rank         0.2445 0.9600</span></span>
-<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a><span class="co">#&gt; 2 Max-combo         0.2325 0.9635</span></span>
-<span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a><span class="fu">mean</span>(res<span class="sc">$</span>maxcombo.p.exact, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a><span class="co">#&gt; [1] 0.09275</span></span></code></pre></div>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>res <span class="ot">&lt;-</span> dat <span class="sc">|&gt;</span></span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>  <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> cut,</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>                <span class="at">stat =</span> <span class="fu">c</span>(<span class="st">&quot;logrank&quot;</span>, <span class="st">&quot;maxcombo&quot;</span>), <span class="at">side =</span> <span class="dv">1</span>,</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>                <span class="at">mc.alpha =</span> alpha_look)</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>oc_lr <span class="ot">&lt;-</span> res <span class="sc">|&gt;</span> <span class="fu">simsummary_fast</span>(<span class="at">p.col =</span> <span class="st">&quot;logrank.p&quot;</span>,  <span class="at">alpha =</span> alpha_look)</span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a>oc_mc <span class="ot">&lt;-</span> res <span class="sc">|&gt;</span> <span class="fu">simsummary_fast</span>(<span class="at">p.col =</span> <span class="st">&quot;maxcombo.p&quot;</span>, <span class="at">alpha =</span> alpha_look)</span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a>  <span class="at">test             =</span> <span class="fu">c</span>(<span class="st">&quot;Log-rank&quot;</span>, <span class="st">&quot;Max-combo&quot;</span>),</span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a>  <span class="at">reject_interim   =</span> <span class="fu">c</span>(oc_lr[oc_lr<span class="sc">$</span>look <span class="sc">==</span> <span class="st">&quot;1&quot;</span>, <span class="st">&quot;prob.stop.efficacy&quot;</span>],</span>
+<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a>                       oc_mc[oc_mc<span class="sc">$</span>look <span class="sc">==</span> <span class="st">&quot;1&quot;</span>, <span class="st">&quot;prob.stop.efficacy&quot;</span>]),</span>
+<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a>  <span class="at">power            =</span> <span class="fu">c</span>(oc_lr[oc_lr<span class="sc">$</span>look <span class="sc">==</span> <span class="st">&quot;overall&quot;</span>, <span class="st">&quot;cum.reject&quot;</span>],</span>
+<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a>                       oc_mc[oc_mc<span class="sc">$</span>look <span class="sc">==</span> <span class="st">&quot;overall&quot;</span>, <span class="st">&quot;cum.reject&quot;</span>])</span>
+<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>)</span>
+<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a><span class="co">#&gt;        test reject_interim  power</span></span>
+<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a><span class="co">#&gt; 1  Log-rank         0.2445 0.9600</span></span>
+<span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a><span class="co">#&gt; 2 Max-combo         0.2325 0.9635</span></span>
+<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a><span class="fu">mean</span>(res<span class="sc">$</span>maxcombo.p.exact, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a><span class="co">#&gt; [1] 0.09275</span></span></code></pre></div>
 <p>The last value is the share of the max-combo p-values that required
 the multivariate normal integral.</p>
 </div>
@@ -517,23 +521,26 @@ experimental treatment, which multiplies the remaining survival time by
 1.5. The final analysis is then triggered by the events of the modified
 data. The outcomes observed by the interim analysis are unchanged, so
 the interim cutoffs and statistics are the same as before.</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>sw <span class="ot">&lt;-</span> <span class="fu">switch_fast</span>(dat, <span class="at">group =</span> <span class="dv">1</span>, <span class="at">when =</span> <span class="st">&quot;cutoff&quot;</span>,</span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>                  <span class="at">cutoff =</span> cut[, <span class="dv">1</span>, <span class="at">drop =</span> <span class="cn">FALSE</span>], <span class="at">aft.factor =</span> <span class="fl">1.5</span>)</span>
-<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>cut_sw <span class="ot">&lt;-</span> <span class="fu">cutoff_fast</span>(sw, <span class="at">event.looks =</span> <span class="fu">c</span>(<span class="dv">150</span>, <span class="dv">280</span>), <span class="at">max.time =</span> <span class="fu">c</span>(<span class="dv">24</span>, <span class="dv">48</span>),</span>
-<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>                      <span class="at">min.gap =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">9</span>))</span>
-<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="fu">all.equal</span>(cut_sw[, <span class="dv">1</span>], cut[, <span class="dv">1</span>])</span>
-<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
-<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a></span>
-<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>res_sw <span class="ot">&lt;-</span> <span class="fu">analysis_fast</span>(sw, <span class="at">control =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> cut_sw,</span>
-<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>                        <span class="at">stat =</span> <span class="st">&quot;logrank&quot;</span>, <span class="at">side =</span> <span class="dv">1</span>)</span>
-<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a><span class="fu">all.equal</span>(res_sw<span class="sc">$</span>logrank.z[res_sw<span class="sc">$</span>look <span class="sc">==</span> <span class="dv">1</span>], res<span class="sc">$</span>logrank.z[res<span class="sc">$</span>look <span class="sc">==</span> <span class="dv">1</span>])</span>
-<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
-<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a></span>
-<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a>oc_sw <span class="ot">&lt;-</span> <span class="fu">simsummary_fast</span>(res_sw, <span class="at">p.col =</span> <span class="st">&quot;logrank.p&quot;</span>, <span class="at">alpha =</span> alpha_look)</span>
-<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a><span class="fu">c</span>(<span class="at">log_rank_power_without_switching =</span> oc_lr[oc_lr<span class="sc">$</span>look <span class="sc">==</span> <span class="st">&quot;overall&quot;</span>, <span class="st">&quot;cum.reject&quot;</span>],</span>
-<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a>  <span class="at">log_rank_power_with_crossover    =</span> oc_sw[oc_sw<span class="sc">$</span>look <span class="sc">==</span> <span class="st">&quot;overall&quot;</span>, <span class="st">&quot;cum.reject&quot;</span>])</span>
-<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a><span class="co">#&gt; log_rank_power_without_switching    log_rank_power_with_crossover </span></span>
-<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a><span class="co">#&gt;                           0.9600                           0.6145</span></span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>sw <span class="ot">&lt;-</span> dat <span class="sc">|&gt;</span></span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>  <span class="fu">switch_fast</span>(<span class="at">group =</span> <span class="dv">1</span>, <span class="at">when =</span> <span class="st">&quot;cutoff&quot;</span>, <span class="at">cutoff =</span> cut[, <span class="dv">1</span>, <span class="at">drop =</span> <span class="cn">FALSE</span>],</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>              <span class="at">aft.factor =</span> <span class="fl">1.5</span>)</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>cut_sw <span class="ot">&lt;-</span> sw <span class="sc">|&gt;</span></span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>  <span class="fu">cutoff_fast</span>(<span class="at">event.looks =</span> <span class="fu">c</span>(<span class="dv">150</span>, <span class="dv">280</span>), <span class="at">max.time =</span> <span class="fu">c</span>(<span class="dv">24</span>, <span class="dv">48</span>),</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>              <span class="at">min.gap =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">9</span>))</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a><span class="fu">all.equal</span>(cut_sw[, <span class="dv">1</span>], cut[, <span class="dv">1</span>])</span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a></span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a>res_sw <span class="ot">&lt;-</span> sw <span class="sc">|&gt;</span></span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a>  <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> cut_sw, <span class="at">stat =</span> <span class="st">&quot;logrank&quot;</span>,</span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a>                <span class="at">side =</span> <span class="dv">1</span>)</span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a><span class="fu">all.equal</span>(res_sw<span class="sc">$</span>logrank.z[res_sw<span class="sc">$</span>look <span class="sc">==</span> <span class="dv">1</span>], res<span class="sc">$</span>logrank.z[res<span class="sc">$</span>look <span class="sc">==</span> <span class="dv">1</span>])</span>
+<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
+<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a></span>
+<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a>oc_sw <span class="ot">&lt;-</span> res_sw <span class="sc">|&gt;</span> <span class="fu">simsummary_fast</span>(<span class="at">p.col =</span> <span class="st">&quot;logrank.p&quot;</span>, <span class="at">alpha =</span> alpha_look)</span>
+<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a><span class="fu">c</span>(<span class="at">log_rank_power_without_switching =</span> oc_lr[oc_lr<span class="sc">$</span>look <span class="sc">==</span> <span class="st">&quot;overall&quot;</span>, <span class="st">&quot;cum.reject&quot;</span>],</span>
+<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a>  <span class="at">log_rank_power_with_crossover    =</span> oc_sw[oc_sw<span class="sc">$</span>look <span class="sc">==</span> <span class="st">&quot;overall&quot;</span>, <span class="st">&quot;cum.reject&quot;</span>])</span>
+<span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a><span class="co">#&gt; log_rank_power_without_switching    log_rank_power_with_crossover </span></span>
+<span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a><span class="co">#&gt;                           0.9600                           0.6145</span></span></code></pre></div>
 </div>
 <div id="remarks" class="section level2">
 <h2>Remarks</h2>

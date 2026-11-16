@@ -60,23 +60,28 @@ do.call(rbind, lapply(seq_len(nrow(fh_grid)), function(i) {
 }))
 
 ## ----cox, eval = have_survival------------------------------------------------
-fast_hr <- coxph_fast(gbsg$rfstime, gbsg$status, gbsg$hormon,
-                      control = 0, side = 1)
-
-ref_cox <- coxph(Surv(rfstime, status) ~ hormon, data = gbsg,
-                 ties = "breslow")
-
-c(fast = unclass(fast_hr)["coef"], cox = unname(coef(ref_cox)))
-cox_diff <- abs(unname(unclass(fast_hr)["coef"]) - unname(coef(ref_cox)))
-
-## ----cox-strata, eval = have_survival-----------------------------------------
-fast_hr_s <- coxph_fast(gbsg$rfstime, gbsg$status, gbsg$hormon,
-                        control = 0, strata = gbsg$grade)
-
-ref_cox_s <- coxph(Surv(rfstime, status) ~ hormon + strata(grade),
-                   data = gbsg, ties = "breslow")
-
-c(fast = unclass(fast_hr_s)["coef"], cox = unname(coef(ref_cox_s)))
+cox_ctrl <- coxph.control(timefix = FALSE)
+cox_rows <- do.call(rbind, lapply(c("efron", "breslow"), function(tie) {
+  do.call(rbind, lapply(c(FALSE, TRUE), function(strat) {
+    fast <- coxph_fast(gbsg$rfstime, gbsg$status, gbsg$hormon, control = 0,
+                       strata = if (strat) gbsg$grade, ties = tie)
+    ref <- if (strat) {
+      coxph(Surv(rfstime, status) ~ hormon + strata(grade), data = gbsg,
+            ties = tie, control = cox_ctrl)
+    } else {
+      coxph(Surv(rfstime, status) ~ hormon, data = gbsg, ties = tie,
+            control = cox_ctrl)
+    }
+    data.frame(ties = tie, strata = strat,
+               coef_fast = unname(fast["coef"]),
+               coef_cox = unname(coef(ref)),
+               se_fast = unname(fast["se(coef)"]),
+               se_cox = sqrt(ref$var[1, 1]))
+  }))
+}))
+cox_rows
+cox_diff <- max(abs(cox_rows$coef_fast - cox_rows$coef_cox),
+                abs(cox_rows$se_fast - cox_rows$se_cox))
 
 ## ----rmst, eval = have_survival && have_survRM2-------------------------------
 library(survRM2)
@@ -136,6 +141,20 @@ ref_rm  <- suppressWarnings(
 
 c(wkm.constant = unclass(fast_wk)["wdiff"], rmst = unclass(ref_rm)["diff"])
 
+## ----wkm-uncensored, eval = have_survival-------------------------------------
+rec   <- gbsg$status == 1
+x_rec <- gbsg$rfstime[rec]
+g_rec <- gbsg$hormon[rec]
+fast_unc <- wkm_fast(x_rec, rep(1L, length(x_rec)), g_rec,
+                     control = 0, side = 2)
+
+# Two-sample z test with the variance of the pooled sample (divisor n)
+v_rec  <- mean((x_rec - mean(x_rec))^2)
+se_rec <- sqrt(v_rec * (1 / sum(g_rec == 1) + 1 / sum(g_rec == 0)))
+z_rec  <- (mean(x_rec[g_rec == 1]) - mean(x_rec[g_rec == 0])) / se_rec
+
+c(wkm.z = unname(fast_unc["z"]), z.test = z_rec)
+
 ## ----milestone, eval = have_survival------------------------------------------
 tstar <- 1000
 
@@ -155,7 +174,7 @@ data.frame(
 
 ## ----medsurv, eval = have_survival--------------------------------------------
 fast_med <- medsurv_fast(gbsg$rfstime, gbsg$status, gbsg$hormon,
-                         control = 0, side = 1, method = "nph")
+                         control = 0, side = 1)
 
 fit_med <- survfit(Surv(rfstime, status) ~ hormon, data = gbsg)
 med_ref <- summary(fit_med)$table[, "median"]
@@ -261,8 +280,9 @@ data.frame(
 sim_c <- simdata_fast(nsim = 50, n = c(150, 150), a.time = c(0, 12),
                       a.rate = 300 / 12, e.median = list(12, 16),
                       d.hazard = 0.01, seed = 2026)
-cut_c <- cutoff_fast(sim_c, event.looks = 150, time.looks = 18,
-                     max.time = 30, min.enrolled = 250, min.followup = 6)
+cut_c <- sim_c |>
+  cutoff_fast(event.looks = 150, time.looks = 18, max.time = 30,
+              min.enrolled = 250, min.followup = 6)
 ref_c <- vapply(seq_len(50), function(s) {
   d <- sim_c[sim_c$sim == s, ]
   x <- data.frame(enroll_time = d$accrual_time,
@@ -277,11 +297,11 @@ c(max_abs_difference = max(abs(cut_c[, 1] - ref_c)))
 
 ## ----switching----------------------------------------------------------------
 lam   <- log(2) / 12
-sim_s <- simdata_fast(nsim = 200, n = c(250, 250), a.time = c(0, 6),
+sw    <- simdata_fast(nsim = 200, n = c(250, 250), a.time = c(0, 6),
                       a.prop = 1, e.hazard = list(lam, lam / 1.5),
-                      seed = 2027)
-sw    <- switch_fast(sim_s, group = 1, when = "cutoff",
-                     cutoff = rep(12, 200), aft.factor = 2)
+                      seed = 2027) |>
+  switch_fast(group = 1, when = "cutoff", cutoff = rep(12, 200),
+              aft.factor = 2)
 ctl   <- sw$group == 1
 s_sw  <- 12 - sw$accrual_time[ctl]
 t_grid <- c(6, 12, 18, 24, 36)

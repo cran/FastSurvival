@@ -359,12 +359,13 @@ estimate, the log-rank test, the Cox hazard ratio, milestone survival,
 and the median survival comparison; survRM2 for the restricted mean
 survival time; survAH for the average hazard with survival weight; nph
 for the weighted log-rank test and the max-combo test; and nphRCT for
-the robust modestly-weighted test. The window mean survival time and the
-weighted Kaplan-Meier statistic, which have no direct package
-counterpart on CRAN, are checked against a Kaplan-Meier integral
-computed from <code>survfit()</code> and against the restricted mean
-survival time identity, respectively. The same comparisons form the
-basis of the automated test suite shipped with the package.</p>
+the robust modestly-weighted test. The window mean survival time, which
+has no package counterpart on CRAN, is checked against a Kaplan-Meier
+integral computed from <code>survfit()</code>. The weighted Kaplan-Meier
+test is checked against the restricted mean survival time identity and
+against its reduction to the two-sample z test without censoring (Pepe
+and Fleming, 1989). The same comparisons form the basis of the automated
+test suite shipped with the package.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(FastSurvival)</span></code></pre></div>
 </div>
 <div id="reference-data" class="section level1">
@@ -451,63 +452,65 @@ weight family, including the ordinary log-rank test recovered at
 </div>
 <div id="cox-hazard-ratio" class="section level1">
 <h1>Cox hazard ratio</h1>
-<p><code>coxph_fast()</code> returns the Pike-Halley Estimator, a
-closed-form approximation to the maximizer of the Cox partial likelihood
-with the Breslow method for ties. The reference is therefore
-<code>coxph()</code> with <code>ties = &quot;breslow&quot;</code> (its default is
-the Efron method). We report the log hazard ratio from both; the sign
-convention is the same and <code>side</code> does not affect the point
-estimate.</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>fast_hr <span class="ot">&lt;-</span> <span class="fu">coxph_fast</span>(gbsg<span class="sc">$</span>rfstime, gbsg<span class="sc">$</span>status, gbsg<span class="sc">$</span>hormon,</span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>                      <span class="at">control =</span> <span class="dv">0</span>, <span class="at">side =</span> <span class="dv">1</span>)</span>
-<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a></span>
-<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>ref_cox <span class="ot">&lt;-</span> <span class="fu">coxph</span>(<span class="fu">Surv</span>(rfstime, status) <span class="sc">~</span> hormon, <span class="at">data =</span> gbsg,</span>
-<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>                 <span class="at">ties =</span> <span class="st">&quot;breslow&quot;</span>)</span>
-<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a></span>
-<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a><span class="fu">c</span>(<span class="at">fast =</span> <span class="fu">unclass</span>(fast_hr)[<span class="st">&quot;coef&quot;</span>], <span class="at">cox =</span> <span class="fu">unname</span>(<span class="fu">coef</span>(ref_cox)))</span>
-<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a><span class="co">#&gt;  fast.coef        cox </span></span>
-<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a><span class="co">#&gt; -0.3638987 -0.3638988</span></span>
-<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a>cox_diff <span class="ot">&lt;-</span> <span class="fu">abs</span>(<span class="fu">unname</span>(<span class="fu">unclass</span>(fast_hr)[<span class="st">&quot;coef&quot;</span>]) <span class="sc">-</span> <span class="fu">unname</span>(<span class="fu">coef</span>(ref_cox)))</span></code></pre></div>
-<p>Because the Pike-Halley Estimator is a closed-form approximation
-rather than the exact partial-likelihood maximizer, the two log hazard
-ratios are not expected to be identical. Their absolute difference here
-is 2.1e-09, which reflects the approximation and is not a sign of
-error.</p>
-<p>With <code>strata</code>, <code>coxph_fast()</code> approximates the
-stratified Cox model, in which each stratum has its own baseline hazard.
-Stratifying by tumor grade, the estimate is compared with
-<code>coxph()</code> using <code>strata()</code> and the Breslow method
-for ties, which is the partial likelihood that the Pike-Halley Estimator
-targets.</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>fast_hr_s <span class="ot">&lt;-</span> <span class="fu">coxph_fast</span>(gbsg<span class="sc">$</span>rfstime, gbsg<span class="sc">$</span>status, gbsg<span class="sc">$</span>hormon,</span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>                        <span class="at">control =</span> <span class="dv">0</span>, <span class="at">strata =</span> gbsg<span class="sc">$</span>grade)</span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a></span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>ref_cox_s <span class="ot">&lt;-</span> <span class="fu">coxph</span>(<span class="fu">Surv</span>(rfstime, status) <span class="sc">~</span> hormon <span class="sc">+</span> <span class="fu">strata</span>(grade),</span>
-<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>                   <span class="at">data =</span> gbsg, <span class="at">ties =</span> <span class="st">&quot;breslow&quot;</span>)</span>
-<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a></span>
-<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a><span class="fu">c</span>(<span class="at">fast =</span> <span class="fu">unclass</span>(fast_hr_s)[<span class="st">&quot;coef&quot;</span>], <span class="at">cox =</span> <span class="fu">unname</span>(<span class="fu">coef</span>(ref_cox_s)))</span>
-<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a><span class="co">#&gt;  fast.coef        cox </span></span>
-<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a><span class="co">#&gt; -0.3396679 -0.3396679</span></span></code></pre></div>
+<p><code>coxph_fast()</code> returns the maximum partial likelihood
+estimate of the Cox model (Cox, 1972), found by Newton-Raphson iteration
+with the starting value, convergence criterion, and maximum number of
+iterations of <code>coxph()</code>, with the Efron (1977) handling of
+tied event times by default and the Breslow (1974) handling on request.
+We compare the log hazard ratio and its standard error with
+<code>coxph()</code> for each handling, without and with stratification
+by tumor grade (a separate baseline hazard in each stratum). The
+reference uses <code>timefix = FALSE</code>, so that, as in
+<code>coxph_fast()</code>, only exactly equal times are tied.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>cox_ctrl <span class="ot">&lt;-</span> <span class="fu">coxph.control</span>(<span class="at">timefix =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>cox_rows <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">c</span>(<span class="st">&quot;efron&quot;</span>, <span class="st">&quot;breslow&quot;</span>), <span class="cf">function</span>(tie) {</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>  <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">c</span>(<span class="cn">FALSE</span>, <span class="cn">TRUE</span>), <span class="cf">function</span>(strat) {</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>    fast <span class="ot">&lt;-</span> <span class="fu">coxph_fast</span>(gbsg<span class="sc">$</span>rfstime, gbsg<span class="sc">$</span>status, gbsg<span class="sc">$</span>hormon, <span class="at">control =</span> <span class="dv">0</span>,</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>                       <span class="at">strata =</span> <span class="cf">if</span> (strat) gbsg<span class="sc">$</span>grade, <span class="at">ties =</span> tie)</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>    ref <span class="ot">&lt;-</span> <span class="cf">if</span> (strat) {</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>      <span class="fu">coxph</span>(<span class="fu">Surv</span>(rfstime, status) <span class="sc">~</span> hormon <span class="sc">+</span> <span class="fu">strata</span>(grade), <span class="at">data =</span> gbsg,</span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>            <span class="at">ties =</span> tie, <span class="at">control =</span> cox_ctrl)</span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>    } <span class="cf">else</span> {</span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a>      <span class="fu">coxph</span>(<span class="fu">Surv</span>(rfstime, status) <span class="sc">~</span> hormon, <span class="at">data =</span> gbsg, <span class="at">ties =</span> tie,</span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a>            <span class="at">control =</span> cox_ctrl)</span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a>    }</span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a>    <span class="fu">data.frame</span>(<span class="at">ties =</span> tie, <span class="at">strata =</span> strat,</span>
+<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a>               <span class="at">coef_fast =</span> <span class="fu">unname</span>(fast[<span class="st">&quot;coef&quot;</span>]),</span>
+<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a>               <span class="at">coef_cox =</span> <span class="fu">unname</span>(<span class="fu">coef</span>(ref)),</span>
+<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a>               <span class="at">se_fast =</span> <span class="fu">unname</span>(fast[<span class="st">&quot;se(coef)&quot;</span>]),</span>
+<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a>               <span class="at">se_cox =</span> <span class="fu">sqrt</span>(ref<span class="sc">$</span>var[<span class="dv">1</span>, <span class="dv">1</span>]))</span>
+<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a>  }))</span>
+<span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a>}))</span>
+<span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a>cox_rows</span>
+<span id="cb6-21"><a href="#cb6-21" tabindex="-1"></a><span class="co">#&gt;      ties strata  coef_fast   coef_cox   se_fast    se_cox</span></span>
+<span id="cb6-22"><a href="#cb6-22" tabindex="-1"></a><span class="co">#&gt; 1   efron  FALSE -0.3640099 -0.3640099 0.1250446 0.1250446</span></span>
+<span id="cb6-23"><a href="#cb6-23" tabindex="-1"></a><span class="co">#&gt; 2   efron   TRUE -0.3397231 -0.3397231 0.1255153 0.1255153</span></span>
+<span id="cb6-24"><a href="#cb6-24" tabindex="-1"></a><span class="co">#&gt; 3 breslow  FALSE -0.3638988 -0.3638988 0.1250441 0.1250441</span></span>
+<span id="cb6-25"><a href="#cb6-25" tabindex="-1"></a><span class="co">#&gt; 4 breslow   TRUE -0.3396679 -0.3396679 0.1255131 0.1255131</span></span>
+<span id="cb6-26"><a href="#cb6-26" tabindex="-1"></a>cox_diff <span class="ot">&lt;-</span> <span class="fu">max</span>(<span class="fu">abs</span>(cox_rows<span class="sc">$</span>coef_fast <span class="sc">-</span> cox_rows<span class="sc">$</span>coef_cox),</span>
+<span id="cb6-27"><a href="#cb6-27" tabindex="-1"></a>                <span class="fu">abs</span>(cox_rows<span class="sc">$</span>se_fast <span class="sc">-</span> cox_rows<span class="sc">$</span>se_cox))</span></code></pre></div>
+<p>The estimates and standard errors agree to rounding error; the
+largest absolute difference is 2.2e-15.</p>
 </div>
 <div id="restricted-mean-survival-time" class="section level1">
 <h1>Restricted mean survival time</h1>
 <p><code>rmst_fast()</code> integrates the Kaplan-Meier survival curve
 up to a horizon (Royston and Parmar, 2013). We compare the two-group
 RMST difference against <code>survRM2::rmst2()</code> at 1000 days.</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">library</span>(survRM2)</span>
-<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a></span>
-<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>tau <span class="ot">&lt;-</span> <span class="dv">1000</span></span>
-<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a></span>
-<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>fast_rmst <span class="ot">&lt;-</span> <span class="fu">rmst_fast</span>(gbsg<span class="sc">$</span>rfstime, gbsg<span class="sc">$</span>status, gbsg<span class="sc">$</span>hormon,</span>
-<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>                       <span class="at">control =</span> <span class="dv">0</span>, <span class="at">tau =</span> tau, <span class="at">side =</span> <span class="dv">1</span>)</span>
-<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a></span>
-<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a>ref_rmst  <span class="ot">&lt;-</span> <span class="fu">rmst2</span>(<span class="at">time =</span> gbsg<span class="sc">$</span>rfstime, <span class="at">status =</span> gbsg<span class="sc">$</span>status,</span>
-<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a>                   <span class="at">arm =</span> gbsg<span class="sc">$</span>hormon, <span class="at">tau =</span> tau)</span>
-<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a></span>
-<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a><span class="fu">c</span>(<span class="at">fast =</span> <span class="fu">unclass</span>(fast_rmst)[<span class="st">&quot;diff&quot;</span>],</span>
-<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a>  <span class="at">survRM2 =</span> ref_rmst<span class="sc">$</span>unadjusted.result[<span class="dv">1</span>, <span class="dv">1</span>])</span>
-<span id="cb8-13"><a href="#cb8-13" tabindex="-1"></a><span class="co">#&gt; fast.diff   survRM2 </span></span>
-<span id="cb8-14"><a href="#cb8-14" tabindex="-1"></a><span class="co">#&gt;  51.14447  51.14447</span></span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">library</span>(survRM2)</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>tau <span class="ot">&lt;-</span> <span class="dv">1000</span></span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a></span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>fast_rmst <span class="ot">&lt;-</span> <span class="fu">rmst_fast</span>(gbsg<span class="sc">$</span>rfstime, gbsg<span class="sc">$</span>status, gbsg<span class="sc">$</span>hormon,</span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>                       <span class="at">control =</span> <span class="dv">0</span>, <span class="at">tau =</span> tau, <span class="at">side =</span> <span class="dv">1</span>)</span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a></span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a>ref_rmst  <span class="ot">&lt;-</span> <span class="fu">rmst2</span>(<span class="at">time =</span> gbsg<span class="sc">$</span>rfstime, <span class="at">status =</span> gbsg<span class="sc">$</span>status,</span>
+<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a>                   <span class="at">arm =</span> gbsg<span class="sc">$</span>hormon, <span class="at">tau =</span> tau)</span>
+<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a></span>
+<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a><span class="fu">c</span>(<span class="at">fast =</span> <span class="fu">unclass</span>(fast_rmst)[<span class="st">&quot;diff&quot;</span>],</span>
+<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a>  <span class="at">survRM2 =</span> ref_rmst<span class="sc">$</span>unadjusted.result[<span class="dv">1</span>, <span class="dv">1</span>])</span>
+<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a><span class="co">#&gt; fast.diff   survRM2 </span></span>
+<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a><span class="co">#&gt;  51.14447  51.14447</span></span></code></pre></div>
 </div>
 <div id="window-mean-survival-time" class="section level1">
 <h1>Window mean survival time</h1>
@@ -520,36 +523,36 @@ over the same window. A full comparison against the
 <code>survWMST</code> package, which is distributed on GitHub, is
 provided in <code>tools/compare_wmst_survwmst.R</code> of the package’s
 GitHub repository.</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>tau1 <span class="ot">&lt;-</span> <span class="dv">200</span></span>
-<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>tau2 <span class="ot">&lt;-</span> <span class="dv">1000</span></span>
-<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a></span>
-<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>fast_wm <span class="ot">&lt;-</span> <span class="fu">wmst_fast</span>(gbsg<span class="sc">$</span>rfstime, gbsg<span class="sc">$</span>status, gbsg<span class="sc">$</span>hormon,</span>
-<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>                     <span class="at">control =</span> <span class="dv">0</span>, <span class="at">side =</span> <span class="dv">1</span>, <span class="at">tau1 =</span> tau1, <span class="at">tau2 =</span> tau2)</span>
-<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a></span>
-<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a><span class="co"># Integral of the Kaplan-Meier step function over [lo, hi] for one group.</span></span>
-<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>km_window_area <span class="ot">&lt;-</span> <span class="cf">function</span>(gi, lo, hi) {</span>
-<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a>  sf <span class="ot">&lt;-</span> <span class="fu">survfit</span>(<span class="fu">Surv</span>(rfstime, status) <span class="sc">~</span> <span class="dv">1</span>, <span class="at">data =</span> gbsg[gbsg<span class="sc">$</span>hormon <span class="sc">==</span> gi, ])</span>
-<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a>  tk <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">0</span>, sf<span class="sc">$</span>time)</span>
-<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a>  sk <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, sf<span class="sc">$</span>surv)</span>
-<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a>  brk  <span class="ot">&lt;-</span> <span class="fu">sort</span>(<span class="fu">unique</span>(<span class="fu">c</span>(lo, hi, sf<span class="sc">$</span>time[sf<span class="sc">$</span>time <span class="sc">&gt;</span> lo <span class="sc">&amp;</span> sf<span class="sc">$</span>time <span class="sc">&lt;</span> hi])))</span>
-<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a>  area <span class="ot">&lt;-</span> <span class="dv">0</span></span>
-<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a>  <span class="cf">for</span> (b <span class="cf">in</span> <span class="fu">seq_len</span>(<span class="fu">length</span>(brk) <span class="sc">-</span> <span class="dv">1</span><span class="dt">L</span>)) {</span>
-<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a>    u  <span class="ot">&lt;-</span> brk[b]</span>
-<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a>    su <span class="ot">&lt;-</span> sk[<span class="fu">max</span>(<span class="fu">which</span>(tk <span class="sc">&lt;=</span> u))]</span>
-<span id="cb9-17"><a href="#cb9-17" tabindex="-1"></a>    area <span class="ot">&lt;-</span> area <span class="sc">+</span> su <span class="sc">*</span> (brk[b <span class="sc">+</span> <span class="dv">1</span><span class="dt">L</span>] <span class="sc">-</span> u)</span>
-<span id="cb9-18"><a href="#cb9-18" tabindex="-1"></a>  }</span>
-<span id="cb9-19"><a href="#cb9-19" tabindex="-1"></a>  area</span>
-<span id="cb9-20"><a href="#cb9-20" tabindex="-1"></a>}</span>
-<span id="cb9-21"><a href="#cb9-21" tabindex="-1"></a></span>
-<span id="cb9-22"><a href="#cb9-22" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
-<span id="cb9-23"><a href="#cb9-23" tabindex="-1"></a>  <span class="at">group    =</span> <span class="fu">c</span>(<span class="st">&quot;control&quot;</span>, <span class="st">&quot;treatment&quot;</span>),</span>
-<span id="cb9-24"><a href="#cb9-24" tabindex="-1"></a>  <span class="at">fast     =</span> <span class="fu">unclass</span>(fast_wm)[<span class="fu">c</span>(<span class="st">&quot;wmst.control&quot;</span>, <span class="st">&quot;wmst.treatment&quot;</span>)],</span>
-<span id="cb9-25"><a href="#cb9-25" tabindex="-1"></a>  <span class="at">survfit  =</span> <span class="fu">c</span>(<span class="fu">km_window_area</span>(<span class="dv">0</span>, tau1, tau2), <span class="fu">km_window_area</span>(<span class="dv">1</span>, tau1, tau2)),</span>
-<span id="cb9-26"><a href="#cb9-26" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">NULL</span></span>
-<span id="cb9-27"><a href="#cb9-27" tabindex="-1"></a>)</span>
-<span id="cb9-28"><a href="#cb9-28" tabindex="-1"></a><span class="co">#&gt;       group     fast  survfit</span></span>
-<span id="cb9-29"><a href="#cb9-29" tabindex="-1"></a><span class="co">#&gt; 1   control 628.0064 628.0064</span></span>
-<span id="cb9-30"><a href="#cb9-30" tabindex="-1"></a><span class="co">#&gt; 2 treatment 678.3393 678.3393</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>tau1 <span class="ot">&lt;-</span> <span class="dv">200</span></span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>tau2 <span class="ot">&lt;-</span> <span class="dv">1000</span></span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a></span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>fast_wm <span class="ot">&lt;-</span> <span class="fu">wmst_fast</span>(gbsg<span class="sc">$</span>rfstime, gbsg<span class="sc">$</span>status, gbsg<span class="sc">$</span>hormon,</span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>                     <span class="at">control =</span> <span class="dv">0</span>, <span class="at">side =</span> <span class="dv">1</span>, <span class="at">tau1 =</span> tau1, <span class="at">tau2 =</span> tau2)</span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a></span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a><span class="co"># Integral of the Kaplan-Meier step function over [lo, hi] for one group.</span></span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a>km_window_area <span class="ot">&lt;-</span> <span class="cf">function</span>(gi, lo, hi) {</span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a>  sf <span class="ot">&lt;-</span> <span class="fu">survfit</span>(<span class="fu">Surv</span>(rfstime, status) <span class="sc">~</span> <span class="dv">1</span>, <span class="at">data =</span> gbsg[gbsg<span class="sc">$</span>hormon <span class="sc">==</span> gi, ])</span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a>  tk <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">0</span>, sf<span class="sc">$</span>time)</span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a>  sk <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, sf<span class="sc">$</span>surv)</span>
+<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a>  brk  <span class="ot">&lt;-</span> <span class="fu">sort</span>(<span class="fu">unique</span>(<span class="fu">c</span>(lo, hi, sf<span class="sc">$</span>time[sf<span class="sc">$</span>time <span class="sc">&gt;</span> lo <span class="sc">&amp;</span> sf<span class="sc">$</span>time <span class="sc">&lt;</span> hi])))</span>
+<span id="cb8-13"><a href="#cb8-13" tabindex="-1"></a>  area <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb8-14"><a href="#cb8-14" tabindex="-1"></a>  <span class="cf">for</span> (b <span class="cf">in</span> <span class="fu">seq_len</span>(<span class="fu">length</span>(brk) <span class="sc">-</span> <span class="dv">1</span><span class="dt">L</span>)) {</span>
+<span id="cb8-15"><a href="#cb8-15" tabindex="-1"></a>    u  <span class="ot">&lt;-</span> brk[b]</span>
+<span id="cb8-16"><a href="#cb8-16" tabindex="-1"></a>    su <span class="ot">&lt;-</span> sk[<span class="fu">max</span>(<span class="fu">which</span>(tk <span class="sc">&lt;=</span> u))]</span>
+<span id="cb8-17"><a href="#cb8-17" tabindex="-1"></a>    area <span class="ot">&lt;-</span> area <span class="sc">+</span> su <span class="sc">*</span> (brk[b <span class="sc">+</span> <span class="dv">1</span><span class="dt">L</span>] <span class="sc">-</span> u)</span>
+<span id="cb8-18"><a href="#cb8-18" tabindex="-1"></a>  }</span>
+<span id="cb8-19"><a href="#cb8-19" tabindex="-1"></a>  area</span>
+<span id="cb8-20"><a href="#cb8-20" tabindex="-1"></a>}</span>
+<span id="cb8-21"><a href="#cb8-21" tabindex="-1"></a></span>
+<span id="cb8-22"><a href="#cb8-22" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="cb8-23"><a href="#cb8-23" tabindex="-1"></a>  <span class="at">group    =</span> <span class="fu">c</span>(<span class="st">&quot;control&quot;</span>, <span class="st">&quot;treatment&quot;</span>),</span>
+<span id="cb8-24"><a href="#cb8-24" tabindex="-1"></a>  <span class="at">fast     =</span> <span class="fu">unclass</span>(fast_wm)[<span class="fu">c</span>(<span class="st">&quot;wmst.control&quot;</span>, <span class="st">&quot;wmst.treatment&quot;</span>)],</span>
+<span id="cb8-25"><a href="#cb8-25" tabindex="-1"></a>  <span class="at">survfit  =</span> <span class="fu">c</span>(<span class="fu">km_window_area</span>(<span class="dv">0</span>, tau1, tau2), <span class="fu">km_window_area</span>(<span class="dv">1</span>, tau1, tau2)),</span>
+<span id="cb8-26"><a href="#cb8-26" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">NULL</span></span>
+<span id="cb8-27"><a href="#cb8-27" tabindex="-1"></a>)</span>
+<span id="cb8-28"><a href="#cb8-28" tabindex="-1"></a><span class="co">#&gt;       group     fast  survfit</span></span>
+<span id="cb8-29"><a href="#cb8-29" tabindex="-1"></a><span class="co">#&gt; 1   control 628.0064 628.0064</span></span>
+<span id="cb8-30"><a href="#cb8-30" tabindex="-1"></a><span class="co">#&gt; 2 treatment 678.3393 678.3393</span></span></code></pre></div>
 </div>
 <div id="weighted-kaplan-meier-test" class="section level1">
 <h1>Weighted Kaplan-Meier test</h1>
@@ -559,28 +562,48 @@ two Kaplan-Meier curves. With the constant weight the weighted
 difference reduces exactly to the difference in restricted mean survival
 time over the observed range, which gives a clean internal check against
 <code>rmst_fast()</code> evaluated at the largest observed time.</p>
-<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>tmax <span class="ot">&lt;-</span> <span class="fu">max</span>(gbsg<span class="sc">$</span>rfstime)</span>
-<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a></span>
-<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>fast_wk <span class="ot">&lt;-</span> <span class="fu">wkm_fast</span>(gbsg<span class="sc">$</span>rfstime, gbsg<span class="sc">$</span>status, gbsg<span class="sc">$</span>hormon,</span>
-<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>                    <span class="at">control =</span> <span class="dv">0</span>, <span class="at">side =</span> <span class="dv">1</span>, <span class="at">weight =</span> <span class="st">&quot;constant&quot;</span>)</span>
-<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a></span>
-<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a><span class="co"># tau = tmax extends past the shorter group&#39;s follow-up on purpose, to cover</span></span>
-<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a><span class="co"># the whole observed range as the constant-weight test does; rmst_fast()</span></span>
-<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a><span class="co"># warns about this, so the warning is suppressed here.</span></span>
-<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a>ref_rm  <span class="ot">&lt;-</span> <span class="fu">suppressWarnings</span>(</span>
-<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a>  <span class="fu">rmst_fast</span>(gbsg<span class="sc">$</span>rfstime, gbsg<span class="sc">$</span>status, gbsg<span class="sc">$</span>hormon,</span>
-<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a>            <span class="at">control =</span> <span class="dv">0</span>, <span class="at">tau =</span> tmax, <span class="at">side =</span> <span class="dv">1</span>))</span>
-<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a></span>
-<span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a><span class="fu">c</span>(<span class="at">wkm.constant =</span> <span class="fu">unclass</span>(fast_wk)[<span class="st">&quot;wdiff&quot;</span>], <span class="at">rmst =</span> <span class="fu">unclass</span>(ref_rm)[<span class="st">&quot;diff&quot;</span>])</span>
-<span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a><span class="co">#&gt; wkm.constant.wdiff          rmst.diff </span></span>
-<span id="cb10-15"><a href="#cb10-15" tabindex="-1"></a><span class="co">#&gt;           256.7207           256.7207</span></span></code></pre></div>
-<p>With the default Pepe-Fleming weight, <code>wkm_fast()</code>
-reproduces the weighted Kaplan-Meier statistic of the
-<code>nphsim</code> package. Because <code>nphsim</code> is distributed
-only on GitHub, that comparison is kept in
-<code>tools/compare_wkm_nphsim.R</code> (which also bundles a
-survival-only reproduction of the statistic) and in the test suite,
-rather than in this vignette.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>tmax <span class="ot">&lt;-</span> <span class="fu">max</span>(gbsg<span class="sc">$</span>rfstime)</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>fast_wk <span class="ot">&lt;-</span> <span class="fu">wkm_fast</span>(gbsg<span class="sc">$</span>rfstime, gbsg<span class="sc">$</span>status, gbsg<span class="sc">$</span>hormon,</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>                    <span class="at">control =</span> <span class="dv">0</span>, <span class="at">side =</span> <span class="dv">1</span>, <span class="at">weight =</span> <span class="st">&quot;constant&quot;</span>)</span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a></span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a><span class="co"># tau = tmax extends past the shorter group&#39;s follow-up on purpose, to cover</span></span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a><span class="co"># the whole observed range as the constant-weight test does; rmst_fast()</span></span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a><span class="co"># warns about this, so the warning is suppressed here.</span></span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a>ref_rm  <span class="ot">&lt;-</span> <span class="fu">suppressWarnings</span>(</span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a>  <span class="fu">rmst_fast</span>(gbsg<span class="sc">$</span>rfstime, gbsg<span class="sc">$</span>status, gbsg<span class="sc">$</span>hormon,</span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a>            <span class="at">control =</span> <span class="dv">0</span>, <span class="at">tau =</span> tmax, <span class="at">side =</span> <span class="dv">1</span>))</span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a></span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a><span class="fu">c</span>(<span class="at">wkm.constant =</span> <span class="fu">unclass</span>(fast_wk)[<span class="st">&quot;wdiff&quot;</span>], <span class="at">rmst =</span> <span class="fu">unclass</span>(ref_rm)[<span class="st">&quot;diff&quot;</span>])</span>
+<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a><span class="co">#&gt; wkm.constant.wdiff          rmst.diff </span></span>
+<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a><span class="co">#&gt;           256.7207           256.7207</span></span></code></pre></div>
+<p>The variance is the pooled estimator of Pepe and Fleming (1989,
+p. 501). Without censoring the Pepe-Fleming weight is 1, the weighted
+difference is the difference in mean survival times, and this variance
+estimate is the variance of the pooled sample, so the test is the
+two-sample z test. We check this on the recurrence times of the patients
+with a recurrence, treated as uncensored data.</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>rec   <span class="ot">&lt;-</span> gbsg<span class="sc">$</span>status <span class="sc">==</span> <span class="dv">1</span></span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>x_rec <span class="ot">&lt;-</span> gbsg<span class="sc">$</span>rfstime[rec]</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>g_rec <span class="ot">&lt;-</span> gbsg<span class="sc">$</span>hormon[rec]</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>fast_unc <span class="ot">&lt;-</span> <span class="fu">wkm_fast</span>(x_rec, <span class="fu">rep</span>(<span class="dv">1</span><span class="dt">L</span>, <span class="fu">length</span>(x_rec)), g_rec,</span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>                     <span class="at">control =</span> <span class="dv">0</span>, <span class="at">side =</span> <span class="dv">2</span>)</span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a></span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a><span class="co"># Two-sample z test with the variance of the pooled sample (divisor n)</span></span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>v_rec  <span class="ot">&lt;-</span> <span class="fu">mean</span>((x_rec <span class="sc">-</span> <span class="fu">mean</span>(x_rec))<span class="sc">^</span><span class="dv">2</span>)</span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a>se_rec <span class="ot">&lt;-</span> <span class="fu">sqrt</span>(v_rec <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">/</span> <span class="fu">sum</span>(g_rec <span class="sc">==</span> <span class="dv">1</span>) <span class="sc">+</span> <span class="dv">1</span> <span class="sc">/</span> <span class="fu">sum</span>(g_rec <span class="sc">==</span> <span class="dv">0</span>)))</span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a>z_rec  <span class="ot">&lt;-</span> (<span class="fu">mean</span>(x_rec[g_rec <span class="sc">==</span> <span class="dv">1</span>]) <span class="sc">-</span> <span class="fu">mean</span>(x_rec[g_rec <span class="sc">==</span> <span class="dv">0</span>])) <span class="sc">/</span> se_rec</span>
+<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a></span>
+<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a><span class="fu">c</span>(<span class="at">wkm.z =</span> <span class="fu">unname</span>(fast_unc[<span class="st">&quot;z&quot;</span>]), <span class="at">z.test =</span> z_rec)</span>
+<span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a><span class="co">#&gt;   wkm.z  z.test </span></span>
+<span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a><span class="co">#&gt; 1.80783 1.80783</span></span></code></pre></div>
+<p>The <code>Overall.test()</code> function of the
+<code>ComparisonSurv</code> package also reports a weighted Kaplan-Meier
+test. Its values differ from those of <code>wkm_fast()</code>, because
+it evaluates the censoring weight on each interval at the preceding
+observed time and ends the integral at the last time at which the
+Kaplan-Meier estimates of survival and censoring of both groups are
+positive.</p>
 </div>
 <div id="milestone-survival" class="section level1">
 <h1>Milestone survival</h1>
@@ -617,7 +640,7 @@ curve reaches 0.5), the same convention as <code>survfit()</code>, so
 the per-group medians match those reported by <code>survfit()</code>
 exactly.</p>
 <div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>fast_med <span class="ot">&lt;-</span> <span class="fu">medsurv_fast</span>(gbsg<span class="sc">$</span>rfstime, gbsg<span class="sc">$</span>status, gbsg<span class="sc">$</span>hormon,</span>
-<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>                         <span class="at">control =</span> <span class="dv">0</span>, <span class="at">side =</span> <span class="dv">1</span>, <span class="at">method =</span> <span class="st">&quot;nph&quot;</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>                         <span class="at">control =</span> <span class="dv">0</span>, <span class="at">side =</span> <span class="dv">1</span>)</span>
 <span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a></span>
 <span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>fit_med <span class="ot">&lt;-</span> <span class="fu">survfit</span>(<span class="fu">Surv</span>(rfstime, status) <span class="sc">~</span> hormon, <span class="at">data =</span> gbsg)</span>
 <span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>med_ref <span class="ot">&lt;-</span> <span class="fu">summary</span>(fit_med)<span class="sc">$</span>table[, <span class="st">&quot;median&quot;</span>]</span>
@@ -637,12 +660,11 @@ different survival curves: <code>survfit()</code> and
 <code>medsurv_fast()</code> use the Kaplan-Meier (product-limit) median,
 whereas <code>nph::nphparams()</code> reads the median off the
 Nelson-Aalen curve, S(t) = exp(-H(t)), which lies above the Kaplan-Meier
-curve and so can cross 0.5 at a later time on tied data. The
-<code>method = &quot;nph&quot;</code> standard error reproduces the
-<code>nph::nphparams()</code> standard error to numerical precision when
-the two medians coincide; that comparison is run on tie-free scenarios
-in <code>tools/compare_medsurv_nphparams.R</code> and in the package
-test suite.</p>
+curve and so can cross 0.5 at a later time on tied data. The standard
+error of <code>medsurv_fast()</code>, from Greenwood’s variance and a
+kernel estimate of the hazard at the median (see
+<code>?medsurv_fast</code>), is checked against values computed
+independently in the package test suite.</p>
 </div>
 <div id="average-hazard-with-survival-weight" class="section level1">
 <h1>Average hazard with survival weight</h1>
@@ -822,21 +844,22 @@ subject, and in any case by month 30”.</p>
 <div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a>sim_c <span class="ot">&lt;-</span> <span class="fu">simdata_fast</span>(<span class="at">nsim =</span> <span class="dv">50</span>, <span class="at">n =</span> <span class="fu">c</span>(<span class="dv">150</span>, <span class="dv">150</span>), <span class="at">a.time =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">12</span>),</span>
 <span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a>                      <span class="at">a.rate =</span> <span class="dv">300</span> <span class="sc">/</span> <span class="dv">12</span>, <span class="at">e.median =</span> <span class="fu">list</span>(<span class="dv">12</span>, <span class="dv">16</span>),</span>
 <span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a>                      <span class="at">d.hazard =</span> <span class="fl">0.01</span>, <span class="at">seed =</span> <span class="dv">2026</span>)</span>
-<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a>cut_c <span class="ot">&lt;-</span> <span class="fu">cutoff_fast</span>(sim_c, <span class="at">event.looks =</span> <span class="dv">150</span>, <span class="at">time.looks =</span> <span class="dv">18</span>,</span>
-<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a>                     <span class="at">max.time =</span> <span class="dv">30</span>, <span class="at">min.enrolled =</span> <span class="dv">250</span>, <span class="at">min.followup =</span> <span class="dv">6</span>)</span>
-<span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a>ref_c <span class="ot">&lt;-</span> <span class="fu">vapply</span>(<span class="fu">seq_len</span>(<span class="dv">50</span>), <span class="cf">function</span>(s) {</span>
-<span id="cb17-7"><a href="#cb17-7" tabindex="-1"></a>  d <span class="ot">&lt;-</span> sim_c[sim_c<span class="sc">$</span>sim <span class="sc">==</span> s, ]</span>
-<span id="cb17-8"><a href="#cb17-8" tabindex="-1"></a>  x <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">enroll_time =</span> d<span class="sc">$</span>accrual_time,</span>
-<span id="cb17-9"><a href="#cb17-9" tabindex="-1"></a>                  <span class="at">cte =</span> d<span class="sc">$</span>accrual_time <span class="sc">+</span> d<span class="sc">$</span>tte,</span>
-<span id="cb17-10"><a href="#cb17-10" tabindex="-1"></a>                  <span class="at">fail =</span> d<span class="sc">$</span>event, <span class="at">stratum =</span> <span class="st">&quot;All&quot;</span>)</span>
-<span id="cb17-11"><a href="#cb17-11" tabindex="-1"></a>  simtrial<span class="sc">::</span><span class="fu">get_analysis_date</span>(x, <span class="at">planned_calendar_time =</span> <span class="dv">18</span>,</span>
-<span id="cb17-12"><a href="#cb17-12" tabindex="-1"></a>                              <span class="at">target_event_overall =</span> <span class="dv">150</span>,</span>
-<span id="cb17-13"><a href="#cb17-13" tabindex="-1"></a>                              <span class="at">max_extension_for_target_event =</span> <span class="dv">30</span>,</span>
-<span id="cb17-14"><a href="#cb17-14" tabindex="-1"></a>                              <span class="at">min_n_overall =</span> <span class="dv">250</span>, <span class="at">min_followup =</span> <span class="dv">6</span>)</span>
-<span id="cb17-15"><a href="#cb17-15" tabindex="-1"></a>}, <span class="fu">numeric</span>(<span class="dv">1</span>))</span>
-<span id="cb17-16"><a href="#cb17-16" tabindex="-1"></a><span class="fu">c</span>(<span class="at">max_abs_difference =</span> <span class="fu">max</span>(<span class="fu">abs</span>(cut_c[, <span class="dv">1</span>] <span class="sc">-</span> ref_c)))</span>
-<span id="cb17-17"><a href="#cb17-17" tabindex="-1"></a><span class="co">#&gt; max_abs_difference </span></span>
-<span id="cb17-18"><a href="#cb17-18" tabindex="-1"></a><span class="co">#&gt;                  0</span></span></code></pre></div>
+<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a>cut_c <span class="ot">&lt;-</span> sim_c <span class="sc">|&gt;</span></span>
+<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a>  <span class="fu">cutoff_fast</span>(<span class="at">event.looks =</span> <span class="dv">150</span>, <span class="at">time.looks =</span> <span class="dv">18</span>, <span class="at">max.time =</span> <span class="dv">30</span>,</span>
+<span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a>              <span class="at">min.enrolled =</span> <span class="dv">250</span>, <span class="at">min.followup =</span> <span class="dv">6</span>)</span>
+<span id="cb17-7"><a href="#cb17-7" tabindex="-1"></a>ref_c <span class="ot">&lt;-</span> <span class="fu">vapply</span>(<span class="fu">seq_len</span>(<span class="dv">50</span>), <span class="cf">function</span>(s) {</span>
+<span id="cb17-8"><a href="#cb17-8" tabindex="-1"></a>  d <span class="ot">&lt;-</span> sim_c[sim_c<span class="sc">$</span>sim <span class="sc">==</span> s, ]</span>
+<span id="cb17-9"><a href="#cb17-9" tabindex="-1"></a>  x <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">enroll_time =</span> d<span class="sc">$</span>accrual_time,</span>
+<span id="cb17-10"><a href="#cb17-10" tabindex="-1"></a>                  <span class="at">cte =</span> d<span class="sc">$</span>accrual_time <span class="sc">+</span> d<span class="sc">$</span>tte,</span>
+<span id="cb17-11"><a href="#cb17-11" tabindex="-1"></a>                  <span class="at">fail =</span> d<span class="sc">$</span>event, <span class="at">stratum =</span> <span class="st">&quot;All&quot;</span>)</span>
+<span id="cb17-12"><a href="#cb17-12" tabindex="-1"></a>  simtrial<span class="sc">::</span><span class="fu">get_analysis_date</span>(x, <span class="at">planned_calendar_time =</span> <span class="dv">18</span>,</span>
+<span id="cb17-13"><a href="#cb17-13" tabindex="-1"></a>                              <span class="at">target_event_overall =</span> <span class="dv">150</span>,</span>
+<span id="cb17-14"><a href="#cb17-14" tabindex="-1"></a>                              <span class="at">max_extension_for_target_event =</span> <span class="dv">30</span>,</span>
+<span id="cb17-15"><a href="#cb17-15" tabindex="-1"></a>                              <span class="at">min_n_overall =</span> <span class="dv">250</span>, <span class="at">min_followup =</span> <span class="dv">6</span>)</span>
+<span id="cb17-16"><a href="#cb17-16" tabindex="-1"></a>}, <span class="fu">numeric</span>(<span class="dv">1</span>))</span>
+<span id="cb17-17"><a href="#cb17-17" tabindex="-1"></a><span class="fu">c</span>(<span class="at">max_abs_difference =</span> <span class="fu">max</span>(<span class="fu">abs</span>(cut_c[, <span class="dv">1</span>] <span class="sc">-</span> ref_c)))</span>
+<span id="cb17-18"><a href="#cb17-18" tabindex="-1"></a><span class="co">#&gt; max_abs_difference </span></span>
+<span id="cb17-19"><a href="#cb17-19" tabindex="-1"></a><span class="co">#&gt;                  0</span></span></code></pre></div>
 <p>The cutoffs agree exactly. The two functions differ only when an
 event target is never met in the simulated data, which
 <code>cutoff_fast()</code> reports as an unreached look rather than as
@@ -856,11 +879,11 @@ calendar month 12 switch with <code>f = 2</code>, so that
 and compare the empirical survival of the control group with the average
 of this survival function over the accrual times.</p>
 <div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a>lam   <span class="ot">&lt;-</span> <span class="fu">log</span>(<span class="dv">2</span>) <span class="sc">/</span> <span class="dv">12</span></span>
-<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a>sim_s <span class="ot">&lt;-</span> <span class="fu">simdata_fast</span>(<span class="at">nsim =</span> <span class="dv">200</span>, <span class="at">n =</span> <span class="fu">c</span>(<span class="dv">250</span>, <span class="dv">250</span>), <span class="at">a.time =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">6</span>),</span>
+<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a>sw    <span class="ot">&lt;-</span> <span class="fu">simdata_fast</span>(<span class="at">nsim =</span> <span class="dv">200</span>, <span class="at">n =</span> <span class="fu">c</span>(<span class="dv">250</span>, <span class="dv">250</span>), <span class="at">a.time =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">6</span>),</span>
 <span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a>                      <span class="at">a.prop =</span> <span class="dv">1</span>, <span class="at">e.hazard =</span> <span class="fu">list</span>(lam, lam <span class="sc">/</span> <span class="fl">1.5</span>),</span>
-<span id="cb18-4"><a href="#cb18-4" tabindex="-1"></a>                      <span class="at">seed =</span> <span class="dv">2027</span>)</span>
-<span id="cb18-5"><a href="#cb18-5" tabindex="-1"></a>sw    <span class="ot">&lt;-</span> <span class="fu">switch_fast</span>(sim_s, <span class="at">group =</span> <span class="dv">1</span>, <span class="at">when =</span> <span class="st">&quot;cutoff&quot;</span>,</span>
-<span id="cb18-6"><a href="#cb18-6" tabindex="-1"></a>                     <span class="at">cutoff =</span> <span class="fu">rep</span>(<span class="dv">12</span>, <span class="dv">200</span>), <span class="at">aft.factor =</span> <span class="dv">2</span>)</span>
+<span id="cb18-4"><a href="#cb18-4" tabindex="-1"></a>                      <span class="at">seed =</span> <span class="dv">2027</span>) <span class="sc">|&gt;</span></span>
+<span id="cb18-5"><a href="#cb18-5" tabindex="-1"></a>  <span class="fu">switch_fast</span>(<span class="at">group =</span> <span class="dv">1</span>, <span class="at">when =</span> <span class="st">&quot;cutoff&quot;</span>, <span class="at">cutoff =</span> <span class="fu">rep</span>(<span class="dv">12</span>, <span class="dv">200</span>),</span>
+<span id="cb18-6"><a href="#cb18-6" tabindex="-1"></a>              <span class="at">aft.factor =</span> <span class="dv">2</span>)</span>
 <span id="cb18-7"><a href="#cb18-7" tabindex="-1"></a>ctl   <span class="ot">&lt;-</span> sw<span class="sc">$</span>group <span class="sc">==</span> <span class="dv">1</span></span>
 <span id="cb18-8"><a href="#cb18-8" tabindex="-1"></a>s_sw  <span class="ot">&lt;-</span> <span class="dv">12</span> <span class="sc">-</span> sw<span class="sc">$</span>accrual_time[ctl]</span>
 <span id="cb18-9"><a href="#cb18-9" tabindex="-1"></a>t_grid <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">6</span>, <span class="dv">12</span>, <span class="dv">18</span>, <span class="dv">24</span>, <span class="dv">36</span>)</span>
@@ -892,13 +915,13 @@ statistics agree to numerical precision for the Kaplan-Meier, log-rank,
 weighted log-rank, RMST, milestone, median, and average-hazard
 quantities; the window mean survival time matches a Kaplan-Meier
 integral and the weighted Kaplan-Meier statistic matches the RMST
-identity; the average hazard ratio matches a survival-based reference;
-and the closed-form Cox hazard ratio, with or without strata, agrees
-with the partial-likelihood maximizer to the order expected for the
-Pike-Halley approximation. In the simulation layer, the analysis cutoffs
-agree with simtrial and the switched survival times follow their
-analytic distribution. This agreement is verified continuously by the
-package test suite.</p>
+identity and the two-sample z test without censoring; the average hazard
+ratio matches a survival-based reference; and the Cox hazard ratio and
+its standard error, with or without strata and with either handling of
+tied event times, agree with <code>coxph()</code> to rounding error. In
+the simulation layer, the analysis cutoffs agree with simtrial and the
+switched survival times follow their analytic distribution. This
+agreement is verified continuously by the package test suite.</p>
 </div>
 <div id="references" class="section level1">
 <h1>References</h1>
@@ -914,6 +937,11 @@ Sons.</p>
 <p>Cox, D. R. (1972). Regression models and life-tables. <em>Journal of
 the Royal Statistical Society. Series B (Methodological)</em>, 34(2),
 187-202.</p>
+<p>Breslow, N. (1974). Covariance analysis of censored survival data.
+<em>Biometrics</em>, 30(1), 89-99.</p>
+<p>Efron, B. (1977). The efficiency of Cox’s likelihood function for
+censored data. <em>Journal of the American Statistical Association</em>,
+72(359), 557-565.</p>
 <p>Royston, P., &amp; Parmar, M. K. B. (2013). Restricted mean survival
 time: an alternative to the hazard ratio for the design and analysis of
 randomized trials with a time-to-event outcome. <em>BMC Medical Research

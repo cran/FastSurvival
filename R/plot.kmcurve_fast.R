@@ -13,7 +13,8 @@
 #'
 #' @details
 #' The smoothed hazard ratio is obtained by kernel smoothing the Nelson-Aalen
-#' increments of each group. For group \code{j} the kernel hazard estimate is
+#' increments of each group (Ramlau-Hansen, 1983). For group \code{j} the
+#' kernel hazard estimate is
 #' the sum over event times of \code{(1 / bw) K((t - t_i) / bw) (d_i / Y_i)},
 #' with an Epanechnikov kernel \code{K}, and the hazard ratio is the treatment
 #' estimate divided by the control estimate. The bandwidth \code{bw} controls the
@@ -41,8 +42,10 @@
 #' @param tau Upper limit used for the restricted mean survival time and the
 #'   average hazard ratio. Defaults to the smaller of the two groups' largest
 #'   observed times.
-#' @param bw Kernel bandwidth for the smoothed hazard ratio. Defaults to a value
-#'   derived from the spread of the event times.
+#' @param bw Kernel bandwidth for the smoothed hazard ratio. Defaults to 0.15
+#'   times the range of the event times of both groups, a default for display:
+#'   the bandwidth sets the smoothness of the drawn curve, and Ramlau-Hansen
+#'   (1983) also chose it by inspecting the estimate.
 #' @param n_grid Number of grid points for the smoothed hazard ratio.
 #' @param conf.int Logical. If \code{TRUE}, add pointwise confidence limits to
 #'   the survival curves, drawn as set by \code{conf.style}.
@@ -84,6 +87,11 @@
 #' @param ... Further arguments, currently ignored.
 #'
 #' @return The input \code{x}, invisibly.
+#'
+#' @references
+#' Ramlau-Hansen, H. (1983). Smoothing counting process intensities by means
+#' of kernel functions. \emph{The Annals of Statistics}, \emph{11}(2),
+#' 453-466.
 #'
 #' @seealso \code{\link{kmcurve_fast}}, \code{\link{print.kmcurve_fast}},
 #'   \code{\link{as.data.frame.kmcurve_fast}}
@@ -371,111 +379,4 @@ plot.kmcurve_fast <- function(x, hr = FALSE, rmst = FALSE, tau = NULL,
   }
 
   invisible(x)
-}
-
-# ------------------------------------------------------------------ #
-#  Internal helpers for the plot method
-# ------------------------------------------------------------------ #
-
-# Step coordinates for a Kaplan-Meier curve, including the flat segment at 1
-# and the flat tail from the last event time to the largest observed time.
-km_step <- function(km, col, lty, lwd) {
-  xs <- step_extend(km$te, km$tmax)
-  ys <- c(1, km$surv)
-  if (length(xs) > length(ys)) ys <- c(ys, ys[length(ys)])
-  graphics::lines(xs, ys, type = "s", col = col, lty = lty, lwd = lwd)
-}
-
-# Pointwise confidence limits drawn as dashed steps, of the requested type.
-km_ci_step <- function(km, conf.level, conf.type, col) {
-  if (length(km$te) == 0L) return(invisible(NULL))
-  ci <- km_ci(km$surv, km$se, conf.level, conf.type)
-  xs <- step_extend(km$te, km$tmax)
-  lo <- c(1, ci$lower)
-  up <- c(1, ci$upper)
-  if (length(xs) > length(lo)) {
-    lo <- c(lo, lo[length(lo)])
-    up <- c(up, up[length(up)])
-  }
-  graphics::lines(xs, lo, type = "s", col = col, lty = 2)
-  graphics::lines(xs, up, type = "s", col = col, lty = 2)
-}
-
-# Vectorized Kaplan-Meier confidence limits matching survfit_fast: "plain"
-# (survival scale), "log" (default), and "log-log" (complementary log-log).
-km_ci <- function(surv, se, conf.level, conf.type) {
-  z     <- stats::qnorm(1 - (1 - conf.level) / 2)
-  lower <- surv
-  upper <- surv
-  pos   <- surv > 0 & surv < 1 & is.finite(se)
-  if (conf.type == "plain") {
-    lower[pos] <- surv[pos] - z * se[pos]
-    upper[pos] <- surv[pos] + z * se[pos]
-  } else if (conf.type == "log") {
-    lower[pos] <- surv[pos] * exp(-z * se[pos] / surv[pos])
-    upper[pos] <- surv[pos] * exp( z * se[pos] / surv[pos])
-  } else {
-    s        <- surv[pos]
-    log_s    <- log(s)
-    se_ll    <- se[pos] / (s * abs(log_s))
-    theta_lo <- log(-log_s) - z * se_ll
-    theta_hi <- log(-log_s) + z * se_ll
-    lower[pos] <- exp(-exp(theta_hi))
-    upper[pos] <- exp(-exp(theta_lo))
-  }
-  zero <- surv <= 0
-  lower[zero] <- 0
-  upper[zero] <- 0
-  lower <- pmax(0, pmin(1, lower))
-  upper <- pmax(0, pmin(1, upper))
-  list(lower = lower, upper = upper)
-}
-
-# Survival value of a step curve at arbitrary times.
-surv_at <- function(km, tt) {
-  if (length(tt) == 0L) return(numeric(0))
-  if (length(km$te) == 0L) return(rep(1, length(tt)))
-  idx <- findInterval(tt, km$te)
-  ifelse(idx == 0L, 1, km$surv[pmax(idx, 1L)])
-}
-
-# Upper boundary of the area under a step curve up to tau, closed down to zero.
-step_polygon_to_tau <- function(te, surv, tau) {
-  xs   <- 0
-  ys   <- 1
-  prev <- 1
-  for (i in seq_along(te)) {
-    if (te[i] > tau) break
-    xs   <- c(xs, te[i], te[i])
-    ys   <- c(ys, prev, surv[i])
-    prev <- surv[i]
-  }
-  xs <- c(xs, tau)
-  ys <- c(ys, prev)
-  list(x = c(xs, tau, 0), y = c(ys, 0, 0))
-}
-
-# Epanechnikov kernel.
-epan_kernel <- function(u) ifelse(abs(u) <= 1, 0.75 * (1 - u * u), 0)
-
-# Kernel-smoothed hazard from Nelson-Aalen increments.
-smooth_hazard <- function(grid, te, dLambda, bw) {
-  if (length(te) == 0L) return(rep(NA_real_, length(grid)))
-  vapply(grid, function(t0) {
-    sum(epan_kernel((t0 - te) / bw) * dLambda) / bw
-  }, numeric(1L))
-}
-
-# First crossing of a level by a curve, by linear interpolation.
-hr_cross <- function(grid, values, level = 1) {
-  if (length(grid) < 2L) return(NULL)
-  s   <- values - level
-  idx <- which(s[-1L] * s[-length(s)] < 0)
-  if (length(idx) == 0L) return(NULL)
-  i  <- idx[1L]
-  t0 <- grid[i]
-  t1 <- grid[i + 1L]
-  y0 <- s[i]
-  y1 <- s[i + 1L]
-  t0 - y0 * (t1 - t0) / (y1 - y0)
 }

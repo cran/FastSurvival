@@ -37,10 +37,11 @@ log-rank test, the Cox hazard ratio, milestone survival, and the median
 survival comparison; survRM2 for the restricted mean survival time; survAH for
 the average hazard with survival weight; nph for the weighted log-rank test and
 the max-combo test; and nphRCT for the robust modestly-weighted test. The
-window mean survival time and the weighted Kaplan-Meier statistic, which have
-no direct package counterpart on CRAN, are checked against a Kaplan-Meier
-integral computed from `survfit()` and against the restricted mean survival
-time identity, respectively. The same comparisons form the basis of the
+window mean survival time, which has no package counterpart on CRAN, is
+checked against a Kaplan-Meier integral computed from `survfit()`. The
+weighted Kaplan-Meier test is checked against the restricted mean survival
+time identity and against its reduction to the two-sample z test without
+censoring (Pepe and Fleming, 1989). The same comparisons form the basis of the
 automated test suite shipped with the package.
 
 ```{r load}
@@ -122,43 +123,44 @@ including the ordinary log-rank test recovered at `rho = 0, gamma = 0`.
 
 # Cox hazard ratio
 
-`coxph_fast()` returns the Pike-Halley Estimator, a closed-form
-approximation to the maximizer of the Cox partial likelihood with the Breslow method for
-ties. The reference is therefore `coxph()` with `ties = "breslow"` (its default
-is the Efron method). We report the log hazard ratio from both; the sign
-convention is the same and `side` does not affect the point estimate.
+`coxph_fast()` returns the maximum partial likelihood estimate of the Cox
+model (Cox, 1972), found by Newton-Raphson iteration with the starting value,
+convergence criterion, and maximum number of iterations of `coxph()`, with the
+Efron (1977) handling of tied event times by default and the Breslow (1974)
+handling on request. We compare the log hazard ratio and its standard error
+with `coxph()` for each handling, without and with stratification by tumor
+grade (a separate baseline hazard in each stratum). The reference uses
+`timefix = FALSE`, so that, as in `coxph_fast()`, only exactly equal times are
+tied.
 
 ```{r cox, eval = have_survival}
-fast_hr <- coxph_fast(gbsg$rfstime, gbsg$status, gbsg$hormon,
-                      control = 0, side = 1)
-
-ref_cox <- coxph(Surv(rfstime, status) ~ hormon, data = gbsg,
-                 ties = "breslow")
-
-c(fast = unclass(fast_hr)["coef"], cox = unname(coef(ref_cox)))
-cox_diff <- abs(unname(unclass(fast_hr)["coef"]) - unname(coef(ref_cox)))
+cox_ctrl <- coxph.control(timefix = FALSE)
+cox_rows <- do.call(rbind, lapply(c("efron", "breslow"), function(tie) {
+  do.call(rbind, lapply(c(FALSE, TRUE), function(strat) {
+    fast <- coxph_fast(gbsg$rfstime, gbsg$status, gbsg$hormon, control = 0,
+                       strata = if (strat) gbsg$grade, ties = tie)
+    ref <- if (strat) {
+      coxph(Surv(rfstime, status) ~ hormon + strata(grade), data = gbsg,
+            ties = tie, control = cox_ctrl)
+    } else {
+      coxph(Surv(rfstime, status) ~ hormon, data = gbsg, ties = tie,
+            control = cox_ctrl)
+    }
+    data.frame(ties = tie, strata = strat,
+               coef_fast = unname(fast["coef"]),
+               coef_cox = unname(coef(ref)),
+               se_fast = unname(fast["se(coef)"]),
+               se_cox = sqrt(ref$var[1, 1]))
+  }))
+}))
+cox_rows
+cox_diff <- max(abs(cox_rows$coef_fast - cox_rows$coef_cox),
+                abs(cox_rows$se_fast - cox_rows$se_cox))
 ```
 
-Because the Pike-Halley Estimator is a closed-form approximation rather than
-the exact partial-likelihood maximizer, the two log hazard ratios are not
-expected to be identical. Their absolute difference here is
-`r if (exists("cox_diff")) format(signif(cox_diff, 2)) else "not computed (the survival package is not installed)"`,
-which reflects the approximation and is not a sign of error.
-
-With `strata`, `coxph_fast()` approximates the stratified Cox model, in which
-each stratum has its own baseline hazard. Stratifying by tumor grade, the
-estimate is compared with `coxph()` using `strata()` and the Breslow method for
-ties, which is the partial likelihood that the Pike-Halley Estimator targets.
-
-```{r cox-strata, eval = have_survival}
-fast_hr_s <- coxph_fast(gbsg$rfstime, gbsg$status, gbsg$hormon,
-                        control = 0, strata = gbsg$grade)
-
-ref_cox_s <- coxph(Surv(rfstime, status) ~ hormon + strata(grade),
-                   data = gbsg, ties = "breslow")
-
-c(fast = unclass(fast_hr_s)["coef"], cox = unname(coef(ref_cox_s)))
-```
+The estimates and standard errors agree to rounding error; the largest
+absolute difference is
+`r if (exists("cox_diff")) format(signif(cox_diff, 2)) else "not computed (the survival package is not installed)"`.
 
 # Restricted mean survival time
 
@@ -246,12 +248,33 @@ ref_rm  <- suppressWarnings(
 c(wkm.constant = unclass(fast_wk)["wdiff"], rmst = unclass(ref_rm)["diff"])
 ```
 
-With the default Pepe-Fleming weight, `wkm_fast()` reproduces the weighted
-Kaplan-Meier statistic of the `nphsim` package. Because `nphsim` is distributed
-only on GitHub, that comparison is kept in
-`tools/compare_wkm_nphsim.R` (which also bundles a survival-only
-reproduction of the statistic) and in the test suite, rather than in this
-vignette.
+The variance is the pooled estimator of Pepe and Fleming (1989, p. 501).
+Without censoring the Pepe-Fleming weight is 1, the weighted difference is the
+difference in mean survival times, and this variance estimate is the variance
+of the pooled sample, so the test is the two-sample z test. We check this on
+the recurrence times of the patients with a recurrence, treated as uncensored
+data.
+
+```{r wkm-uncensored, eval = have_survival}
+rec   <- gbsg$status == 1
+x_rec <- gbsg$rfstime[rec]
+g_rec <- gbsg$hormon[rec]
+fast_unc <- wkm_fast(x_rec, rep(1L, length(x_rec)), g_rec,
+                     control = 0, side = 2)
+
+# Two-sample z test with the variance of the pooled sample (divisor n)
+v_rec  <- mean((x_rec - mean(x_rec))^2)
+se_rec <- sqrt(v_rec * (1 / sum(g_rec == 1) + 1 / sum(g_rec == 0)))
+z_rec  <- (mean(x_rec[g_rec == 1]) - mean(x_rec[g_rec == 0])) / se_rec
+
+c(wkm.z = unname(fast_unc["z"]), z.test = z_rec)
+```
+
+The `Overall.test()` function of the `ComparisonSurv` package also reports a
+weighted Kaplan-Meier test. Its values differ from those of `wkm_fast()`,
+because it evaluates the censoring weight on each interval at the preceding
+observed time and ends the integral at the last time at which the
+Kaplan-Meier estimates of survival and censoring of both groups are positive.
 
 # Milestone survival
 
@@ -288,7 +311,7 @@ exactly.
 
 ```{r medsurv, eval = have_survival}
 fast_med <- medsurv_fast(gbsg$rfstime, gbsg$status, gbsg$hormon,
-                         control = 0, side = 1, method = "nph")
+                         control = 0, side = 1)
 
 fit_med <- survfit(Surv(rfstime, status) ~ hormon, data = gbsg)
 med_ref <- summary(fit_med)$table[, "median"]
@@ -306,10 +329,10 @@ because the two define the median on different survival curves: `survfit()`
 and `medsurv_fast()` use the Kaplan-Meier (product-limit) median, whereas
 `nph::nphparams()` reads the median off the Nelson-Aalen curve,
 S(t) = exp(-H(t)), which lies above the Kaplan-Meier curve and so can cross 0.5
-at a later time on tied data. The `method = "nph"` standard error reproduces
-the `nph::nphparams()` standard error to numerical precision when the two
-medians coincide; that comparison is run on tie-free scenarios in
-`tools/compare_medsurv_nphparams.R` and in the package test suite.
+at a later time on tied data. The standard error of `medsurv_fast()`, from
+Greenwood's variance and a kernel estimate of the hazard at the median (see
+`?medsurv_fast`), is checked against values computed independently in the
+package test suite.
 
 # Average hazard with survival weight
 
@@ -338,7 +361,9 @@ data.frame(
 
 The average hazard is the ratio of the cumulative event probability to the
 restricted mean survival time, so for the `gbsg` data, where follow-up is
-measured in days, the values are on the order of 1e-04 per day in both groups.
+measured in days, the values are on the order of
+`r if (exists("fast_ah")) format(10^floor(log10(max(unclass(fast_ah)[c("ah.ctrl", "ah.trt")])))) else "1e-04"`
+per day in both groups.
 
 # Average hazard ratio
 
@@ -484,8 +509,9 @@ month 30".
 sim_c <- simdata_fast(nsim = 50, n = c(150, 150), a.time = c(0, 12),
                       a.rate = 300 / 12, e.median = list(12, 16),
                       d.hazard = 0.01, seed = 2026)
-cut_c <- cutoff_fast(sim_c, event.looks = 150, time.looks = 18,
-                     max.time = 30, min.enrolled = 250, min.followup = 6)
+cut_c <- sim_c |>
+  cutoff_fast(event.looks = 150, time.looks = 18, max.time = 30,
+              min.enrolled = 250, min.followup = 6)
 ref_c <- vapply(seq_len(50), function(s) {
   d <- sim_c[sim_c$sim == s, ]
   x <- data.frame(enroll_time = d$accrual_time,
@@ -516,11 +542,11 @@ survival function over the accrual times.
 
 ```{r switching}
 lam   <- log(2) / 12
-sim_s <- simdata_fast(nsim = 200, n = c(250, 250), a.time = c(0, 6),
+sw    <- simdata_fast(nsim = 200, n = c(250, 250), a.time = c(0, 6),
                       a.prop = 1, e.hazard = list(lam, lam / 1.5),
-                      seed = 2027)
-sw    <- switch_fast(sim_s, group = 1, when = "cutoff",
-                     cutoff = rep(12, 200), aft.factor = 2)
+                      seed = 2027) |>
+  switch_fast(group = 1, when = "cutoff", cutoff = rep(12, 200),
+              aft.factor = 2)
 ctl   <- sw$group == 1
 s_sw  <- 12 - sw$accrual_time[ctl]
 t_grid <- c(6, 12, 18, 24, 36)
@@ -535,7 +561,9 @@ data.frame(
 ```
 
 The empirical survival matches the analytic survival function to Monte Carlo
-error (the standard error is at most about 0.002 with 50,000 control subjects). The
+error (the standard error is at most about
+`r round(sqrt(0.25 / sum(ctl)), 3)` with
+`r format(sum(ctl), big.mark = ",")` control subjects). The
 vignette on treatment switching also checks the switching model with the
 rank-preserving structural failure time estimator of the rpsftm package.
 
@@ -546,10 +574,10 @@ the `gbsg` data. The point estimates and test statistics agree to numerical
 precision for the Kaplan-Meier, log-rank, weighted log-rank, RMST, milestone,
 median, and average-hazard quantities; the window mean survival time matches a
 Kaplan-Meier integral and the weighted Kaplan-Meier statistic matches the RMST
-identity; the average hazard ratio matches a survival-based reference; and the
-closed-form Cox hazard ratio, with or without strata, agrees with the
-partial-likelihood maximizer to the order expected for the Pike-Halley
-approximation. In the simulation layer, the analysis cutoffs agree with
+identity and the two-sample z test without censoring; the average hazard ratio matches a survival-based reference; and the
+Cox hazard ratio and its standard error, with or without strata and with
+either handling of tied event times, agree with `coxph()` to rounding error.
+In the simulation layer, the analysis cutoffs agree with
 simtrial and the switched survival times follow their analytic distribution.
 This agreement is verified continuously by the package test suite.
 
@@ -568,6 +596,12 @@ Analysis*. New York: John Wiley & Sons.
  
 Cox, D. R. (1972). Regression models and life-tables. *Journal of the Royal
 Statistical Society. Series B (Methodological)*, 34(2), 187-202.
+
+Breslow, N. (1974). Covariance analysis of censored survival data.
+*Biometrics*, 30(1), 89-99.
+
+Efron, B. (1977). The efficiency of Cox's likelihood function for censored
+data. *Journal of the American Statistical Association*, 72(359), 557-565.
  
 Royston, P., & Parmar, M. K. B. (2013). Restricted mean survival time: an
 alternative to the hazard ratio for the design and analysis of randomized

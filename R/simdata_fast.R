@@ -36,7 +36,9 @@
 #' supplied and piecewise-exponential when a vector is supplied together with
 #' the corresponding \code{e.time} or \code{d.time} breakpoints, whose last
 #' element must be \code{Inf}. Group-specific parameters are supplied as a
-#' two-element list (control first, treatment second).
+#' two-element list (control first, treatment second). The times are generated
+#' by applying the inverse of the cumulative hazard to a unit exponential
+#' variable (Bender, Augustin, and Blettner, 2005).
 #'
 #' When \code{prevalence} is supplied the trial has subgroups. A numeric vector
 #' defines a single factor; a list of numeric vectors defines several
@@ -189,21 +191,127 @@
 #'   \code{h12} restarts the piecewise profile at the intermediate event.
 #' @param h12.median Median(s) for the post-event terminal event; an alternative
 #'   to \code{h12.hazard}.
-#' @param h12.time Breakpoints for a piecewise \code{h12.hazard}, measured from
-#'   the intermediate-event time (clock-reset).
+#' @param h12.time Breakpoints for a piecewise \code{h12.hazard}, measured on
+#'   the clock of \code{switch.clock} (by default from the intermediate
+#'   event).
 #' @param switch.prop Probability that a subject whose intermediate event is
 #'   observed (on or before dropout) switches treatment at that event, a
 #'   scalar or a two-element list (control, treatment).
 #'   Defaults to zero (no switching); the treatment group is typically left at
 #'   zero.
-#' @param h12.switch.hazard Transition hazard(s) from state 1 to state 2 for
-#'   subjects who switch. Required when any \code{switch.prop} is positive.
+#' @param h12.switch.hazard Transition hazard(s) to the terminal event for
+#'   subjects who switch. Required when a switch is possible
+#'   (\code{switch.prop}, \code{h1s.*}, or \code{h0s.*}), unless
+#'   \code{switch.aft.factor} is given for switches at or after the
+#'   intermediate event.
 #' @param h12.switch.median Median(s) for the post-switch terminal event; an
 #'   alternative to \code{h12.switch.hazard}.
 #' @param h12.switch.time Breakpoints for a piecewise \code{h12.switch.hazard},
-#'   measured from the switch (intermediate-event) time (clock-reset).
-#' @param switch.clock Time origin for the post-event hazards. Currently only
-#'   \code{"reset"} (measured from the intermediate event) is implemented.
+#'   measured on the clock of \code{h12.switch.clock} (by default from the
+#'   switch) after a switch at or after the intermediate event, and on the
+#'   clock of \code{switch.clock} after an intermediate event that follows a
+#'   switch before it.
+#' @param switch.clock Clock of the post-event hazards (\code{h12.*},
+#'   \code{h1s.*}, \code{h12.switch.*} after an intermediate event that
+#'   follows a switch before it, and, with
+#'   \code{h12.switch.clock = "same"}, \code{h12.switch.*} after the
+#'   other switches): \code{"reset"} (default, the time since the
+#'   intermediate event) or \code{"forward"} (the time since
+#'   randomization, so that their breakpoints are also times since
+#'   randomization). See the section on switching rules.
+#' @param h1s.hazard Hazard(s) of switching after the intermediate event, for
+#'   subjects who did not switch at it, on the clock of
+#'   \code{switch.clock}. Same group, subgroup, and piecewise conventions as
+#'   \code{h12.hazard}. Defaults to no switching after the intermediate
+#'   event.
+#' @param h1s.median Median(s) of the time to a switch after the intermediate
+#'   event; an alternative to \code{h1s.hazard}.
+#' @param h1s.time Breakpoints for a piecewise \code{h1s.hazard} (last element
+#'   \code{Inf}).
+#' @param h12.switch.clock Clock of \code{h12.switch.*} after a switch at or
+#'   after the intermediate event: \code{"switch"} (default, the time since
+#'   the switch) or \code{"same"} (the clock of \code{switch.clock}). The two
+#'   give the same data for a switch at the intermediate event with
+#'   \code{switch.clock = "reset"}.
+#' @param switch.aft.factor Optional acceleration factor of an accelerated
+#'   failure time effect of a switch at or after the intermediate event: the
+#'   remaining time to the terminal event without switching is multiplied by
+#'   it, as with the \code{aft.factor} argument of \code{\link{switch_fast}},
+#'   so that a value above 1 prolongs survival. A single positive value or a
+#'   two-element list (control, treatment). It replaces
+#'   \code{h12.switch.*} and cannot be combined with \code{h0s.*}.
+#' @param h0s.hazard Hazard(s) of switching before the intermediate event,
+#'   measured from randomization. Same conventions as \code{h01.hazard}.
+#'   Defaults to no switching before the intermediate event. A switch before
+#'   the intermediate event requires \code{h12.switch.*}.
+#' @param h0s.median Median(s) of the time to a switch before the
+#'   intermediate event; an alternative to \code{h0s.hazard}.
+#' @param h0s.time Breakpoints for a piecewise \code{h0s.hazard} (last element
+#'   \code{Inf}).
+#' @param h01.switch.hazard Hazard(s) of the intermediate event after a switch
+#'   before it, measured from randomization. Defaults to \code{h01.hazard}.
+#' @param h01.switch.median Median(s); an alternative to
+#'   \code{h01.switch.hazard}.
+#' @param h01.switch.time Breakpoints for a piecewise
+#'   \code{h01.switch.hazard}.
+#' @param h02.switch.hazard Hazard(s) of the terminal event without an
+#'   intermediate event after a switch before the intermediate event,
+#'   measured from randomization. Defaults to \code{h02.hazard}.
+#' @param h02.switch.median Median(s); an alternative to
+#'   \code{h02.switch.hazard}.
+#' @param h02.switch.time Breakpoints for a piecewise
+#'   \code{h02.switch.hazard}.
+#' @param e1.censor.switch Logical; when \code{TRUE}, the first endpoint is
+#'   censored at a switch before the intermediate event (for example
+#'   progression-free survival censored at the start of a new therapy).
+#'   Defaults to \code{FALSE}, under which the first endpoint is followed up
+#'   to the intermediate or terminal event after such a switch.
+#'
+#' @section Switching rules in the illness-death model:
+#' A subject can switch treatment before, at, or after the intermediate
+#' event. A switch before the intermediate event occurs with hazard
+#' \code{h0s.*} (time since randomization) when it comes before the
+#' intermediate event, the terminal event, and dropout. After it, the
+#' intermediate and terminal events follow \code{h01.switch.*} and
+#' \code{h02.switch.*} (time since randomization, given survival to the
+#' switch), and the terminal event after an intermediate event follows
+#' \code{h12.switch.*} on the clock of \code{switch.clock}. At an
+#' intermediate event observed before dropout, a subject switches with
+#' probability \code{switch.prop}. After the intermediate event, a subject
+#' who did not switch at it switches with hazard \code{h1s.*} when the
+#' switch comes before the terminal event (hazard \code{h12.*}) and before
+#' dropout. After a switch at or after the intermediate event, the terminal
+#' event follows \code{h12.switch.*} on the clock of
+#' \code{h12.switch.clock}, given survival to the switch on that clock, or,
+#' with \code{switch.aft.factor}, the remaining time without switching
+#' multiplied by the factor.
+#'
+#' With \code{switch.clock = "reset"} the post-event hazards are functions of
+#' the time since the intermediate event (a semi-Markov model); with
+#' \code{"forward"} they are functions of the time since randomization (a
+#' Markov model when the post-switch hazard is on the same clock). The two
+#' clocks give the same model when the post-event hazards are constant.
+#' Competing events are generated as independent latent times, and a time
+#' after a switch, or after the intermediate event on the forward clock, by
+#' the inverse of the cumulative hazard given survival to that time (Bender,
+#' Augustin, and Blettner, 2005). The rules follow the multistate model of
+#' the DesignComplexSurvival package
+#' (\url{https://github.com/gosukehommaEX/DesignComplexSurvival}),
+#' and the script
+#' \code{validation/validate_switching.R} of the installed package compares
+#' the simulated data with its analytic values.
+#'
+#' The columns \code{switched} and \code{switch_time} record all three kinds
+#' of switch: \code{switch_time} is before \code{e1_surv_time} for a switch
+#' before the intermediate event, equal to it for a switch at the
+#' intermediate event, and after it for a switch after the intermediate
+#' event. \code{e1_surv_time} is always the time of leaving the event-free
+#' states; with \code{e1.censor.switch = TRUE} only the observed columns of
+#' the first endpoint (\code{e1_tte}, \code{e1_event}, and
+#' \code{e1_calendar_time}) are censored at a switch before the intermediate
+#' event. The random numbers of these rules are drawn after the others and
+#' only in the groups (and subgroup cells) that use them, so the data of a
+#' call without them are unchanged.
 #'
 #' @section Batches and parallel execution:
 #' The output has \code{nsim * sum(n)} rows, so memory rather than time limits
@@ -240,9 +348,11 @@
 #'   describes the latent process (an intermediate event before the terminal
 #'   event, \code{e1_surv_time < e2_surv_time}), also when it would occur
 #'   after dropout; the observed intermediate event is \code{intermediate == 1}
-#'   with \code{e1_event == 1}. A switch (\code{switched == 1}, at
-#'   \code{switch_time}, the intermediate-event time) occurs only after an
-#'   observed intermediate event.
+#'   with \code{e1_event == 1}. With \code{switch.prop} only, a switch
+#'   (\code{switched == 1}, at \code{switch_time}, the intermediate-event
+#'   time) occurs only at an observed intermediate event; with \code{h1s.*}
+#'   or \code{h0s.*}, \code{switch_time} can also be after or before it (see
+#'   the section on switching rules).
 #'
 #' @examples
 #' # Batches from independent random-number streams: the simulations of each
@@ -384,6 +494,27 @@
 #' )
 #' head(dfsw)
 #'
+#' # Switching rules: control subjects also switch after the intermediate
+#' # event with hazard 0.03 and before it with hazard 0.01, and the first
+#' # endpoint is censored at a switch before the intermediate event. The sign
+#' # of switch_time - e1_surv_time gives the kind of switch.
+#' dfr <- simdata_fast(
+#'   nsim              = 20,
+#'   n                 = c(150, 150),
+#'   a.time            = c(0, 12),
+#'   a.rate            = 300 / 12,
+#'   h01.median        = list(8, 12),
+#'   h02.median        = list(24, 30),
+#'   switch.prop       = list(0.4, 0),
+#'   h12.switch.median = list(36, 36),
+#'   h1s.hazard        = list(0.03, 0),
+#'   h0s.hazard        = list(0.01, 0),
+#'   e1.censor.switch  = TRUE,
+#'   seed              = 9
+#' )
+#' table(dfr$group, sign(dfr$switch_time - dfr$e1_surv_time),
+#'       useNA = "ifany")
+#'
 #' # Illness-death model with two subgroups (prevalence 0.4 and 0.6): the
 #' # treatment effect on progression is larger in subgroup 2.
 #' dfsg <- simdata_fast(
@@ -414,6 +545,10 @@
 #' head(res12)
 #'
 #' @references
+#' Bender, R., Augustin, T., & Blettner, M. (2005). Generating survival times
+#' to simulate Cox proportional hazards models. \emph{Statistics in Medicine},
+#' \emph{24}(11), 1713-1723.
+#'
 #' Fleischer, F., Gaschler-Markefski, B., & Bluhmki, E. (2009). A statistical
 #' model for the dependence between progression-free survival and overall
 #' survival. \emph{Statistics in Medicine}, \emph{28}(21), 2669-2686.
@@ -451,7 +586,22 @@ simdata_fast <- function(nsim       = 1000,
                          h12.switch.median = NULL,
                          h12.switch.time   = NULL,
                          switch.clock = "reset",
-                         stream     = NULL) {
+                         stream     = NULL,
+                         h1s.hazard = NULL,
+                         h1s.median = NULL,
+                         h1s.time   = NULL,
+                         h12.switch.clock  = "switch",
+                         switch.aft.factor = NULL,
+                         h0s.hazard = NULL,
+                         h0s.median = NULL,
+                         h0s.time   = NULL,
+                         h01.switch.hazard = NULL,
+                         h01.switch.median = NULL,
+                         h01.switch.time   = NULL,
+                         h02.switch.hazard = NULL,
+                         h02.switch.median = NULL,
+                         h02.switch.time   = NULL,
+                         e1.censor.switch  = FALSE) {
 
   if (missing(n) || !is.numeric(n) || length(n) < 1L || anyNA(n) ||
       any(!is.finite(n)) || any(n < 1) || any(abs(n - round(n)) > 1e-8)) {
@@ -500,7 +650,31 @@ simdata_fast <- function(nsim       = 1000,
       switch.clock = switch.clock,
       d.hazard = d.hazard, d.median = d.median, d.time = d.time,
       prevalence = prevalence, fixed.alloc = fixed.alloc,
-      alloc_given = !missing(alloc)))
+      alloc_given = !missing(alloc),
+      h1s.hazard = h1s.hazard, h1s.median = h1s.median, h1s.time = h1s.time,
+      h12.switch.clock = h12.switch.clock,
+      switch.aft.factor = switch.aft.factor,
+      h0s.hazard = h0s.hazard, h0s.median = h0s.median, h0s.time = h0s.time,
+      h01.switch.hazard = h01.switch.hazard,
+      h01.switch.median = h01.switch.median,
+      h01.switch.time = h01.switch.time,
+      h02.switch.hazard = h02.switch.hazard,
+      h02.switch.median = h02.switch.median,
+      h02.switch.time = h02.switch.time,
+      e1.censor.switch = e1.censor.switch))
+  }
+
+  # The switching rules belong to the illness-death model.
+  rule_args <- list(h1s.hazard, h1s.median, h1s.time, switch.aft.factor,
+                    h0s.hazard, h0s.median, h0s.time,
+                    h01.switch.hazard, h01.switch.median, h01.switch.time,
+                    h02.switch.hazard, h02.switch.median, h02.switch.time)
+  if (!all(vapply(rule_args, is.null, logical(1L))) ||
+      !identical(h12.switch.clock, "switch") ||
+      !identical(e1.censor.switch, FALSE)) {
+    stop("'h1s.*', 'h0s.*', 'h01.switch.*', 'h02.switch.*', ",
+         "'h12.switch.clock', 'switch.aft.factor', and 'e1.censor.switch' ",
+         "are used only with the illness-death model ('h01.*' / 'h02.*')")
   }
 
   # Multi-arm (K > 2) mode dispatches to a separate assembler that generates each
@@ -782,557 +956,4 @@ simdata_fast <- function(nsim       = 1000,
     fixed.alloc,
     as.integer(fixed_c), as.integer(fixed_t)
   )
-}
-
-# Piecewise-exponential pre-computation: validates the hazard / breakpoint
-# pair and returns the hazard vector, the finite left breakpoints, and the
-# cumulative hazard at those breakpoints, matching rpiece_exp_r. For a single
-# hazard the breakpoint / cumulative entries are empty. 'nm' is the prefix of
-# the argument names used in the error messages ("e", "d", "h01", and so on).
-piecewise_precompute <- function(hazard, e.time, nm = "e") {
-  if (!is.numeric(hazard) || length(hazard) < 1L || anyNA(hazard) ||
-      any(hazard < 0) || any(is.infinite(hazard))) {
-    stop("Hazards must be finite and non-negative, and medians must be ",
-         "positive")
-  }
-  if (length(hazard) == 1L) {
-    return(list(hazard = as.numeric(hazard),
-                fin_time = numeric(0), cum_haz = numeric(0)))
-  }
-  if (is.null(e.time)) {
-    stop("'", nm, ".time' must be supplied when '", nm, ".hazard' (or '", nm,
-         ".median') is a vector")
-  }
-  if (length(e.time) != length(hazard) + 1L) {
-    stop("length(", nm, ".time) must equal length(", nm, ".hazard) + 1")
-  }
-  if (!is.infinite(e.time[length(e.time)])) {
-    stop("Last element of '", nm, ".time' must be Inf")
-  }
-  if (anyNA(e.time) || e.time[1L] != 0 || any(diff(e.time) <= 0)) {
-    stop("Piecewise breakpoints ('e.time', 'd.time', and so on) must start ",
-         "at 0 and be strictly increasing")
-  }
-  n_int    <- length(hazard)
-  fin_time <- e.time[seq_len(n_int)]
-  lengths  <- diff(e.time[seq_len(n_int)])
-  cum_haz  <- c(0, cumsum(hazard[-n_int] * lengths))
-  list(hazard = as.numeric(hazard),
-       fin_time = as.numeric(fin_time), cum_haz = as.numeric(cum_haz))
-}
-
-# ------------------------------------------------------------------ #
-#  Internal helpers: subgroup prevalence and parameter resolution
-# ------------------------------------------------------------------ #
-
-# ------------------------------------------------------------------ #
-#  Internal helper: detect group-specific prevalence
-# ------------------------------------------------------------------ #
-is_group_specific_prev <- function(prev) {
-  is.list(prev) && !is.array(prev) && !is.null(names(prev)) &&
-    setequal(names(prev), c("control", "treatment"))
-}
-
-# ------------------------------------------------------------------ #
-#  Internal helper: build a prevalence specification for one group
-# ------------------------------------------------------------------ #
-# Returns a list with the cumulative cell probabilities (cum_prev), a
-# cell-by-factor level table (level_table, n_cell x n_fac), the output column
-# names (sub_names), the number of cells (n_cell), and the number of factors
-# (n_fac). Cells are ordered column-major (first factor varies fastest).
-build_prevalence_spec <- function(prev) {
-  if (is.array(prev) && length(dim(prev)) >= 2L) {
-    # Joint distribution of correlated factors
-    dims <- dim(prev)
-    cell_prob <- as.numeric(prev)
-    if (any(cell_prob <= 0)) stop("All 'prevalence' values must be positive")
-    cell_prob   <- cell_prob / sum(cell_prob)
-    level_table <- as.matrix(expand.grid(lapply(dims, seq_len)))
-    n_fac       <- length(dims)
-  } else if (is.list(prev)) {
-    # Several independent factors (marginal prevalence per factor)
-    bad <- vapply(prev, function(x) !is.numeric(x) || is.list(x), logical(1L))
-    if (any(bad)) {
-      stop("Each factor in a 'prevalence' list must be a numeric vector")
-    }
-    if (any(unlist(prev) <= 0)) stop("All 'prevalence' values must be positive")
-    margins     <- lapply(prev, function(x) x / sum(x))
-    levels_f    <- vapply(margins, length, integer(1L))
-    level_table <- as.matrix(expand.grid(lapply(levels_f, seq_len)))
-    cell_prob   <- apply(level_table, 1L, function(idx) {
-      prod(mapply(function(m, i) m[i], margins, idx))
-    })
-    n_fac <- length(margins)
-  } else {
-    # Single factor
-    if (!is.numeric(prev)) stop("'prevalence' must be numeric")
-    if (any(prev <= 0)) stop("All 'prevalence' values must be positive")
-    cell_prob   <- prev / sum(prev)
-    level_table <- matrix(seq_along(prev), ncol = 1L)
-    n_fac       <- 1L
-  }
-
-  n_cell    <- length(cell_prob)
-  sub_names <- if (n_fac == 1L) "subgroup" else paste0("subgroup", seq_len(n_fac))
-  dimnames(level_table) <- NULL
-
-  list(cum_prev = cumsum(cell_prob), cell_prob = cell_prob,
-       level_table = level_table, sub_names = sub_names,
-       n_cell = n_cell, n_fac = n_fac)
-}
-
-# ------------------------------------------------------------------ #
-#  Internal helper: deterministic cell counts for fixed allocation
-# ------------------------------------------------------------------ #
-# Each cell receives floor(n * p) patients; the remaining patients (n minus
-# the sum of the floors) are added one at a time starting from the first
-# cell, so the last cells absorb the rounding shortfall. A small tolerance in
-# the floor keeps an exact share such as 100 * 0.29 = 28.999... at 29.
-fixed_cell_counts <- function(n, p) {
-  base <- floor(n * p + 1e-8)
-  rem  <- n - sum(base)
-  if (rem > 0L) base[seq_len(rem)] <- base[seq_len(rem)] + 1L
-  as.integer(base)
-}
-
-# ------------------------------------------------------------------ #
-#  Internal helper: largest-remainder accrual counts per interval
-# ------------------------------------------------------------------ #
-# Distributes n subjects across accrual intervals in proportion to p, with the
-# rounding remainder assigned to the intervals with the largest fractional
-# parts (Hamilton's method). This keeps the per-interval counts as close as
-# possible to n * p and is robust to floating-point error in p, so that e.g.
-# proportions of c(0.48, 0.52) with n = 500 give exactly c(240, 260).
-accrual_cell_counts <- function(n, p) {
-  target <- n * p
-  base   <- floor(target)
-  rem    <- n - sum(base)
-  if (rem > 0L) {
-    take <- order(target - base, decreasing = TRUE)[seq_len(rem)]
-    base[take] <- base[take] + 1L
-  }
-  as.integer(base)
-}
-
-# ------------------------------------------------------------------ #
-#  Internal helper: resolve a possibly group-specific time argument
-# ------------------------------------------------------------------ #
-resolve_time_arg <- function(time_arg, group_idx) {
-  if (is.null(time_arg)) return(NULL)
-  if (is.list(time_arg)) time_arg[[group_idx]] else time_arg
-}
-
-# ------------------------------------------------------------------ #
-#  Internal helper: convert median survival time to hazard
-# ------------------------------------------------------------------ #
-convert_median_to_hazard <- function(median_arg) {
-  if (is.list(median_arg)) {
-    lapply(median_arg, convert_median_to_hazard)
-  } else {
-    log(2) / median_arg
-  }
-}
-
-
-# ------------------------------------------------------------------ #
-#  Internal helper: resolve accrual interval counts (illness-death path)
-# ------------------------------------------------------------------ #
-# Replicates the accrual resolution of the single-endpoint path for the
-# illness-death wrapper, returning the completed accrual breakpoints and the
-# per-interval subject counts for each group.
-resolve_accrual_counts <- function(n_grp_int, a.time, a.rate, a.prop) {
-  n_total    <- sum(n_grp_int)
-  n_int_time <- length(a.time) - 1L
-  acc_tol    <- 1e-8 * max(1, n_total)
-  use_rate   <- !is.null(a.rate)
-  use_prop   <- !is.null(a.prop)
-  if (use_rate == use_prop) stop("Supply exactly one of 'a.rate' and 'a.prop'")
-  if (length(a.time) < 2L) stop("'a.time' must have at least two elements")
-  if (any(diff(a.time) <= 0)) stop("'a.time' must be strictly increasing")
-
-  if (use_rate) {
-    if (any(a.rate <= 0)) stop("All 'a.rate' values must be positive")
-    if (length(a.rate) == n_int_time) {
-      implied <- sum(a.rate * diff(a.time))
-      if (abs(implied - n_total) > acc_tol) {
-        stop("'a.rate' implies ", round(implied, 4), " subjects over the ",
-             "accrual period but sum(n) is ", n_total, ".")
-      }
-      a.time_full <- a.time
-    } else if (length(a.rate) == n_int_time + 1L) {
-      bounded <- if (n_int_time >= 1L) {
-        sum(a.rate[seq_len(n_int_time)] * diff(a.time))
-      } else {
-        0
-      }
-      remaining <- n_total - bounded
-      if (remaining <= 0) {
-        stop("The specified accrual intervals already accrue ", round(bounded, 4),
-             " subjects, at least sum(n) = ", n_total, ".")
-      }
-      final_dur   <- remaining / a.rate[length(a.rate)]
-      a.time_full <- c(a.time, a.time[length(a.time)] + final_dur)
-    } else {
-      stop("'a.rate' must have length equal to length(a.time) - 1 or length(a.time)")
-    }
-    weights_a <- a.rate * diff(a.time_full)
-  } else {
-    if (any(a.prop <= 0)) stop("All 'a.prop' values must be positive")
-    if (length(a.prop) != n_int_time) {
-      stop("'a.prop' must have length equal to length(a.time) - 1")
-    }
-    a.time_full <- a.time
-    weights_a   <- as.numeric(a.prop)
-  }
-
-  a_int_prob   <- weights_a / sum(weights_a)
-  acc_counts_c <- accrual_cell_counts(as.integer(n_grp_int[1L]), a_int_prob)
-  acc_counts_t <- if (length(n_grp_int) == 2L) {
-    accrual_cell_counts(as.integer(n_grp_int[2L]), a_int_prob)
-  } else {
-    integer(0)
-  }
-  list(a.time_full = a.time_full,
-       acc_counts_c = acc_counts_c, acc_counts_t = acc_counts_t)
-}
-
-# ------------------------------------------------------------------ #
-#  Internal wrapper: illness-death (two-endpoint, switching) simulation
-# ------------------------------------------------------------------ #
-# Validates the transition-hazard arguments, builds the per-group
-# piecewise-exponential pre-computations, and calls simdata_core_id. The seed is
-# already set by the caller. With 'prevalence' the work is passed to
-# simdata_fast_id_sub(); without it the code below is unchanged.
-simdata_fast_id <- function(nsim, n, alloc, a.time, a.rate, a.prop,
-                            h01.hazard, h01.median, h01.time,
-                            h02.hazard, h02.median, h02.time,
-                            h12.hazard, h12.median, h12.time,
-                            switch.prop,
-                            h12.switch.hazard, h12.switch.median, h12.switch.time,
-                            switch.clock,
-                            d.hazard, d.median, d.time,
-                            prevalence, fixed.alloc = FALSE,
-                            alloc_given = FALSE) {
-
-  if (!identical(switch.clock, "reset")) {
-    stop("Only switch.clock = \"reset\" is currently implemented.")
-  }
-
-  # Resolve transition hazards (exactly one of hazard or median per quantity).
-  if (!is.null(h01.hazard) && !is.null(h01.median)) {
-    stop("Specify exactly one of 'h01.hazard' and 'h01.median'")
-  }
-  if (is.null(h01.hazard) && is.null(h01.median)) {
-    stop("One of 'h01.hazard' or 'h01.median' must be supplied for the ",
-         "illness-death model")
-  }
-  if (!is.null(h01.median)) h01.hazard <- convert_median_to_hazard(h01.median)
-
-  if (!is.null(h02.hazard) && !is.null(h02.median)) {
-    stop("Specify exactly one of 'h02.hazard' and 'h02.median'")
-  }
-  if (is.null(h02.hazard) && is.null(h02.median)) {
-    stop("One of 'h02.hazard' or 'h02.median' must be supplied for the ",
-         "illness-death model")
-  }
-  if (!is.null(h02.median)) h02.hazard <- convert_median_to_hazard(h02.median)
-
-  if (!is.null(h12.hazard) && !is.null(h12.median)) {
-    stop("Specify exactly one of 'h12.hazard' and 'h12.median'")
-  }
-  if (!is.null(h12.median)) h12.hazard <- convert_median_to_hazard(h12.median)
-
-  if (!is.null(h12.switch.hazard) && !is.null(h12.switch.median)) {
-    stop("Specify exactly one of 'h12.switch.hazard' and 'h12.switch.median'")
-  }
-  if (!is.null(h12.switch.median)) {
-    h12.switch.hazard <- convert_median_to_hazard(h12.switch.median)
-  }
-
-  has_dropout <- !is.null(d.hazard) || !is.null(d.median)
-  if (!is.null(d.hazard) && !is.null(d.median)) {
-    stop("Specify exactly one of 'd.hazard' and 'd.median'")
-  }
-  if (!is.null(d.median)) d.hazard <- convert_median_to_hazard(d.median)
-
-  if (!is.null(prevalence)) {
-    return(simdata_fast_id_sub(
-      nsim = nsim, n = n, alloc = alloc, alloc_given = alloc_given,
-      a.time = a.time, a.rate = a.rate, a.prop = a.prop,
-      h01.hazard = h01.hazard, h01.time = h01.time,
-      h02.hazard = h02.hazard, h02.time = h02.time,
-      h12.hazard = h12.hazard, h12.time = h12.time,
-      switch.prop = switch.prop,
-      h12.switch.hazard = h12.switch.hazard,
-      h12.switch.time = h12.switch.time,
-      has_dropout = has_dropout, d.hazard = d.hazard, d.time = d.time,
-      prevalence = prevalence, fixed.alloc = fixed.alloc))
-  }
-
-  # A two-group simulation is signalled by a length-two 'n', an explicitly
-  # supplied 'alloc', or any group-specific (length-two list) hazard, switch, or
-  # dropout argument.
-  is_two_group <- (length(n) == 2L) || alloc_given ||
-    is.list(h01.hazard) || is.list(h02.hazard) ||
-    is.list(h12.hazard) || is.list(h12.switch.hazard) ||
-    is.list(switch.prop) || is.list(d.hazard)
-
-  if (length(n) == 1L) {
-    n_grp <- if (is_two_group) split_total(n, alloc) else n
-  } else if (length(n) == 2L) {
-    n_grp <- n
-  } else {
-    stop("'n' must be a scalar (total N) or a vector of length 2 (per-group)")
-  }
-  n_groups  <- if (is_two_group) 2L else 1L
-  n_grp_int <- if (n_groups == 1L) as.integer(n_grp[1L]) else as.integer(n_grp[1:2])
-  check_output_size(nsim, n_grp_int)
-  # As for 'n', a whole number up to rounding error (such as 100 * 0.29) is
-  # rounded rather than truncated.
-  nsim <- round(nsim)
-  g2        <- (n_groups == 2L)
-
-  # As with subgroups (simdata_fast_id_sub()), a list is per group and must
-  # have one element per group.
-  if (g2) {
-    spec_args <- list(h01.hazard = h01.hazard, h02.hazard = h02.hazard,
-                      h12.hazard = h12.hazard,
-                      h12.switch.hazard = h12.switch.hazard,
-                      switch.prop = switch.prop, d.hazard = d.hazard)
-    for (nm in names(spec_args)) {
-      x <- spec_args[[nm]]
-      if (is.list(x) && length(x) != 2L) {
-        stop("For a two-group simulation, ", spec_arg_label(nm),
-             " must be a single ",
-             "(shared) specification or a list of length 2 (one element per ",
-             "group); it is a list of length ", length(x), ".")
-      }
-    }
-  }
-
-  # Resolve a possibly group-specific argument for group g (1 = control,
-  # 2 = treatment). A length-two list is per group; anything else is shared.
-  id_grp <- function(x, g) if (is.list(x)) x[[g]] else x
-
-  get_pi <- function(g) {
-    if (is.null(switch.prop)) return(0)
-    p <- id_grp(switch.prop, g)
-    if (is.null(p)) return(0)
-    if (!is.numeric(p) || length(p) != 1L || !is.finite(p) || p < 0 ||
-        p > 1) {
-      stop("Each 'switch.prop' value must be a single probability in [0, 1]")
-    }
-    as.numeric(p)
-  }
-  pi_c <- get_pi(1L)
-  pi_t <- if (g2) get_pi(2L) else 0
-
-  if ((pi_c > 0 || pi_t > 0) && is.null(h12.switch.hazard)) {
-    stop("'h12.switch.hazard' (or 'h12.switch.median') must be supplied when ",
-         "any 'switch.prop' is positive")
-  }
-
-  # Post-event no-switch hazard defaults to the direct terminal hazard h02.
-  get_h12      <- function(g) if (is.null(h12.hazard)) id_grp(h02.hazard, g) else id_grp(h12.hazard, g)
-  get_h12_time <- function(g) if (is.null(h12.hazard)) id_grp(h02.time, g)   else id_grp(h12.time, g)
-
-  h12_nm <- if (is.null(h12.hazard)) "h02" else "h12"
-  h01_c <- piecewise_precompute(id_grp(h01.hazard, 1L), id_grp(h01.time, 1L), "h01")
-  h01_t <- if (g2) piecewise_precompute(id_grp(h01.hazard, 2L), id_grp(h01.time, 2L), "h01") else h01_c
-  h02_c <- piecewise_precompute(id_grp(h02.hazard, 1L), id_grp(h02.time, 1L), "h02")
-  h02_t <- if (g2) piecewise_precompute(id_grp(h02.hazard, 2L), id_grp(h02.time, 2L), "h02") else h02_c
-  h12_c <- piecewise_precompute(get_h12(1L), get_h12_time(1L), h12_nm)
-  h12_t <- if (g2) piecewise_precompute(get_h12(2L), get_h12_time(2L), h12_nm) else h12_c
-
-  empty_spec <- list(hazard = 1, fin_time = numeric(0), cum_haz = numeric(0))
-  if (pi_c > 0 || pi_t > 0) {
-    h12s_c <- piecewise_precompute(id_grp(h12.switch.hazard, 1L), id_grp(h12.switch.time, 1L), "h12.switch")
-    h12s_t <- if (g2) {
-      piecewise_precompute(id_grp(h12.switch.hazard, 2L), id_grp(h12.switch.time, 2L), "h12.switch")
-    } else {
-      h12s_c
-    }
-  } else {
-    h12s_c <- empty_spec
-    h12s_t <- empty_spec
-  }
-
-  if (has_dropout) {
-    d_c <- piecewise_precompute(id_grp(d.hazard, 1L), id_grp(d.time, 1L), "d")
-    d_t <- if (g2) piecewise_precompute(id_grp(d.hazard, 2L), id_grp(d.time, 2L), "d") else d_c
-  } else {
-    d_c <- empty_spec
-    d_t <- empty_spec
-  }
-
-  acc <- resolve_accrual_counts(n_grp_int, a.time, a.rate, a.prop)
-
-  simdata_core_id(
-    as.integer(nsim), n_grp_int,
-    as.numeric(acc$a.time_full), acc$acc_counts_c, acc$acc_counts_t,
-    h01_c$hazard, h01_c$fin_time, h01_c$cum_haz,
-    h01_t$hazard, h01_t$fin_time, h01_t$cum_haz,
-    h02_c$hazard, h02_c$fin_time, h02_c$cum_haz,
-    h02_t$hazard, h02_t$fin_time, h02_t$cum_haz,
-    h12_c$hazard, h12_c$fin_time, h12_c$cum_haz,
-    h12_t$hazard, h12_t$fin_time, h12_t$cum_haz,
-    h12s_c$hazard, h12s_c$fin_time, h12s_c$cum_haz,
-    h12s_t$hazard, h12s_t$fin_time, h12s_t$cum_haz,
-    as.numeric(pi_c), as.numeric(pi_t),
-    has_dropout,
-    d_c$hazard, d_c$fin_time, d_c$cum_haz,
-    d_t$hazard, d_t$fin_time, d_t$cum_haz
-  )
-}
-
-# ------------------------------------------------------------------ #
-#  Internal helper: resolve whole-trial accrual for the multi-arm path
-# ------------------------------------------------------------------ #
-# Completes the accrual breakpoints (solving an open final interval from the
-# total when a trailing 'a.rate' is supplied) and returns the per-interval
-# accrual proportions, so every arm can be generated over a common accrual
-# window by passing the completed breakpoints together with these proportions as
-# a fully specified 'a.prop'. This mirrors the accrual resolution of the
-# single-endpoint path and is deliberately self-contained so the two-group path
-# is left byte-identical.
-resolve_karm_accrual <- function(n_total, a.time, a.rate, a.prop) {
-  n_int_time <- length(a.time) - 1L
-  acc_tol    <- 1e-8 * max(1, n_total)
-  use_rate   <- !is.null(a.rate)
-  use_prop   <- !is.null(a.prop)
-  if (use_rate == use_prop) stop("Supply exactly one of 'a.rate' and 'a.prop'")
-  if (length(a.time) < 2L) stop("'a.time' must have at least two elements")
-  if (any(diff(a.time) <= 0)) stop("'a.time' must be strictly increasing")
-
-  if (use_rate) {
-    if (any(a.rate <= 0)) stop("All 'a.rate' values must be positive")
-    if (length(a.rate) == n_int_time) {
-      implied <- sum(a.rate * diff(a.time))
-      if (abs(implied - n_total) > acc_tol) {
-        stop("'a.rate' implies ", round(implied, 4), " subjects over the ",
-             "accrual period but sum(n) is ", n_total, ".")
-      }
-      a.time_full <- a.time
-    } else if (length(a.rate) == n_int_time + 1L) {
-      bounded <- if (n_int_time >= 1L) {
-        sum(a.rate[seq_len(n_int_time)] * diff(a.time))
-      } else {
-        0
-      }
-      remaining <- n_total - bounded
-      if (remaining <= 0) {
-        stop("The specified accrual intervals already accrue ", round(bounded, 4),
-             " subjects, at least sum(n) = ", n_total, ".")
-      }
-      final_dur   <- remaining / a.rate[length(a.rate)]
-      a.time_full <- c(a.time, a.time[length(a.time)] + final_dur)
-    } else {
-      stop("'a.rate' must have length equal to length(a.time) - 1 or length(a.time)")
-    }
-    weights_a <- a.rate * diff(a.time_full)
-  } else {
-    if (any(a.prop <= 0)) stop("All 'a.prop' values must be positive")
-    if (length(a.prop) != n_int_time) {
-      stop("'a.prop' must have length equal to length(a.time) - 1")
-    }
-    a.time_full <- a.time
-    weights_a   <- as.numeric(a.prop)
-  }
-  list(a.time_full = a.time_full, a_int_prob = weights_a / sum(weights_a))
-}
-
-# ------------------------------------------------------------------ #
-#  Internal wrapper: multi-arm (K > 2) simulation
-# ------------------------------------------------------------------ #
-# Generates each of the K arms with the validated single-group path of
-# simdata_fast (a scalar 'n' and a non-list hazard), sharing a common accrual
-# window supplied as fully specified proportions, and stacks the arms into one
-# data frame with a 'group' column labeled 1 to K in the order of 'n'. The master
-# seed is set by the caller and the arms consume the same dqrng stream in order,
-# so the result is reproducible from 'seed'. Subgroups and the illness-death
-# model are not supported here.
-simdata_fast_karm <- function(nsim, n, a.time, a.rate, a.prop,
-                              e.hazard, e.median, e.time,
-                              d.hazard, d.median, d.time,
-                              prevalence,
-                              h01.hazard, h01.median,
-                              h02.hazard, h02.median) {
-  K <- length(n)
-
-  if (!is.null(prevalence)) {
-    stop("Multi-arm mode (length(n) > 2) does not support 'prevalence' ",
-         "subgroups.")
-  }
-  # The illness-death model with length(n) > 2 is rejected by simdata_fast()
-  # before this function is called.
-  if (!is.null(e.hazard) && !is.null(e.median)) {
-    stop("Specify exactly one of 'e.hazard' and 'e.median'")
-  }
-  if (is.null(e.hazard) && is.null(e.median)) {
-    stop("One of 'e.hazard' or 'e.median' must be supplied")
-  }
-
-  # Per-arm survival specification: a length-K list, one element per arm.
-  surv_is_median <- is.null(e.hazard)
-  surv_arg       <- if (surv_is_median) e.median else e.hazard
-  if (!is.list(surv_arg) || length(surv_arg) != K) {
-    stop("In multi-arm mode '", if (surv_is_median) "e.median" else "e.hazard",
-         "' must be a list with one element per arm, so its length must equal ",
-         "length(n) = ", K, ".")
-  }
-
-  # Optional per-arm dropout: NULL, a shared scalar or vector, or a length-K list.
-  if (!is.null(d.hazard) && !is.null(d.median)) {
-    stop("Specify at most one of 'd.hazard' and 'd.median'")
-  }
-  drop_is_median <- is.null(d.hazard) && !is.null(d.median)
-  drop_arg       <- if (!is.null(d.hazard)) d.hazard else d.median
-  has_dropout    <- !is.null(drop_arg)
-  if (has_dropout && is.list(drop_arg) && length(drop_arg) != K) {
-    stop("In multi-arm mode a list 'd.hazard' or 'd.median' must have one ",
-         "element per arm, so its length must equal length(n) = ", K, ".")
-  }
-
-  # Resolve the whole-trial accrual once so every arm shares the same accrual
-  # window and shape.
-  acc         <- resolve_karm_accrual(sum(n), a.time, a.rate, a.prop)
-  a.time_full <- acc$a.time_full
-  a_int_prob  <- acc$a_int_prob
-
-  # A possibly per-arm 'e.time' / 'd.time': a list is indexed per arm, anything
-  # else is shared across arms.
-  arm_e_time <- function(g) if (is.list(e.time)) e.time[[g]] else e.time
-  arm_d_time <- function(g) if (is.list(d.time)) d.time[[g]] else d.time
-
-  blocks <- vector("list", K)
-  for (g in seq_len(K)) {
-    args <- list(
-      nsim   = nsim,
-      n      = as.numeric(n[g]),
-      a.time = a.time_full,
-      a.prop = a_int_prob,
-      e.time = arm_e_time(g)
-    )
-    if (surv_is_median) {
-      args$e.median <- surv_arg[[g]]
-    } else {
-      args$e.hazard <- surv_arg[[g]]
-    }
-    if (has_dropout) {
-      dv <- if (is.list(drop_arg)) drop_arg[[g]] else drop_arg
-      if (drop_is_median) args$d.median <- dv else args$d.hazard <- dv
-      args$d.time <- arm_d_time(g)
-    }
-    dfg         <- do.call(simdata_fast, args)
-    dfg$group   <- g
-    blocks[[g]] <- dfg
-  }
-
-  out <- do.call(rbind, blocks)
-  # Group rows by simulation (then by arm) so the output matches the
-  # single-endpoint contract that the analysis path relies on for its skip-sort
-  # fast path.
-  out <- out[order(out$sim, out$group), , drop = FALSE]
-  rownames(out) <- NULL
-  out
 }

@@ -91,7 +91,7 @@ knitr::opts_chunk$set(
 ## ----bench-medsurv------------------------------------------------------------
 # microbenchmark(
 #   fast = medsurv_fast(t_s, e_s, g_s, control = 1, side = 1,
-#                       method = "nph", presorted = TRUE),
+#                       presorted = TRUE),
 #   ref  = nph::nphparams(time = dataset$tte, event = dataset$event,
 #                         group = as.integer(dataset$group == 2),
 #                         param_type = "Q", param_par = 0.5),
@@ -127,5 +127,13 @@ knitr::opts_chunk$set(
 #   ref  = survAH::ah2(time = dataset$tte, status = dataset$event,
 #                      arm = arm, tau = tau),
 #   times = 1000
+# )
+
+## ----bench-chain--------------------------------------------------------------
+# system.time(
+#   simdata_fast(nsim = 10000, n = c(300, 300), a.time = c(0, 12),
+#                a.rate = 600 / 12, e.median = list(12, 18), seed = 1) |>
+#     analysis_fast(control = 1, event.looks = c(300, 450),
+#                   stat = c("logrank", "rmst"), tau = 18, side = 1)
 # )
 

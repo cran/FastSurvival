@@ -24,17 +24,17 @@ The benchmark code is shown but not executed when the vignette is built,
 because timing many microbenchmark replicates would exceed the build-time
 limits. To reproduce the numbers, run the code blocks interactively. The same
 code is collected in the `tools/benchmark_speed.R` script of the package's
-GitHub repository.
+GitHub repository, which writes its results to `tools/benchmarks/`; the
+table below is written from them by `tools/update_speed_table.R`.
 
 The reported figures are median times of 1,000 microbenchmark replicates,
-measured on 2026-09-29 with R 4.6.0 on Windows 11 (x86_64) for the data set of
+measured on 2026-11-15 with R 4.6.1 on Windows 11 (x86_64) for the data set of
 500 subjects below, all of whom have an event. The FastSurvival functions are
 timed on presorted input, so the single sort of the data is excluded from
 their times, whereas the reference functions sort internally; in a simulation
-loop the sort is paid once per data set. `coxph_fast()` computes a closed-form
-approximation of the Cox estimate (the Pike-Halley Estimator) rather than the
-iterative maximum partial likelihood estimate, so its row compares two
-estimators of the same quantity. Absolute timings depend on hardware, sample
+loop the sort is paid once per data set. `coxph_fast()` computes the same
+maximum partial likelihood estimate as `coxph()`, by Newton-Raphson iteration
+on the counts at the distinct event times. Absolute timings depend on hardware, sample
 size, and event rate, so the ratios matter more than the raw values.
 
 ```{r load}
@@ -170,10 +170,14 @@ microbenchmark(
 
 # medsurv_fast vs nph::nphparams
 
+Both compute the difference in median survival time with a standard error
+and a test, but with different variance estimators (see `?medsurv_fast`), so
+only the computing time is compared.
+
 ```{r bench-medsurv}
 microbenchmark(
   fast = medsurv_fast(t_s, e_s, g_s, control = 1, side = 1,
-                      method = "nph", presorted = TRUE),
+                      presorted = TRUE),
   ref  = nph::nphparams(time = dataset$tte, event = dataset$event,
                         group = as.integer(dataset$group == 2),
                         param_type = "Q", param_par = 0.5),
@@ -270,18 +274,18 @@ nphsim was not installed when the table was produced.
 
 | Function | Replaces | Approximate speed gain |
 |----------|----------|------------------------|
-| `survfit_fast()` | `survfit()` + `summary()` at one time point | ~40x |
+| `survfit_fast()` | `survfit()` + `summary()` at one time point | ~30x |
 | `survdiff_fast()` | `survdiff()` | ~25x |
-| `coxph_fast()` | `coxph()` (point estimate + Wald CI) | ~35x |
-| `rmst_fast()` | `survRM2::rmst2()` | ~35x |
-| `survdiff_fast(weight = "fh")` | `nph::logrank.test()` | ~300x |
-| `wmst_fast()` | `survWMST::wmst()` | ~900x |
-| `milestone_fast()` | `survfit()` + `summary()` at a milestone | ~20x |
+| `coxph_fast()` | `coxph()` (point estimate + Wald CI) | ~25x |
+| `rmst_fast()` | `survRM2::rmst2()` | ~30x |
+| `survdiff_fast(weight = "fh")` | `nph::logrank.test()` | ~250x |
+| `wmst_fast()` | `survWMST::wmst()` | ~750x |
+| `milestone_fast()` | `survfit()` + `summary()` at a milestone | ~15x |
 | `medsurv_fast()` | `nph::nphparams()` | ~35x |
-| `maxcombo_fast()` | `nph::logrank.maxtest()` | ~350x |
-| `rmw_fast()` | `nphRCT::wlrt()` (two components) | ~75x |
-| `ahsw_fast()` | `survAH::ah2()` | ~450x |
-| `ahr_fast()` | `AHR::ahrKM()` | ~200x |
+| `maxcombo_fast()` | `nph::logrank.maxtest()` | ~300x |
+| `rmw_fast()` | `nphRCT::wlrt()` (two components) | ~80x |
+| `ahsw_fast()` | `survAH::ah2()` | ~400x |
+| `ahr_fast()` | `AHR::ahrKM()` | ~150x |
 
 # Why it is faster
 
@@ -314,6 +318,19 @@ on the order of one second. The max-combo p-values, one multivariate normal inte
 per trial and look, take most of the computing time; when only the decisions at
 given nominal levels are needed, the `mc.alpha` argument of `analysis_fast()`
 restricts the integration to the p-values near those levels.
+
+A whole study written as one chain with the native pipe is timed in the same
+way, for example for 10,000 trials with the log-rank and RMST statistics at
+two event-driven looks:
+
+```{r bench-chain}
+system.time(
+  simdata_fast(nsim = 10000, n = c(300, 300), a.time = c(0, 12),
+               a.rate = 600 / 12, e.median = list(12, 18), seed = 1) |>
+    analysis_fast(control = 1, event.looks = c(300, 450),
+                  stat = c("logrank", "rmst"), tau = 18, side = 1)
+)
+```
 
 # References
 
