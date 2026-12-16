@@ -106,7 +106,7 @@ test_that("simdata_fast: multi-arm output feeds the pairwise analysis path", {
   expect_true(all(res$logrank.p >= 0 & res$logrank.p <= 1))
 })
 
-test_that("simdata_fast: multi-arm rejects unsupported combinations", {
+test_that("simdata_fast: multi-arm subgroups and illness-death use one enrollment stream", {
   base_args <- list(
     nsim     = 10,
     n        = c(20, 20, 20),
@@ -116,19 +116,25 @@ test_that("simdata_fast: multi-arm rejects unsupported combinations", {
     seed     = 707
   )
 
-  # Subgroups are not supported in multi-arm mode.
-  bad_prev <- base_args
-  bad_prev$prevalence <- c(0.5, 0.5)
-  expect_error(do.call(simdata_fast, bad_prev), "does not support 'prevalence'")
+  # Subgroups in multi-arm mode (an error in 2.0.0) are generated in one
+  # enrollment stream per simulated trial.
+  with_prev <- base_args
+  with_prev$prevalence <- c(0.5, 0.5)
+  d <- do.call(simdata_fast, with_prev)
+  expect_equal(nrow(d), 10L * 60L)
+  expect_true(all(table(d$sim, d$group) == 20L))
+  expect_setequal(unique(d$subgroup), 1:2)
 
-  # The illness-death model is two-group only. The check comes before the
-  # one that rejects 'e.median' together with the illness-death model.
-  bad_id <- base_args
-  bad_id$h01.median <- list(8, 10, 12)
-  bad_id$h02.median <- list(24, 28, 32)
-  expect_error(do.call(simdata_fast, bad_id), "which is two-group")
-  bad_id$e.median <- NULL
-  expect_error(do.call(simdata_fast, bad_id), "which is two-group")
+  # The illness-death model (an error in 2.0.0): 'e.median' cannot be
+  # combined with it, and without it the data have the two endpoints.
+  with_id <- base_args
+  with_id$h01.median <- list(8, 10, 12)
+  with_id$h02.median <- list(24, 28, 32)
+  expect_error(do.call(simdata_fast, with_id), "not 'e.hazard' / 'e.median'")
+  with_id$e.median <- NULL
+  d2 <- do.call(simdata_fast, with_id)
+  expect_true(all(c("e1_tte", "e2_tte", "intermediate") %in% names(d2)))
+  expect_equal(sort(unique(d2$group)), 1:3)
 })
 
 test_that("simdata_fast: length(n) > 2 without a per-arm list gives the length error", {

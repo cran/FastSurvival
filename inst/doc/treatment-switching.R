@@ -107,7 +107,7 @@ h02 <- log(2) / 30
 h12 <- log(2) / 12
 n_rep <- 10
 big <- simdata_fast(
-  nsim = n_rep, n = c(2000, 2000), a.time = c(0, 12), a.rate = 4000 / 12,
+  nsim = n_rep, n = c(1000, 1000), a.time = c(0, 12), a.rate = 2000 / 12,
   h01.hazard = list(h01, h01 / f), h02.hazard = list(h02, h02 / f),
   h12.hazard = list(h12, h12 / f), seed = 7
 ) |>
@@ -144,7 +144,7 @@ round(c(true_psi = -log(f), mean_estimate = mean(psi_hat, na.rm = TRUE),
         se_of_mean = sd(psi_hat, na.rm = TRUE) / sqrt(sum(!is.na(psi_hat)))), 4)
 
 ## ----rules--------------------------------------------------------------------
-df_rules <- simdata_fast(
+rules <- list(
   nsim              = nsim,
   n                 = c(300, 300),
   a.time            = c(0, 18),
@@ -160,6 +160,7 @@ df_rules <- simdata_fast(
   d.hazard          = -log(1 - 0.05) / 12,
   seed              = seed
 )
+df_rules <- do.call(simdata_fast, rules)
 
 # Kind of switch in the control group, from the switch time and the time of
 # leaving the progression-free state
@@ -171,9 +172,29 @@ kind <- ifelse(ctl$switched == 0, "no switch",
                              "at progression", "after progression")))
 round(prop.table(table(kind)), 3)
 
+## ----rules-diagram, fig.width = 8, fig.height = 6-----------------------------
+statediagram_fast(rules) |> plot(group = 1)
+
 ## ----rules-os-----------------------------------------------------------------
 r_rules <- os_final(df_rules)
 c(control_switched = round(mean(ctl$switched == 1), 3),
   OS_power         = round(mean(r_rules$logrank.p <= 0.025, na.rm = TRUE), 3),
   mean_HR          = round(exp(mean(r_rules$cox.coef, na.rm = TRUE)), 3))
+
+## ----rules-start--------------------------------------------------------------
+rules_post  <- modifyList(rules, list(h0s.hazard = NULL, e1.censor.switch = NULL))
+rules_start <- modifyList(rules_post, list(switch.start = 24, d1.hazard = 0.01))
+sets <- list("at and after progression" = rules_post,
+             "switch.start = 24, d1.hazard = 0.01" = rules_start)
+do.call(rbind, lapply(names(sets), function(nm) {
+  d <- do.call(simdata_fast, sets[[nm]])
+  ctl_d <- d[d$group == 1, ]
+  r <- os_final(d)
+  data.frame(
+    rules              = nm,
+    control_switched   = round(mean(ctl_d$switched == 1), 3),
+    control_PFS_events = round(mean(ctl_d$e1_event == 1), 3),
+    OS_power           = round(mean(r$logrank.p <= 0.025, na.rm = TRUE), 3)
+  )
+}))
 

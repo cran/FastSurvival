@@ -1,0 +1,5 @@
+Reference data of inst/validation/validate_adapt.R (E8), written by tools/adapt/cyclic_order.py of the development repository.
+Date: 2026-12-01
+Python 3.13.18, numpy 2.5.3, scipy 1.18.1
+Settings: 100000 trials per design, scenario and order, seed 20261201 (numpy default_rng)
+MD5 daf961204d8d2cd1d2eadf2beb73f859 adapt_cyclic_order.csv

@@ -187,7 +187,7 @@
 #'   microbenchmark::microbenchmark(
 #'     coxph_fast = coxph_fast(ovarian$futime, ovarian$fustat, ovarian$rx, 1),
 #'     coxph      = coxph(Surv(futime, fustat) ~ rx, data = ovarian),
-#'     times = 1000
+#'     times = 100
 #'   )
 #' }
 #' }

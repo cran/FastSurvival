@@ -17,7 +17,8 @@ pairwise_fast(
   cutoff.looks = NULL,
   tte.col = "tte",
   event.col = "event",
-  ...
+  ...,
+  cutoff.by = c("primary", "each")
 )
 }
 \arguments{
@@ -70,6 +71,13 @@ with the observed time to event. Defaults to \code{"tte"}, as in
 \item{...}{Further arguments passed to \code{\link{analysis_fast}}, such as
 \code{side}, \code{conf.level}, \code{tau}, \code{rho}, and \code{gamma}.
 The argument \code{by.subgroup} is not supported.}
+
+\item{cutoff.by}{With \code{event.looks}, how the cutoffs of the contrasts
+are determined: \code{"primary"} (default) analyzes every contrast at the
+cutoffs of the primary contrast, and \code{"each"} analyzes each contrast
+at the cutoffs given by the events of its own two arms. \code{"each"}
+cannot be used with \code{time.looks} or \code{cutoff.looks}. It follows
+\code{...} and is matched only by its full name.}
 }
 \value{
 A data frame with one row per contrast, look, and simulation. The
@@ -106,6 +114,13 @@ look is marked with \code{reached = FALSE}, and its counts and statistics are
 \code{NA} for every contrast. The shared cutoffs are computed by \code{\link{cutoff_fast}} on the
 events of the control and primary arms.
 
+With \code{event.looks} and \code{cutoff.by = "each"}, each contrast is
+instead analyzed at its own cutoffs, the calendar times of the requested
+event counts of the control arm and that experimental arm, so that the
+contrasts are analyzed at different calendar times (\code{primary} is not
+needed and is ignored). A look whose target is not reached in a simulation
+is marked with \code{reached = FALSE} for that contrast only.
+
 With \code{cutoff.looks}, every contrast is analyzed at the supplied
 per-simulation calendar cutoffs, for example those returned by
 \code{\link{cutoff_fast}} for a combination of event and calendar-time rules.
@@ -119,7 +134,7 @@ output therefore never crosses a boundary.
 The Bonferroni option multiplies each p-value by the number of contrasts and
 caps it at one, controlling the family-wise error rate across the
 control-versus-arm comparisons at each look. Multiplicity across looks is a
-separate matter handled by group-sequential boundaries in
+separate matter handled by group sequential boundaries in
 \code{\link{simsummary_fast}}, not by this adjustment; given the output of
 this function, \code{simsummary_fast} summarizes each arm separately (the
 Bonferroni-adjusted p-values can be used there through
@@ -153,6 +168,11 @@ head(pw)
 pw2 <- pairwise_fast(dfk, control = 1, event.looks = 200, primary = 3,
                      stat = "logrank", side = 1, adjust = "bonferroni")
 head(pw2)
+
+# Each contrast at the 200th event of its own two arms.
+pw3 <- pairwise_fast(dfk, control = 1, event.looks = 200, cutoff.by = "each",
+                     stat = "logrank", side = 1)
+tapply(pw3$cutoff, pw3$arm, mean)
 
 # A cutoff rule given as a function of the data, in a chain with the
 # native pipe

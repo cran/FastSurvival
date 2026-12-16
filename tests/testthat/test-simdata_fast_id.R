@@ -712,3 +712,155 @@ test_that("simdata_fast (illness-death): the switching rules are checked", {
                  e.hazard = 0.1, h1s.hazard = 0.02),
     "used only with the illness-death model")
 })
+
+test_that("simdata_fast (illness-death): d.dist gives the distribution functions of R", {
+  base <- list(nsim = 10, n = c(100, 100), a.time = c(0, 6), a.rate = 200 / 6,
+               h01.hazard = list(0.10, 0.07), h02.hazard = list(0.03, 0.02),
+               h12.hazard = list(0.08, 0.06), seed = 81)
+  # The unit exponential draws E of the dropout (the path without the rules
+  # of 2.1.0): the dropout times with hazard 1
+  d_e <- do.call(simdata_fast, c(base, list(d.hazard = 1)))
+  a <- ifelse(d_e$group == 1, 0.8, 1.5)
+  b <- ifelse(d_e$group == 1, 30, 50)
+  keep <- c("sim", "group", "accrual_time", "e1_surv_time", "e2_surv_time")
+  for (dist in c("weibull", "lognormal", "loglogistic")) {
+    d <- do.call(simdata_fast, c(base, list(d.dist = dist,
+                                            d.shape = list(0.8, 1.5),
+                                            d.scale = list(30, 50))))
+    expect_identical(names(d), id_cols)
+    s <- switch(dist,
+      weibull = stats::pweibull(d$dropout_time, a, b, lower.tail = FALSE),
+      lognormal = stats::plnorm(d$dropout_time, log(b), a, lower.tail = FALSE),
+      loglogistic = 1 / (1 + (d$dropout_time / b)^a))
+    expect_equal(s, exp(-d_e$dropout_time), tolerance = 1e-10)
+    expect_identical(d[keep], d_e[keep])
+    expect_true(all(d$e1_tte == pmin(d$e1_surv_time, d$dropout_time)))
+    expect_true(all(d$e2_tte == pmin(d$e2_surv_time, d$dropout_time)))
+  }
+  # Shape 1 and scale b give the exponential dropout with hazard 1 / b
+  d_w <- do.call(simdata_fast, c(base, list(d.dist = "weibull", d.shape = 1,
+                                            d.scale = list(16, 32))))
+  d_x <- do.call(simdata_fast, c(base, list(d.hazard = list(1 / 16, 1 / 32))))
+  expect_identical(d_w[keep], d_x[keep])
+  expect_equal(d_w, d_x, tolerance = 1e-14)
+})
+
+test_that("simdata_fast (illness-death): d.dist with subgroups, switching and d1.*", {
+  base <- list(nsim = 10, n = c(100, 100), a.time = c(0, 6), a.rate = 200 / 6,
+               h01.hazard = list(list(0.10, 0.05), 0.07), h02.hazard = 0.03,
+               switch.prop = list(0.4, 0), h12.switch.hazard = 0.04,
+               d1.hazard = 0.02, prevalence = c(0.4, 0.6), seed = 82)
+  d_e <- do.call(simdata_fast, c(base, list(d.hazard = 1)))
+  d <- do.call(simdata_fast, c(base, list(d.dist = "loglogistic",
+                                          d.shape = list(list(1.2, 2), 1.5),
+                                          d.scale = 40)))
+  a <- ifelse(d$group == 1, c(1.2, 2)[d$subgroup], 1.5)
+  expect_equal(1 / (1 + (d$dropout_time / 40)^a), exp(-d_e$dropout_time),
+               tolerance = 1e-10)
+  # The draws before and after the dropout are those of the call with the
+  # exponential dropout
+  keep <- c("sim", "group", "subgroup", "accrual_time", "e1_dropout_time")
+  expect_identical(d[keep], d_e[keep])
+  expect_true(all(d$e2_tte == pmin(d$e2_surv_time, d$dropout_time)))
+})
+
+test_that("simdata_fast (illness-death): gumbel.theta gives the Gumbel copula of the latent times", {
+  base <- list(nsim = 20, n = c(100, 100), a.time = c(0, 6), a.rate = 200 / 6,
+               d.hazard = 0.02, d1.hazard = 0.01, seed = 83)
+  run <- function(...) do.call(simdata_fast, c(base, list(...)))
+  # The unit exponential draws E1 and E2 of the latent times (theta = 1): E1
+  # with a negligible hazard of the terminal event, and E2, the latent time
+  # of the terminal event with hazard 1
+  e01 <- run(h01.hazard = 1, h02.hazard = 1e-300, gumbel.theta = 1)$e1_surv_time
+  e02 <- run(h01.hazard = 1, h02.hazard = 1, gumbel.theta = 1)$e2_surv_time
+  hz <- list(h01.hazard = list(0.10, 0.07), h02.hazard = list(0.03, 0.04))
+  d0 <- do.call(run, hz)
+  d <- do.call(run, c(hz, list(gumbel.theta = list(1.5, 3))))
+  expect_identical(names(d), names(d0))
+  keep <- c("sim", "group", "accrual_time", "dropout_time", "e1_dropout_time")
+  expect_identical(d[keep], d0[keep])
+  expect_true(all(d$switched == 0L) && all(is.na(d$switch_time)))
+  a <- ifelse(d$group == 1, 0.10, 0.07)
+  b <- ifelse(d$group == 1, 0.03, 0.04)
+  th <- ifelse(d$group == 1, 1.5, 3)
+  # H01(T01) = (E1 / V)^(1 / theta) and H02(T02) = (E2 / V)^(1 / theta): the
+  # order of the latent times does not depend on V, and V cancels in the
+  # ratio of the cumulative hazards of a subject with the intermediate event
+  expect_equal(as.integer(d$intermediate),
+               as.integer(e01^(1 / th) / a < e02^(1 / th) / b))
+  p <- d$intermediate == 1L
+  expect_true(any(p) && any(!p))
+  expect_equal(th[p] * (log(a[p] * d$e1_surv_time[p]) - log(b[p] * d$e2_surv_time[p])),
+               log(e01[p]) - log(e02[p]), tolerance = 1e-10)
+  expect_identical(d$e1_surv_time[!p], d$e2_surv_time[!p])
+  v <- e02 / (b * d$e2_surv_time)^th
+  expect_true(all(is.finite(v) & v > 0))
+  expect_true(all(d$e1_tte == pmin(d$e1_surv_time, d$dropout_time,
+                                    d$e1_dropout_time)))
+  expect_true(all(d$e2_tte == pmin(d$e2_surv_time, d$dropout_time)))
+  # theta = 1: the latent times of the model without the copula and without
+  # h12.* (h12 = h02)
+  d1 <- do.call(run, c(hz, list(gumbel.theta = 1)))
+  k1 <- c(keep, "e1_surv_time", "e1_tte", "e1_event", "intermediate")
+  expect_identical(d1[k1], d0[k1])
+  p1 <- d0$intermediate == 0L
+  expect_identical(d1$e2_surv_time[p1], d0$e2_surv_time[p1])
+  # With theta = 1, T02 = E2 / h02
+  expect_equal((b * d1$e2_surv_time) / e02, rep(1, length(e02)), tolerance = 1e-12)
+})
+
+test_that("simdata_fast (illness-death): gumbel.theta with piecewise hazards and subgroups", {
+  base <- list(nsim = 20, n = 200, a.time = c(0, 6), a.rate = 200 / 6,
+               prevalence = c(0.4, 0.6), seed = 84)
+  run <- function(...) do.call(simdata_fast, c(base, list(...)))
+  e01 <- run(h01.hazard = 1, h02.hazard = 1e-300, gumbel.theta = 1)$e1_surv_time
+  e02 <- run(h01.hazard = 1, h02.hazard = 1, gumbel.theta = 1)$e2_surv_time
+  # One group: a list is per subgroup cell
+  d <- run(h01.hazard = c(0.10, 0.05), h01.time = c(0, 6, Inf),
+           h02.hazard = 0.03, gumbel.theta = list(2, 1.2))
+  expect_true("subgroup" %in% names(d))
+  th <- c(2, 1.2)[d$subgroup]
+  H01 <- function(t) 0.10 * pmin(t, 6) + 0.05 * pmax(t - 6, 0)
+  v <- e02 / (0.03 * d$e2_surv_time)^th
+  expect_true(all(is.finite(v) & v > 0))
+  p <- d$intermediate == 1L
+  expect_true(any(p) && any(!p))
+  expect_equal(H01(d$e1_surv_time[p])^th[p] * v[p], e01[p], tolerance = 1e-10)
+  # Without the intermediate event, T01 is not before T02
+  expect_true(all(H01(d$e2_surv_time[!p])^th[!p] * v[!p] <= e01[!p] * (1 + 1e-10)))
+  expect_identical(d$e1_surv_time[!p], d$e2_surv_time[!p])
+})
+
+test_that("simdata_fast (illness-death): gumbel.theta input validation", {
+  ib <- list(nsim = 2, n = c(20, 20), a.time = c(0, 1), a.prop = 1,
+             h01.hazard = 0.1, h02.hazard = 0.05)
+  err <- function(extra, msg, ...) {
+    expect_error(do.call(simdata_fast, c(ib, extra)), msg, ...)
+  }
+  cb <- "'gumbel.theta' cannot be combined with 'h12.*'"
+  err(list(gumbel.theta = 2, h12.hazard = 0.1), cb, fixed = TRUE)
+  err(list(gumbel.theta = 2, h12.median = 5), cb, fixed = TRUE)
+  err(list(gumbel.theta = 2, h12.time = c(0, Inf)), cb, fixed = TRUE)
+  err(list(gumbel.theta = 2, switch.prop = 0.3, h12.switch.hazard = 0.1), cb,
+      fixed = TRUE)
+  err(list(gumbel.theta = 2, h1s.hazard = 0.1, h12.switch.hazard = 0.1), cb,
+      fixed = TRUE)
+  err(list(gumbel.theta = 2, h0s.hazard = 0.1, h12.switch.hazard = 0.1), cb,
+      fixed = TRUE)
+  err(list(gumbel.theta = 2, switch.clock = "forward"), cb, fixed = TRUE)
+  err(list(gumbel.theta = 2, switch.start = 3), cb, fixed = TRUE)
+  err(list(gumbel.theta = 0.5), "single number of at least 1")
+  err(list(gumbel.theta = NA_real_), "single number of at least 1")
+  err(list(gumbel.theta = c(2, 3)), "single number of at least 1")
+  err(list(gumbel.theta = list(2, 0.9)), "single number of at least 1")
+  err(list(gumbel.theta = list(2, NULL)), "single number of at least 1")
+  err(list(gumbel.theta = list(2, 2, 2)), "list of length 2")
+  expect_error(
+    simdata_fast(nsim = 2, n = 50, a.time = c(0, 1), a.prop = 1,
+                 e.hazard = 0.1, gumbel.theta = 2),
+    "'gumbel.theta' is used only with the illness-death model", fixed = TRUE)
+  expect_error(
+    simdata_fast(nsim = 2, n = 50, a.time = c(0, 1), a.prop = 1,
+                 e.hazard = 0.1, gumbel.theta = 2, adaptable = TRUE),
+    "'gumbel.theta' is used only with the illness-death model", fixed = TRUE)
+})

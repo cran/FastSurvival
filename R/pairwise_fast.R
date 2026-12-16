@@ -25,6 +25,13 @@
 #' \code{NA} for every contrast. The shared cutoffs are computed by \code{\link{cutoff_fast}} on the
 #' events of the control and primary arms.
 #'
+#' With \code{event.looks} and \code{cutoff.by = "each"}, each contrast is
+#' instead analyzed at its own cutoffs, the calendar times of the requested
+#' event counts of the control arm and that experimental arm, so that the
+#' contrasts are analyzed at different calendar times (\code{primary} is not
+#' needed and is ignored). A look whose target is not reached in a simulation
+#' is marked with \code{reached = FALSE} for that contrast only.
+#'
 #' With \code{cutoff.looks}, every contrast is analyzed at the supplied
 #' per-simulation calendar cutoffs, for example those returned by
 #' \code{\link{cutoff_fast}} for a combination of event and calendar-time rules.
@@ -38,7 +45,7 @@
 #' The Bonferroni option multiplies each p-value by the number of contrasts and
 #' caps it at one, controlling the family-wise error rate across the
 #' control-versus-arm comparisons at each look. Multiplicity across looks is a
-#' separate matter handled by group-sequential boundaries in
+#' separate matter handled by group sequential boundaries in
 #' \code{\link{simsummary_fast}}, not by this adjustment; given the output of
 #' this function, \code{simsummary_fast} summarizes each arm separately (the
 #' Bonferroni-adjusted p-values can be used there through
@@ -85,6 +92,12 @@
 #'   \code{\link{analysis_fast}} and \code{\link{cutoff_fast}}.
 #' @param event.col A single character string naming the column of
 #'   \code{data} with the event indicator. Defaults to \code{"event"}.
+#' @param cutoff.by With \code{event.looks}, how the cutoffs of the contrasts
+#'   are determined: \code{"primary"} (default) analyzes every contrast at the
+#'   cutoffs of the primary contrast, and \code{"each"} analyzes each contrast
+#'   at the cutoffs given by the events of its own two arms. \code{"each"}
+#'   cannot be used with \code{time.looks} or \code{cutoff.looks}. It follows
+#'   \code{...} and is matched only by its full name.
 #' @param ... Further arguments passed to \code{\link{analysis_fast}}, such as
 #'   \code{side}, \code{conf.level}, \code{tau}, \code{rho}, and \code{gamma}.
 #'   The argument \code{by.subgroup} is not supported.
@@ -119,6 +132,11 @@
 #'                      stat = "logrank", side = 1, adjust = "bonferroni")
 #' head(pw2)
 #'
+#' # Each contrast at the 200th event of its own two arms.
+#' pw3 <- pairwise_fast(dfk, control = 1, event.looks = 200, cutoff.by = "each",
+#'                      stat = "logrank", side = 1)
+#' tapply(pw3$cutoff, pw3$arm, mean)
+#'
 #' # A cutoff rule given as a function of the data, in a chain with the
 #' # native pipe
 #' dfk |>
@@ -136,8 +154,10 @@ pairwise_fast <- function(data, control,
                           stat = "logrank",
                           adjust = c("none", "bonferroni"),
                           p.col = NULL, cutoff.looks = NULL,
-                          tte.col = "tte", event.col = "event", ...) {
+                          tte.col = "tte", event.col = "event", ...,
+                          cutoff.by = c("primary", "each")) {
   adjust <- match.arg(adjust)
+  cutoff.by <- match.arg(cutoff.by)
   dots <- list(...)
   if (isTRUE(dots$by.subgroup)) {
     stop("pairwise_fast() does not support 'by.subgroup'; it compares each arm ",
@@ -168,6 +188,11 @@ pairwise_fast <- function(data, control,
   if (has_event + has_time + has_cutoff != 1L) {
     stop("Supply exactly one of 'event.looks', 'time.looks', or ",
          "'cutoff.looks'.")
+  }
+  each <- identical(cutoff.by, "each")
+  if (each && !has_event) {
+    stop("'cutoff.by = \"each\"' requires 'event.looks'; with 'time.looks' ",
+         "or 'cutoff.looks' every contrast is analyzed at the same cutoffs.")
   }
 
   groups <- sort(unique(data$group))
@@ -231,7 +256,7 @@ pairwise_fast <- function(data, control,
   }
 
   # ---- Event-driven: the primary contrast defines the shared cutoff ---------
-  if (has_event) {
+  if (has_event && !each) {
     if (is.null(primary)) {
       stop("With 'event.looks', 'primary' must name the experimental arm whose ",
            "event-driven analysis defines the shared calendar cutoff.")
@@ -251,8 +276,17 @@ pairwise_fast <- function(data, control,
   # ---- Per-simulation cutoffs shared by every contrast ----------------------
   id_cols <- c("arm", "sim", "look", "look.value", "cutoff", "reached")
   blocks <- lapply(arms, function(j) {
-    sub <- data[data$group %in% c(control, j), , drop = FALSE]
-    res <- analysis_fast(sub, control = control, cutoff.looks = cutoff.looks,
+    in_j <- data$group %in% c(control, j)
+    sub  <- data[in_j, , drop = FALSE]
+    # With cutoff.by = "each", the cutoffs of the contrast come from the
+    # events of its own two arms.
+    cut_j <- if (each) {
+      cutoff_fast(data, event.looks = event.looks, event.subset = in_j,
+                  tte.col = tte.col, event.col = event.col)
+    } else {
+      cutoff.looks
+    }
+    res <- analysis_fast(sub, control = control, cutoff.looks = cut_j,
                          stat = stat, tte.col = tte.col,
                          event.col = event.col, ...)
     out_j <- cbind(arm = j, res)

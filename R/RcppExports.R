@@ -120,6 +120,10 @@ combo_logrank_core <- function(time_sorted, event_sorted, j_sorted, rho_vec, gam
     .Call(`_FastSurvival_combo_logrank_core`, time_sorted, event_sorted, j_sorted, rho_vec, gamma_vec)
 }
 
+condpower_core <- function(z, info_j, info, theta, lower, upper, r) {
+    .Call(`_FastSurvival_condpower_core`, z, info_j, info, theta, lower, upper, r)
+}
+
 #' Core two-group Cox model fit (C++ backend)
 #'
 #' @description
@@ -159,6 +163,14 @@ cox_core <- function(time_sorted, event_sorted, j_sorted, strata_sorted, efron, 
 
 cutoff_core <- function(sim_ptr, accrual, tte, event, count_event, time_looks, target, max_time, min_gap, min_enrolled, min_followup) {
     .Call(`_FastSurvival_cutoff_core`, sim_ptr, accrual, tte, event, count_event, time_looks, target, max_time, min_gap, min_enrolled, min_followup)
+}
+
+graphtest_core <- function(z, time, hyp, look, nlook, keys, bounds, look_back, fut_hyp, fut_bound, rows) {
+    .Call(`_FastSurvival_graphtest_core`, z, time, hyp, look, nlook, keys, bounds, look_back, fut_hyp, fut_bound, rows)
+}
+
+gsbound_core <- function(info, acum, r) {
+    .Call(`_FastSurvival_gsbound_core`, info, acum, r)
 }
 
 #' Core Kaplan-Meier computation (C++ backend)
@@ -313,16 +325,20 @@ rmw_core <- function(time_sorted, event_sorted, j_sorted, s_star) {
     .Call(`_FastSurvival_rmw_core`, time_sorted, event_sorted, j_sorted, s_star)
 }
 
-simdata_core_full <- function(nsim, n_grp, a_time, acc_counts_c, acc_counts_t, n_cell, e_haz_c, e_fin_c, e_cum_c, e_haz_t, e_fin_t, e_cum_t, has_dropout, d_haz_c, d_fin_c, d_cum_c, d_haz_t, d_fin_t, d_cum_t, cum_prev_c, cum_prev_t, level_table_c, level_table_t, sub_names, fixed_alloc, fixed_counts_c, fixed_counts_t) {
-    .Call(`_FastSurvival_simdata_core_full`, nsim, n_grp, a_time, acc_counts_c, acc_counts_t, n_cell, e_haz_c, e_fin_c, e_cum_c, e_haz_t, e_fin_t, e_cum_t, has_dropout, d_haz_c, d_fin_c, d_cum_c, d_haz_t, d_fin_t, d_cum_t, cum_prev_c, cum_prev_t, level_table_c, level_table_t, sub_names, fixed_alloc, fixed_counts_c, fixed_counts_t)
+simdata_core_full <- function(nsim, n_grp, a_time, acc_counts_c, acc_counts_t, n_cell, e_haz_c, e_fin_c, e_cum_c, e_haz_t, e_fin_t, e_cum_t, has_dropout, d_haz_c, d_fin_c, d_cum_c, d_haz_t, d_fin_t, d_cum_t, cum_prev_c, cum_prev_t, level_table_c, level_table_t, sub_names, fixed_alloc, fixed_counts_c, fixed_counts_t, e_dist, e_par_c, e_par_t, d_dist, d_par_c, d_par_t) {
+    .Call(`_FastSurvival_simdata_core_full`, nsim, n_grp, a_time, acc_counts_c, acc_counts_t, n_cell, e_haz_c, e_fin_c, e_cum_c, e_haz_t, e_fin_t, e_cum_t, has_dropout, d_haz_c, d_fin_c, d_cum_c, d_haz_t, d_fin_t, d_cum_t, cum_prev_c, cum_prev_t, level_table_c, level_table_t, sub_names, fixed_alloc, fixed_counts_c, fixed_counts_t, e_dist, e_par_c, e_par_t, d_dist, d_par_c, d_par_t)
 }
 
 simdata_core_id <- function(nsim, n_grp, a_time, acc_counts_c, acc_counts_t, h01_haz_c, h01_fin_c, h01_cum_c, h01_haz_t, h01_fin_t, h01_cum_t, h02_haz_c, h02_fin_c, h02_cum_c, h02_haz_t, h02_fin_t, h02_cum_t, h12_haz_c, h12_fin_c, h12_cum_c, h12_haz_t, h12_fin_t, h12_cum_t, h12s_haz_c, h12s_fin_c, h12s_cum_c, h12s_haz_t, h12s_fin_t, h12s_cum_t, switch_prop_c, switch_prop_t, has_dropout, d_haz_c, d_fin_c, d_cum_c, d_haz_t, d_fin_t, d_cum_t) {
     .Call(`_FastSurvival_simdata_core_id`, nsim, n_grp, a_time, acc_counts_c, acc_counts_t, h01_haz_c, h01_fin_c, h01_cum_c, h01_haz_t, h01_fin_t, h01_cum_t, h02_haz_c, h02_fin_c, h02_cum_c, h02_haz_t, h02_fin_t, h02_cum_t, h12_haz_c, h12_fin_c, h12_cum_c, h12_haz_t, h12_fin_t, h12_cum_t, h12s_haz_c, h12s_fin_c, h12s_cum_c, h12s_haz_t, h12s_fin_t, h12s_cum_t, switch_prop_c, switch_prop_t, has_dropout, d_haz_c, d_fin_c, d_cum_c, d_haz_t, d_fin_t, d_cum_t)
 }
 
-simdata_core_id_sub <- function(nsim, n_grp, a_time, acc_counts_c, acc_counts_t, spec_c, spec_t, has_dropout, cum_prev_c, cum_prev_t, level_table_c, level_table_t, sub_names, fixed_alloc, fixed_counts_c, fixed_counts_t) {
-    .Call(`_FastSurvival_simdata_core_id_sub`, nsim, n_grp, a_time, acc_counts_c, acc_counts_t, spec_c, spec_t, has_dropout, cum_prev_c, cum_prev_t, level_table_c, level_table_t, sub_names, fixed_alloc, fixed_counts_c, fixed_counts_t)
+simdata_core_id_sub <- function(nsim, n_grp, a_time, acc_counts_c, acc_counts_t, spec_c, spec_t, has_dropout, cum_prev_c, cum_prev_t, level_table_c, level_table_t, sub_names, fixed_alloc, fixed_counts_c, fixed_counts_t, has_d1, switch_start) {
+    .Call(`_FastSurvival_simdata_core_id_sub`, nsim, n_grp, a_time, acc_counts_c, acc_counts_t, spec_c, spec_t, has_dropout, cum_prev_c, cum_prev_t, level_table_c, level_table_t, sub_names, fixed_alloc, fixed_counts_c, fixed_counts_t, has_d1, switch_start)
+}
+
+simdata_core_trial <- function(nsim, n_grp, a_time, acc_cum, alloc_method, cum_alloc, n_cell, cum_prev, cell_prob, fixed_alloc, level_table, sub_names, model, cells, has_dropout, has_d1, switch_start, seed, stream, stages) {
+    .Call(`_FastSurvival_simdata_core_trial`, nsim, n_grp, a_time, acc_cum, alloc_method, cum_alloc, n_cell, cum_prev, cell_prob, fixed_alloc, level_table, sub_names, model, cells, has_dropout, has_d1, switch_start, seed, stream, stages)
 }
 
 #' Core stratified log-rank computation on stratum-blocked sorted vectors

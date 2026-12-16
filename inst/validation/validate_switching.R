@@ -1,4 +1,5 @@
-# Validation of the switching rules of simdata_fast() (FastSurvival 2.0.0)
+# Validation of the switching rules of simdata_fast() (FastSurvival 2.0.0,
+# with the censoring of the first endpoint only, d1.*, of 2.1.0 in V12)
 # against the multistate model of DesignComplexSurvival.
 #
 # Run from the package root with the version to be validated installed (for
@@ -28,25 +29,27 @@
 #       Python bounds, with z = (m1 - m2) / sqrt(se1^2 + se2^2).
 # Standard deviations are reported but not judged: simdata_fast() fixes the
 # group sizes and the numbers enrolled per accrual interval, which the Python
-# simulation draws at random. In V12 the Python simulation also has a
-# censoring of PFS only (dropout_pfs = 0.01), so its rows that involve PFS are
-# INFO.
+# simulation draws at random. In V12 both groups have a censoring of PFS only
+# (d1.hazard = 0.01 in simdata_fast(), dropout_pfs = 0.01 in
+# DesignComplexSurvival and in the Python simulation).
 #
 # Verdicts: PASS when |z| <= z_crit, the 1 - 0.01 / (2 m) quantile of the
 # standard normal distribution for the m judged comparisons, so that all of
 # them are PASS with probability 0.99 when the generators agree; EXPLAINED
 # when a reason registered for this script in inst/validation/explained.csv
-# applies (none is registered); FAIL otherwise; INFO for rows not judged.
+# applies (none is registered); FAIL otherwise; INFO for rows not judged
+# (none at present).
 # Self-tests check that the comparisons are not vacuous: data generated with
 # one rule changed must give at least one FAIL against the analytic values of
 # the scenario: the latent quantities of V7 with switch.clock = "reset", of V9
 # with h12.switch.clock = "same", of V10 with switch.aft.factor = 0.6 (the
 # factor of DesignComplexSurvival instead of its inverse), and of V11 with
 # h01.switch.* left at its default, and the PFS events and dropouts of V12
-# with e1.censor.switch = FALSE.
+# with e1.censor.switch = FALSE and without d1.hazard.
 
 if (!"FastSurvival" %in% loadedNamespaces()) library(FastSurvival)
-stopifnot("h1s.hazard" %in% names(formals(FastSurvival::simdata_fast)))
+stopifnot(c("h1s.hazard", "d1.hazard") %in%
+            names(formals(FastSurvival::simdata_fast)))
 t_start <- Sys.time()
 
 val_dir <- file.path("inst", "validation")
@@ -238,6 +241,7 @@ sim_latent <- function(nm, mod = identity, per_batch = 250000L,
   args$a.prop <- 1
   args$d.hazard <- NULL
   args$d.time <- NULL
+  args$d1.hazard <- NULL
   sid <- match(nm, sw_names)
   cnt <- list(control = 0, treatment = 0)
   for (b in seq_len(n_batch)) {
@@ -332,7 +336,6 @@ cmp_python <- function(fs, nm) {
                             "quantity", "endpoint", "group"),
              suffixes = c("", ".ref"))
   stopifnot(nrow(m) == nrow(py))
-  info <- nm == "V12" & grepl("pfs", m$endpoint)
   data.frame(source = "python", scenario = m$scenario,
              hypothesis = m$hypothesis, look_type = m$look_type,
              look = m$look, time = m$time, quantity = m$quantity,
@@ -340,8 +343,7 @@ cmp_python <- function(fs, nm) {
              fs_sd = m$sd, fs_se = m$se, fs_n = m$n, ref_mean = m$mean.ref,
              ref_sd = m$sd.ref, ref_se = m$se.ref, ref_n = m$n.ref,
              z = (m$mean - m$mean.ref) / sqrt(m$se^2 + m$se.ref^2),
-             verdict = ifelse(info, "INFO", ""),
-             note = ifelse(info, "dropout_pfs in the Python simulation", ""),
+             verdict = "", note = "",
              stringsAsFactors = FALSE)
 }
 
@@ -373,6 +375,10 @@ drop_args <- function(a) {
   a$h01.switch.time <- NULL
   a
 }
+drop_d1 <- function(a) {
+  a$d1.hazard <- NULL
+  a
+}
 self <- rbind(
   cmp_latent(sim_latent("V7", set_arg("switch.clock", "reset")), "V7",
              "self-test", "V7 generated with switch.clock = \"reset\""),
@@ -386,6 +392,10 @@ self <- rbind(
                         sim_trials("V12", "alternative",
                                    set_arg("e1.censor.switch", FALSE))),
              "V12", "self-test", "V12 generated with e1.censor.switch = FALSE",
+             endpoints = "pfs"),
+  cmp_events(fs_summary("V12", "alternative",
+                        sim_trials("V12", "alternative", drop_d1)),
+             "V12", "self-test", "V12 generated without d1.hazard",
              endpoints = "pfs"))
 
 judged <- main$verdict != "INFO"
@@ -451,17 +461,18 @@ md <- c(
   paste0("Scenarios: ", paste(sw_names, collapse = ", "),
          " (`switching_scenarios.R`). Simulated trials per hypothesis: 20000",
          " (V8: 4000). Latent quantities: 10^6 subjects per group without",
-         " dropout."),
+         " dropout. In V12 both groups have a censoring of PFS only",
+         " (`d1.hazard = 0.01`, `dropout_pfs` of DesignComplexSurvival and",
+         " of the Python simulation)."),
   "",
   sprintf(paste0("Judged comparisons: %d; critical value z_crit = %.3f (the",
                  " 1 - 0.01 / (2 m) quantile). Largest |z| among the PASS",
                  " rows: %s."), n_judged, z_crit,
           paste(max_pass, collapse = "; ")),
   "",
-  paste0("INFO: the rows of V12 that involve PFS in the comparison with the",
-         " Python simulation, which has a censoring of PFS only",
-         " (dropout_pfs = 0.01) that simdata_fast() does not have.",
-         " EXPLAINED: no reason is registered for this script."),
+  paste0("INFO: none (the rows of V12 that involve PFS, INFO before",
+         " FastSurvival 2.1.0, are judged with d1.hazard). EXPLAINED: no",
+         " reason is registered for this script."),
   "",
   "FAIL rows:",
   "",

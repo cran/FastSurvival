@@ -30,7 +30,7 @@ library(FastSurvival)
 
 # Function families
 
-The package has two families of functions. Collett (2023) gives the
+The package has three families of functions. Collett (2023) gives the
 methodological background of the standard methods they implement.
 
 The estimation and testing functions operate on a single dataset and return
@@ -48,7 +48,9 @@ Kalbfleisch-Prentice average hazard ratio.
 
 The simulation functions support a full simulation study. `simdata_fast()`
 generates individual patient data for one-group, two-group, or multi-arm
-trials.
+trials, and `pfsos_fast()`, `pwexp_fast()`, `mixexp_fast()`, and
+`dropout_fast()` give its arguments from medians, survival probabilities,
+correlations, and proportions of dropout.
 `cutoff_fast()` determines the calendar time of every analysis look in every
 simulated trial from combined event and calendar-time rules.
 `analysis_fast()` performs interim or sequential analyses of the simulated
@@ -58,6 +60,31 @@ treatment switching to the simulated data, at progression or after an interim
 analysis. `pairwise_fast()` compares each experimental arm of a multi-arm
 trial with a shared control. `simsummary_fast()` aggregates the operating characteristics from
 the analysis output against supplied boundaries.
+
+The design and testing functions work with group sequential designs and with
+the simulated trials. `gsspend_fast()` gives the error spending functions,
+`gsbound_fast()` the bounds of a group sequential design, at the planned or the
+observed information, `gsprob_fast()` the
+probabilities of stopping at each look, and `simbound_fast()` bounds from
+trials simulated under the null hypothesis. `zmoments_fast()` estimates the
+moments of the Z statistics of simulated trials, `condpower_fast()` the
+conditional power at an interim look, `eventtime_fast()` the calendar times at
+which numbers of events are reached, and `size_fast()` the number of events,
+sample size, accrual duration, or follow-up for a target power.
+`graph_fast()` defines a graphical multiple testing procedure and
+`graphtest_fast()` applies it with group sequential tests of the hypotheses.
+`adapt_fast()` modifies the simulated trials after an interim analysis, for
+example their sample size or their arms, and `combtest_fast()` applies a
+closed combination test to the modified trials. `statediagram_fast()`
+describes the states and transitions by which `simdata_fast()` generates the
+data.
+
+Several results have a `plot()` method, drawn with base graphics: the
+Kaplan-Meier curves of `kmcurve_fast()`, the scenarios of
+`gen_scenario_fast()`, the operating characteristics of `simsummary_fast()`,
+the bounds of `gsbound_fast()`, the graphs of `graph_fast()` and
+`graphtest_fast()`, and the diagrams of `statediagram_fast()`. The vignettes
+listed at the end show each of them where it is used.
 
 # A minimal example
 
@@ -141,8 +168,9 @@ functions above. *Validation of
 FastSurvival* checks numerical agreement with established packages on a real
 clinical-trial dataset. *Speed comparison* quantifies the performance gain.
 *Group sequential design with the simulation trio* demonstrates
-`simdata_fast()`, `analysis_fast()`, and `simsummary_fast()` against a gsDesign
-reference. Further applied vignettes work the simulation functions through
+`simdata_fast()`, `analysis_fast()`, and `simsummary_fast()` against a
+closed-form reference. *Graphical multiple testing*, *Adaptive designs*, and
+*Design calculations* cover the design and testing functions. Further applied vignettes work the simulation functions through
 nonproportional-hazards, correlated multiple-endpoint, multi-arm,
 multiregional, and treatment-switching settings, and *Using your own data
 generator* analyzes data generated outside the package with the same

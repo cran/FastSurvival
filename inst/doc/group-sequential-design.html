@@ -350,7 +350,9 @@ the trial data, <code>analysis_fast()</code> performs the interim and
 final analyses, and <code>simsummary_fast()</code> aggregates the
 operating characteristics. We reproduce the group sequential design of
 the innovaTV 301 trial and compare the simulated operating
-characteristics with the closed-form values computed with <a href="https://cran.r-project.org/package=gsDesign">gsDesign</a>.</p>
+characteristics with the closed-form values computed with
+<code>gsbound_fast()</code> and <code>gsprob_fast()</code>, whose bounds
+agree with those of <a href="https://cran.r-project.org/package=gsDesign">gsDesign</a>.</p>
 <p>The point is not that simulation replaces the closed-form calculation
 under proportional hazards, where gsDesign and similar packages are
 accurate, but that once the simulation agrees on a case they can handle,
@@ -412,22 +414,34 @@ Cox statistics with a two-sided test, matching the trial.</p>
 <div id="spending-boundaries" class="section level1">
 <h1>Spending boundaries</h1>
 <p>The efficacy boundary is the Lan-DeMets O’Brien-Fleming spending
-function at the planned information fractions. We obtain it from
-gsDesign and convert the upper Z boundaries to two-sided nominal p-value
-boundaries, which is the scale <code>simsummary_fast()</code> consumes
-through its <code>p.col</code> argument.</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>gsd <span class="ot">&lt;-</span> gsDesign<span class="sc">::</span><span class="fu">gsDesign</span>(</span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>  <span class="at">k         =</span> <span class="dv">2</span>,</span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>  <span class="at">timing    =</span> <span class="fu">c</span>(<span class="dv">252</span>, <span class="dv">336</span>) <span class="sc">/</span> <span class="dv">336</span>,</span>
-<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  <span class="at">alpha     =</span> <span class="fl">0.025</span>,</span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>  <span class="at">beta      =</span> <span class="fl">0.1</span>,</span>
-<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>  <span class="at">sfu       =</span> gsDesign<span class="sc">::</span>sfLDOF,</span>
-<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>  <span class="at">test.type =</span> <span class="dv">1</span></span>
-<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>)</span>
-<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a></span>
-<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a>spend_alpha <span class="ot">&lt;-</span> <span class="dv">2</span> <span class="sc">*</span> <span class="fu">pnorm</span>(gsd<span class="sc">$</span>upper<span class="sc">$</span>bound, <span class="at">lower.tail =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a>spend_alpha</span>
-<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="co">#&gt; [1] 0.01929865 0.04424346</span></span></code></pre></div>
+function at the planned information fractions.
+<code>gsbound_fast()</code> computes it, and its column
+<code>nominal.p</code> holds the one-sided nominal p-values of the
+bounds. Doubled, they are the two-sided nominal p-value boundaries, the
+scale on which <code>simsummary_fast()</code> compares the two-sided
+log-rank p-values of the analysis above through its <code>p.col</code>
+argument.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>bnd <span class="ot">&lt;-</span> <span class="fu">gsbound_fast</span>(<span class="at">info.frac =</span> <span class="fu">c</span>(<span class="dv">252</span>, <span class="dv">336</span>) <span class="sc">/</span> <span class="dv">336</span>, <span class="at">alpha =</span> <span class="fl">0.025</span>, <span class="at">sf.eff =</span> <span class="st">&quot;OF&quot;</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>bnd</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="co">#&gt; Group sequential bounds with 2 looks, by the normal approximation</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="co">#&gt;  look info.frac alpha.spent beta.spent upper lower nominal.p</span></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt;     1      0.75    0.009649         NA 2.340  -Inf  0.009649</span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co">#&gt;     2      1.00    0.025000         NA 2.012 2.012  0.022122</span></span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>spend_alpha <span class="ot">&lt;-</span> <span class="dv">2</span> <span class="sc">*</span> bnd<span class="sc">$</span>nominal.p</span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a>spend_alpha</span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="co">#&gt; [1] 0.01929865 0.04424346</span></span></code></pre></div>
+<p>The bounds agree with those of gsDesign.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>gsd <span class="ot">&lt;-</span> gsDesign<span class="sc">::</span><span class="fu">gsDesign</span>(<span class="at">k =</span> <span class="dv">2</span>, <span class="at">timing =</span> <span class="fu">c</span>(<span class="dv">252</span>, <span class="dv">336</span>) <span class="sc">/</span> <span class="dv">336</span>, <span class="at">alpha =</span> <span class="fl">0.025</span>,</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>                          <span class="at">beta =</span> <span class="fl">0.1</span>, <span class="at">sfu =</span> gsDesign<span class="sc">::</span>sfLDOF, <span class="at">test.type =</span> <span class="dv">1</span>)</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>gsd_diff <span class="ot">&lt;-</span> <span class="fu">max</span>(<span class="fu">abs</span>(gsd<span class="sc">$</span>upper<span class="sc">$</span>bound <span class="sc">-</span> bnd<span class="sc">$</span>upper))</span></code></pre></div>
+<p>The largest difference from the bounds of
+<code>gsDesign::gsDesign()</code> is 3e-08 on the Z scale.</p>
+<p><code>plot()</code> draws the bounds. On the hazard ratio scale, with
+the numbers of events at the looks, they are the observed hazard ratios
+at or below which the trial stops for efficacy.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>bnd <span class="sc">|&gt;</span> <span class="fu">plot</span>(<span class="at">scale =</span> <span class="st">&quot;hr&quot;</span>, <span class="at">events =</span> <span class="fu">c</span>(<span class="dv">252</span>, <span class="dv">336</span>))</span></code></pre></div>
+<p><img role="img" src="data:image/png;base64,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" /><!-- --></p>
 </div>
 <div id="operating-characteristics" class="section level1">
 <h1>Operating characteristics</h1>
@@ -435,33 +449,33 @@ through its <code>p.col</code> argument.</p>
 to the simulated log-rank p-values and aggregates the crossing
 probabilities, expected events, expected sample size, and expected
 analysis time across the looks.</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>oc <span class="ot">&lt;-</span> res <span class="sc">|&gt;</span> <span class="fu">simsummary_fast</span>(<span class="at">p.col =</span> <span class="st">&quot;logrank.p&quot;</span>, <span class="at">alpha =</span> spend_alpha)</span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>oc</span>
-<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="co">#&gt; Group-Sequential Operating Characteristics (simsummary_fast)</span></span>
-<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co">#&gt;   Simulations: 10000</span></span>
-<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="co">#&gt;   Boundaries: nominal p-value on &#39;logrank.p&#39;</span></span>
-<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="co">#&gt; Stopping Boundaries: Look by Look</span></span>
-<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Events (s) Sample (n) Nominal p Cum. Cross. Eff.</span></span>
-<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="co">#&gt;     1        0.75      252.0      482.0    0.0193           0.6881</span></span>
-<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="co">#&gt;     2        1.00      336.0      482.0    0.0442           0.9000</span></span>
-<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a><span class="co">#&gt; Events, Sample Size, Dropouts, Pipeline and Analysis Times: Look by Look</span></span>
-<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Sample (n) Events (s) Dropouts (d) Pipeline Analysis Time</span></span>
-<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a><span class="co">#&gt;     1        0.75      482.0      252.0         16.7    213.3         24.83</span></span>
-<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a><span class="co">#&gt;     2        1.00      482.0      336.0         22.3    123.7         32.86</span></span>
-<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a><span class="co">#&gt;  Cross. Eff.</span></span>
-<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a><span class="co">#&gt;       0.6881</span></span>
-<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a><span class="co">#&gt;       0.2119</span></span>
-<span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a><span class="co">#&gt; Overall</span></span>
-<span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a><span class="co">#&gt;   Rejection rate (efficacy):      0.9000</span></span>
-<span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a><span class="co">#&gt;   Expected events at stop:        278.2</span></span>
-<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a><span class="co">#&gt;   Expected sample size at stop:   482.0</span></span>
-<span id="cb5-24"><a href="#cb5-24" tabindex="-1"></a><span class="co">#&gt;   Expected analysis time at stop: 27.31</span></span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>oc <span class="ot">&lt;-</span> res <span class="sc">|&gt;</span> <span class="fu">simsummary_fast</span>(<span class="at">p.col =</span> <span class="st">&quot;logrank.p&quot;</span>, <span class="at">alpha =</span> spend_alpha)</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>oc</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="co">#&gt; Group-Sequential Operating Characteristics (simsummary_fast)</span></span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="co">#&gt;   Simulations: 10000</span></span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a><span class="co">#&gt;   Boundaries: nominal p-value on &#39;logrank.p&#39;</span></span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a><span class="co">#&gt; Stopping Boundaries: Look by Look</span></span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Events (s) Sample (n) Nominal p Cum. Cross. Eff.</span></span>
+<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a><span class="co">#&gt;     1        0.75      252.0      482.0    0.0193           0.6881</span></span>
+<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a><span class="co">#&gt;     2        1.00      336.0      482.0    0.0442           0.9000</span></span>
+<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a><span class="co">#&gt; Events, Sample Size, Dropouts, Pipeline and Analysis Times: Look by Look</span></span>
+<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Sample (n) Events (s) Dropouts (d) Pipeline Analysis Time</span></span>
+<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a><span class="co">#&gt;     1        0.75      482.0      252.0         16.7    213.3         24.83</span></span>
+<span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a><span class="co">#&gt;     2        1.00      482.0      336.0         22.3    123.7         32.86</span></span>
+<span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a><span class="co">#&gt;  Cross. Eff.</span></span>
+<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a><span class="co">#&gt;       0.6881</span></span>
+<span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a><span class="co">#&gt;       0.2119</span></span>
+<span id="cb7-19"><a href="#cb7-19" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb7-20"><a href="#cb7-20" tabindex="-1"></a><span class="co">#&gt; Overall</span></span>
+<span id="cb7-21"><a href="#cb7-21" tabindex="-1"></a><span class="co">#&gt;   Rejection rate (efficacy):      0.9000</span></span>
+<span id="cb7-22"><a href="#cb7-22" tabindex="-1"></a><span class="co">#&gt;   Expected events at stop:        278.2</span></span>
+<span id="cb7-23"><a href="#cb7-23" tabindex="-1"></a><span class="co">#&gt;   Expected sample size at stop:   482.0</span></span>
+<span id="cb7-24"><a href="#cb7-24" tabindex="-1"></a><span class="co">#&gt;   Expected analysis time at stop: 27.31</span></span></code></pre></div>
 <p><code>plot()</code> draws the cumulative probability of stopping for
 efficacy at each look, here against the expected number of events.</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>oc <span class="sc">|&gt;</span> <span class="fu">plot</span>(<span class="at">xaxis =</span> <span class="st">&quot;events&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>oc <span class="sc">|&gt;</span> <span class="fu">plot</span>(<span class="at">xaxis =</span> <span class="st">&quot;events&quot;</span>)</span></code></pre></div>
 <p><img role="img" src="data:image/png;base64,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" /><!-- --></p>
 </div>
 <div id="comparison-with-the-closed-form-design" class="section level1">
@@ -471,55 +485,57 @@ for the log-rank statistic (Schoenfeld, 1983): with 1:1 allocation and
 <code>d</code> events, the standardized statistic is approximately
 normal with mean <code>log(HR) * sqrt(d) / 2</code> in absolute value
 and unit variance, and the statistics at the two looks have correlation
-<code>sqrt(252 / 336)</code>. <code>gsDesign::gsProbability()</code>
-gives the crossing probabilities for this drift. The expected calendar
-time of each look is the time at which the expected number of deaths,
-under uniform accrual, exponential survival, and exponential dropout,
-reaches the event target.</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>looks <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">252</span>, <span class="dv">336</span>)</span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>theta <span class="ot">&lt;-</span> <span class="fu">log</span>(<span class="fl">12.9</span> <span class="sc">/</span> <span class="fl">9.0</span>) <span class="sc">/</span> <span class="dv">2</span></span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>gp <span class="ot">&lt;-</span> gsDesign<span class="sc">::</span><span class="fu">gsProbability</span>(<span class="at">k =</span> <span class="dv">2</span>, <span class="at">theta =</span> theta, <span class="at">n.I =</span> looks,</span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>                              <span class="at">a =</span> <span class="fu">rep</span>(<span class="sc">-</span><span class="dv">20</span>, <span class="dv">2</span>), <span class="at">b =</span> gsd<span class="sc">$</span>upper<span class="sc">$</span>bound)</span>
-<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>p_cross <span class="ot">&lt;-</span> gp<span class="sc">$</span>upper<span class="sc">$</span>prob[, <span class="dv">1</span>]</span>
-<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a></span>
-<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a><span class="co"># Expected number of deaths by calendar time t: uniform accrual of 482</span></span>
-<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a><span class="co"># subjects over 23 months, exponential survival and dropout in each group.</span></span>
-<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a>lam <span class="ot">&lt;-</span> <span class="fu">log</span>(<span class="dv">2</span>) <span class="sc">/</span> <span class="fu">c</span>(<span class="fl">12.9</span>, <span class="fl">9.0</span>)</span>
-<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a>exp_events <span class="ot">&lt;-</span> <span class="cf">function</span>(t, <span class="at">n_tot =</span> <span class="dv">482</span>, <span class="at">r_acc =</span> <span class="dv">23</span>) {</span>
-<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a>  a_end <span class="ot">&lt;-</span> <span class="fu">min</span>(t, r_acc)</span>
-<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a>  <span class="fu">sum</span>(<span class="fu">vapply</span>(lam, <span class="cf">function</span>(l) {</span>
-<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a>    cc <span class="ot">&lt;-</span> l <span class="sc">+</span> eta</span>
-<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a>    (n_tot <span class="sc">/</span> <span class="dv">2</span>) <span class="sc">/</span> r_acc <span class="sc">*</span> l <span class="sc">/</span> cc <span class="sc">*</span></span>
-<span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a>      (a_end <span class="sc">-</span> (<span class="fu">exp</span>(<span class="sc">-</span>cc <span class="sc">*</span> (t <span class="sc">-</span> a_end)) <span class="sc">-</span> <span class="fu">exp</span>(<span class="sc">-</span>cc <span class="sc">*</span> t)) <span class="sc">/</span> cc)</span>
-<span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a>  }, <span class="fu">numeric</span>(<span class="dv">1</span>)))</span>
-<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a>}</span>
-<span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a>t_look <span class="ot">&lt;-</span> <span class="fu">vapply</span>(looks, <span class="cf">function</span>(d) {</span>
-<span id="cb7-19"><a href="#cb7-19" tabindex="-1"></a>  stats<span class="sc">::</span><span class="fu">uniroot</span>(<span class="cf">function</span>(t) <span class="fu">exp_events</span>(t) <span class="sc">-</span> d, <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">200</span>))<span class="sc">$</span>root</span>
-<span id="cb7-20"><a href="#cb7-20" tabindex="-1"></a>}, <span class="fu">numeric</span>(<span class="dv">1</span>))</span>
-<span id="cb7-21"><a href="#cb7-21" tabindex="-1"></a></span>
-<span id="cb7-22"><a href="#cb7-22" tabindex="-1"></a>sim_val <span class="ot">&lt;-</span> <span class="cf">function</span>(lk, col) <span class="fu">as.numeric</span>(oc[oc<span class="sc">$</span>look <span class="sc">==</span> lk, col])</span>
-<span id="cb7-23"><a href="#cb7-23" tabindex="-1"></a>z1 <span class="ot">&lt;-</span> <span class="sc">-</span>res<span class="sc">$</span>logrank.z[res<span class="sc">$</span>look <span class="sc">==</span> <span class="dv">1</span>]</span>
-<span id="cb7-24"><a href="#cb7-24" tabindex="-1"></a>cmp <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb7-25"><a href="#cb7-25" tabindex="-1"></a>  <span class="at">quantity =</span> <span class="fu">c</span>(<span class="st">&quot;Mean log-rank Z at the interim&quot;</span>,</span>
-<span id="cb7-26"><a href="#cb7-26" tabindex="-1"></a>               <span class="st">&quot;Probability of crossing at the interim&quot;</span>,</span>
-<span id="cb7-27"><a href="#cb7-27" tabindex="-1"></a>               <span class="st">&quot;Overall power&quot;</span>,</span>
-<span id="cb7-28"><a href="#cb7-28" tabindex="-1"></a>               <span class="st">&quot;Expected number of events at stop&quot;</span>,</span>
-<span id="cb7-29"><a href="#cb7-29" tabindex="-1"></a>               <span class="st">&quot;Expected analysis time at stop (months)&quot;</span>),</span>
-<span id="cb7-30"><a href="#cb7-30" tabindex="-1"></a>  <span class="at">simulation =</span> <span class="fu">c</span>(<span class="fu">mean</span>(z1),</span>
-<span id="cb7-31"><a href="#cb7-31" tabindex="-1"></a>                 <span class="fu">sim_val</span>(<span class="st">&quot;1&quot;</span>, <span class="st">&quot;prob.stop.efficacy&quot;</span>),</span>
-<span id="cb7-32"><a href="#cb7-32" tabindex="-1"></a>                 <span class="fu">sim_val</span>(<span class="st">&quot;overall&quot;</span>, <span class="st">&quot;cum.reject&quot;</span>),</span>
-<span id="cb7-33"><a href="#cb7-33" tabindex="-1"></a>                 <span class="fu">sim_val</span>(<span class="st">&quot;overall&quot;</span>, <span class="st">&quot;n.event.mean&quot;</span>),</span>
-<span id="cb7-34"><a href="#cb7-34" tabindex="-1"></a>                 <span class="fu">sim_val</span>(<span class="st">&quot;overall&quot;</span>, <span class="st">&quot;cutoff.mean&quot;</span>)),</span>
-<span id="cb7-35"><a href="#cb7-35" tabindex="-1"></a>  <span class="at">closed_form =</span> <span class="fu">c</span>(theta <span class="sc">*</span> <span class="fu">sqrt</span>(looks[<span class="dv">1</span>]),</span>
-<span id="cb7-36"><a href="#cb7-36" tabindex="-1"></a>                  p_cross[<span class="dv">1</span>],</span>
-<span id="cb7-37"><a href="#cb7-37" tabindex="-1"></a>                  <span class="fu">sum</span>(p_cross),</span>
-<span id="cb7-38"><a href="#cb7-38" tabindex="-1"></a>                  <span class="fu">sum</span>(looks <span class="sc">*</span> <span class="fu">c</span>(p_cross[<span class="dv">1</span>], <span class="dv">1</span> <span class="sc">-</span> p_cross[<span class="dv">1</span>])),</span>
-<span id="cb7-39"><a href="#cb7-39" tabindex="-1"></a>                  <span class="fu">sum</span>(t_look <span class="sc">*</span> <span class="fu">c</span>(p_cross[<span class="dv">1</span>], <span class="dv">1</span> <span class="sc">-</span> p_cross[<span class="dv">1</span>])))</span>
-<span id="cb7-40"><a href="#cb7-40" tabindex="-1"></a>)</span>
-<span id="cb7-41"><a href="#cb7-41" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(cmp, <span class="at">digits =</span> <span class="dv">3</span>,</span>
-<span id="cb7-42"><a href="#cb7-42" tabindex="-1"></a>             <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">&quot;Quantity&quot;</span>,</span>
-<span id="cb7-43"><a href="#cb7-43" tabindex="-1"></a>                           <span class="fu">paste0</span>(<span class="st">&quot;FastSurvival (&quot;</span>, nsim, <span class="st">&quot; trials)&quot;</span>),</span>
-<span id="cb7-44"><a href="#cb7-44" tabindex="-1"></a>                           <span class="st">&quot;Closed form&quot;</span>))</span></code></pre></div>
+<code>sqrt(252 / 336)</code>. <code>gsprob_fast()</code> gives the
+crossing probabilities for this mean and correlation. The expected
+calendar time of each look is the time at which the expected number of
+deaths, under uniform accrual, exponential survival, and exponential
+dropout, reaches the event target.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>looks <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">252</span>, <span class="dv">336</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>theta <span class="ot">&lt;-</span> <span class="fu">log</span>(<span class="fl">12.9</span> <span class="sc">/</span> <span class="fl">9.0</span>) <span class="sc">/</span> <span class="dv">2</span></span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>rho <span class="ot">&lt;-</span> <span class="fu">sqrt</span>(looks[<span class="dv">1</span>] <span class="sc">/</span> looks[<span class="dv">2</span>])</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>gp <span class="ot">&lt;-</span> <span class="fu">gsprob_fast</span>(<span class="at">lower =</span> <span class="fu">rep</span>(<span class="sc">-</span><span class="cn">Inf</span>, <span class="dv">2</span>), <span class="at">upper =</span> bnd<span class="sc">$</span>upper,</span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>                  <span class="at">mean =</span> theta <span class="sc">*</span> <span class="fu">sqrt</span>(looks),</span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>                  <span class="at">sigma =</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">1</span>, rho, rho, <span class="dv">1</span>), <span class="dv">2</span>))</span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a>p_cross <span class="ot">&lt;-</span> gp<span class="sc">$</span>prob.upper</span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a></span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a><span class="co"># Expected number of deaths by calendar time t: uniform accrual of 482</span></span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a><span class="co"># subjects over 23 months, exponential survival and dropout in each group.</span></span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a>lam <span class="ot">&lt;-</span> <span class="fu">log</span>(<span class="dv">2</span>) <span class="sc">/</span> <span class="fu">c</span>(<span class="fl">12.9</span>, <span class="fl">9.0</span>)</span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a>exp_events <span class="ot">&lt;-</span> <span class="cf">function</span>(t, <span class="at">n_tot =</span> <span class="dv">482</span>, <span class="at">r_acc =</span> <span class="dv">23</span>) {</span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a>  a_end <span class="ot">&lt;-</span> <span class="fu">min</span>(t, r_acc)</span>
+<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a>  <span class="fu">sum</span>(<span class="fu">vapply</span>(lam, <span class="cf">function</span>(l) {</span>
+<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a>    cc <span class="ot">&lt;-</span> l <span class="sc">+</span> eta</span>
+<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a>    (n_tot <span class="sc">/</span> <span class="dv">2</span>) <span class="sc">/</span> r_acc <span class="sc">*</span> l <span class="sc">/</span> cc <span class="sc">*</span></span>
+<span id="cb9-17"><a href="#cb9-17" tabindex="-1"></a>      (a_end <span class="sc">-</span> (<span class="fu">exp</span>(<span class="sc">-</span>cc <span class="sc">*</span> (t <span class="sc">-</span> a_end)) <span class="sc">-</span> <span class="fu">exp</span>(<span class="sc">-</span>cc <span class="sc">*</span> t)) <span class="sc">/</span> cc)</span>
+<span id="cb9-18"><a href="#cb9-18" tabindex="-1"></a>  }, <span class="fu">numeric</span>(<span class="dv">1</span>)))</span>
+<span id="cb9-19"><a href="#cb9-19" tabindex="-1"></a>}</span>
+<span id="cb9-20"><a href="#cb9-20" tabindex="-1"></a>t_look <span class="ot">&lt;-</span> <span class="fu">vapply</span>(looks, <span class="cf">function</span>(d) {</span>
+<span id="cb9-21"><a href="#cb9-21" tabindex="-1"></a>  stats<span class="sc">::</span><span class="fu">uniroot</span>(<span class="cf">function</span>(t) <span class="fu">exp_events</span>(t) <span class="sc">-</span> d, <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">200</span>))<span class="sc">$</span>root</span>
+<span id="cb9-22"><a href="#cb9-22" tabindex="-1"></a>}, <span class="fu">numeric</span>(<span class="dv">1</span>))</span>
+<span id="cb9-23"><a href="#cb9-23" tabindex="-1"></a></span>
+<span id="cb9-24"><a href="#cb9-24" tabindex="-1"></a>sim_val <span class="ot">&lt;-</span> <span class="cf">function</span>(lk, col) <span class="fu">as.numeric</span>(oc[oc<span class="sc">$</span>look <span class="sc">==</span> lk, col])</span>
+<span id="cb9-25"><a href="#cb9-25" tabindex="-1"></a>z1 <span class="ot">&lt;-</span> <span class="sc">-</span>res<span class="sc">$</span>logrank.z[res<span class="sc">$</span>look <span class="sc">==</span> <span class="dv">1</span>]</span>
+<span id="cb9-26"><a href="#cb9-26" tabindex="-1"></a>cmp <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb9-27"><a href="#cb9-27" tabindex="-1"></a>  <span class="at">quantity =</span> <span class="fu">c</span>(<span class="st">&quot;Mean log-rank Z at the interim&quot;</span>,</span>
+<span id="cb9-28"><a href="#cb9-28" tabindex="-1"></a>               <span class="st">&quot;Probability of crossing at the interim&quot;</span>,</span>
+<span id="cb9-29"><a href="#cb9-29" tabindex="-1"></a>               <span class="st">&quot;Overall power&quot;</span>,</span>
+<span id="cb9-30"><a href="#cb9-30" tabindex="-1"></a>               <span class="st">&quot;Expected number of events at stop&quot;</span>,</span>
+<span id="cb9-31"><a href="#cb9-31" tabindex="-1"></a>               <span class="st">&quot;Expected analysis time at stop (months)&quot;</span>),</span>
+<span id="cb9-32"><a href="#cb9-32" tabindex="-1"></a>  <span class="at">simulation =</span> <span class="fu">c</span>(<span class="fu">mean</span>(z1),</span>
+<span id="cb9-33"><a href="#cb9-33" tabindex="-1"></a>                 <span class="fu">sim_val</span>(<span class="st">&quot;1&quot;</span>, <span class="st">&quot;prob.stop.efficacy&quot;</span>),</span>
+<span id="cb9-34"><a href="#cb9-34" tabindex="-1"></a>                 <span class="fu">sim_val</span>(<span class="st">&quot;overall&quot;</span>, <span class="st">&quot;cum.reject&quot;</span>),</span>
+<span id="cb9-35"><a href="#cb9-35" tabindex="-1"></a>                 <span class="fu">sim_val</span>(<span class="st">&quot;overall&quot;</span>, <span class="st">&quot;n.event.mean&quot;</span>),</span>
+<span id="cb9-36"><a href="#cb9-36" tabindex="-1"></a>                 <span class="fu">sim_val</span>(<span class="st">&quot;overall&quot;</span>, <span class="st">&quot;cutoff.mean&quot;</span>)),</span>
+<span id="cb9-37"><a href="#cb9-37" tabindex="-1"></a>  <span class="at">closed_form =</span> <span class="fu">c</span>(theta <span class="sc">*</span> <span class="fu">sqrt</span>(looks[<span class="dv">1</span>]),</span>
+<span id="cb9-38"><a href="#cb9-38" tabindex="-1"></a>                  p_cross[<span class="dv">1</span>],</span>
+<span id="cb9-39"><a href="#cb9-39" tabindex="-1"></a>                  <span class="fu">sum</span>(p_cross),</span>
+<span id="cb9-40"><a href="#cb9-40" tabindex="-1"></a>                  <span class="fu">sum</span>(looks <span class="sc">*</span> <span class="fu">c</span>(p_cross[<span class="dv">1</span>], <span class="dv">1</span> <span class="sc">-</span> p_cross[<span class="dv">1</span>])),</span>
+<span id="cb9-41"><a href="#cb9-41" tabindex="-1"></a>                  <span class="fu">sum</span>(t_look <span class="sc">*</span> <span class="fu">c</span>(p_cross[<span class="dv">1</span>], <span class="dv">1</span> <span class="sc">-</span> p_cross[<span class="dv">1</span>])))</span>
+<span id="cb9-42"><a href="#cb9-42" tabindex="-1"></a>)</span>
+<span id="cb9-43"><a href="#cb9-43" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(cmp, <span class="at">digits =</span> <span class="dv">3</span>,</span>
+<span id="cb9-44"><a href="#cb9-44" tabindex="-1"></a>             <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">&quot;Quantity&quot;</span>,</span>
+<span id="cb9-45"><a href="#cb9-45" tabindex="-1"></a>                           <span class="fu">paste0</span>(<span class="st">&quot;FastSurvival (&quot;</span>, nsim, <span class="st">&quot; trials)&quot;</span>),</span>
+<span id="cb9-46"><a href="#cb9-46" tabindex="-1"></a>                           <span class="st">&quot;Closed form&quot;</span>))</span></code></pre></div>
 <table>
 <colgroup>
 <col width="50%" />
@@ -596,37 +612,39 @@ the others carry the error of the randomized integration, as without
 log-rank design and are used for illustration only: the correlation
 between the max-combo statistics at the two looks differs from that of
 the log-rank statistic, so a formal design would derive its boundaries
-for the max-combo statistic itself.</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>nsim_nph <span class="ot">&lt;-</span> <span class="dv">2000</span></span>
-<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>df_delay <span class="ot">&lt;-</span> <span class="fu">simdata_fast</span>(</span>
-<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>  <span class="at">nsim     =</span> nsim_nph,</span>
-<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>  <span class="at">n        =</span> <span class="fu">c</span>(<span class="dv">241</span>, <span class="dv">241</span>),</span>
-<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>  <span class="at">a.time   =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">23</span>),</span>
-<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>  <span class="at">a.prop   =</span> <span class="dv">1</span>,</span>
-<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a>  <span class="at">e.hazard =</span> <span class="fu">list</span>(<span class="fu">c</span>(<span class="fl">0.077</span>, <span class="fl">0.045</span>), <span class="fu">c</span>(<span class="fl">0.077</span>, <span class="fl">0.077</span>)),</span>
-<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a>  <span class="at">e.time   =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">3</span>, <span class="cn">Inf</span>),</span>
-<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a>  <span class="at">d.hazard =</span> <span class="fu">list</span>(eta, eta),</span>
-<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a>  <span class="at">seed     =</span> <span class="dv">1</span></span>
-<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a>)</span>
-<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a></span>
-<span id="cb8-13"><a href="#cb8-13" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
-<span id="cb8-14"><a href="#cb8-14" tabindex="-1"></a>res_delay <span class="ot">&lt;-</span> df_delay <span class="sc">|&gt;</span></span>
-<span id="cb8-15"><a href="#cb8-15" tabindex="-1"></a>  <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">2</span>, <span class="at">event.looks =</span> looks,</span>
-<span id="cb8-16"><a href="#cb8-16" tabindex="-1"></a>                <span class="at">stat =</span> <span class="fu">c</span>(<span class="st">&quot;logrank&quot;</span>, <span class="st">&quot;maxcombo&quot;</span>), <span class="at">side =</span> <span class="dv">2</span>,</span>
-<span id="cb8-17"><a href="#cb8-17" tabindex="-1"></a>                <span class="at">mc.alpha =</span> spend_alpha)</span>
-<span id="cb8-18"><a href="#cb8-18" tabindex="-1"></a></span>
-<span id="cb8-19"><a href="#cb8-19" tabindex="-1"></a>oc_lr <span class="ot">&lt;-</span> res_delay <span class="sc">|&gt;</span></span>
-<span id="cb8-20"><a href="#cb8-20" tabindex="-1"></a>  <span class="fu">simsummary_fast</span>(<span class="at">p.col =</span> <span class="st">&quot;logrank.p&quot;</span>, <span class="at">alpha =</span> spend_alpha)</span>
-<span id="cb8-21"><a href="#cb8-21" tabindex="-1"></a>oc_mc <span class="ot">&lt;-</span> res_delay <span class="sc">|&gt;</span></span>
-<span id="cb8-22"><a href="#cb8-22" tabindex="-1"></a>  <span class="fu">simsummary_fast</span>(<span class="at">p.col =</span> <span class="st">&quot;maxcombo.p&quot;</span>, <span class="at">alpha =</span> spend_alpha)</span>
-<span id="cb8-23"><a href="#cb8-23" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
-<span id="cb8-24"><a href="#cb8-24" tabindex="-1"></a>  <span class="at">test  =</span> <span class="fu">c</span>(<span class="st">&quot;Log-rank&quot;</span>, <span class="st">&quot;Max-combo&quot;</span>),</span>
-<span id="cb8-25"><a href="#cb8-25" tabindex="-1"></a>  <span class="at">power =</span> <span class="fu">round</span>(<span class="fu">c</span>(oc_lr[oc_lr<span class="sc">$</span>look <span class="sc">==</span> <span class="st">&quot;overall&quot;</span>, <span class="st">&quot;cum.reject&quot;</span>],</span>
-<span id="cb8-26"><a href="#cb8-26" tabindex="-1"></a>                  oc_mc[oc_mc<span class="sc">$</span>look <span class="sc">==</span> <span class="st">&quot;overall&quot;</span>, <span class="st">&quot;cum.reject&quot;</span>]), <span class="dv">3</span>)</span>
-<span id="cb8-27"><a href="#cb8-27" tabindex="-1"></a>)</span>
-<span id="cb8-28"><a href="#cb8-28" tabindex="-1"></a><span class="co">#&gt;        test power</span></span>
-<span id="cb8-29"><a href="#cb8-29" tabindex="-1"></a><span class="co">#&gt; 1  Log-rank 0.924</span></span>
-<span id="cb8-30"><a href="#cb8-30" tabindex="-1"></a><span class="co">#&gt; 2 Max-combo 0.959</span></span></code></pre></div>
+for the max-combo statistic itself, for example with
+<code>simbound_fast()</code> from trials simulated under the null
+hypothesis.</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>nsim_nph <span class="ot">&lt;-</span> <span class="dv">2000</span></span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>df_delay <span class="ot">&lt;-</span> <span class="fu">simdata_fast</span>(</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>  <span class="at">nsim     =</span> nsim_nph,</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>  <span class="at">n        =</span> <span class="fu">c</span>(<span class="dv">241</span>, <span class="dv">241</span>),</span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>  <span class="at">a.time   =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">23</span>),</span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>  <span class="at">a.prop   =</span> <span class="dv">1</span>,</span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>  <span class="at">e.hazard =</span> <span class="fu">list</span>(<span class="fu">c</span>(<span class="fl">0.077</span>, <span class="fl">0.045</span>), <span class="fu">c</span>(<span class="fl">0.077</span>, <span class="fl">0.077</span>)),</span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>  <span class="at">e.time   =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">3</span>, <span class="cn">Inf</span>),</span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a>  <span class="at">d.hazard =</span> <span class="fu">list</span>(eta, eta),</span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a>  <span class="at">seed     =</span> <span class="dv">1</span></span>
+<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a>)</span>
+<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a></span>
+<span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a>res_delay <span class="ot">&lt;-</span> df_delay <span class="sc">|&gt;</span></span>
+<span id="cb10-15"><a href="#cb10-15" tabindex="-1"></a>  <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">2</span>, <span class="at">event.looks =</span> looks,</span>
+<span id="cb10-16"><a href="#cb10-16" tabindex="-1"></a>                <span class="at">stat =</span> <span class="fu">c</span>(<span class="st">&quot;logrank&quot;</span>, <span class="st">&quot;maxcombo&quot;</span>), <span class="at">side =</span> <span class="dv">2</span>,</span>
+<span id="cb10-17"><a href="#cb10-17" tabindex="-1"></a>                <span class="at">mc.alpha =</span> spend_alpha)</span>
+<span id="cb10-18"><a href="#cb10-18" tabindex="-1"></a></span>
+<span id="cb10-19"><a href="#cb10-19" tabindex="-1"></a>oc_lr <span class="ot">&lt;-</span> res_delay <span class="sc">|&gt;</span></span>
+<span id="cb10-20"><a href="#cb10-20" tabindex="-1"></a>  <span class="fu">simsummary_fast</span>(<span class="at">p.col =</span> <span class="st">&quot;logrank.p&quot;</span>, <span class="at">alpha =</span> spend_alpha)</span>
+<span id="cb10-21"><a href="#cb10-21" tabindex="-1"></a>oc_mc <span class="ot">&lt;-</span> res_delay <span class="sc">|&gt;</span></span>
+<span id="cb10-22"><a href="#cb10-22" tabindex="-1"></a>  <span class="fu">simsummary_fast</span>(<span class="at">p.col =</span> <span class="st">&quot;maxcombo.p&quot;</span>, <span class="at">alpha =</span> spend_alpha)</span>
+<span id="cb10-23"><a href="#cb10-23" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="cb10-24"><a href="#cb10-24" tabindex="-1"></a>  <span class="at">test  =</span> <span class="fu">c</span>(<span class="st">&quot;Log-rank&quot;</span>, <span class="st">&quot;Max-combo&quot;</span>),</span>
+<span id="cb10-25"><a href="#cb10-25" tabindex="-1"></a>  <span class="at">power =</span> <span class="fu">round</span>(<span class="fu">c</span>(oc_lr[oc_lr<span class="sc">$</span>look <span class="sc">==</span> <span class="st">&quot;overall&quot;</span>, <span class="st">&quot;cum.reject&quot;</span>],</span>
+<span id="cb10-26"><a href="#cb10-26" tabindex="-1"></a>                  oc_mc[oc_mc<span class="sc">$</span>look <span class="sc">==</span> <span class="st">&quot;overall&quot;</span>, <span class="st">&quot;cum.reject&quot;</span>]), <span class="dv">3</span>)</span>
+<span id="cb10-27"><a href="#cb10-27" tabindex="-1"></a>)</span>
+<span id="cb10-28"><a href="#cb10-28" tabindex="-1"></a><span class="co">#&gt;        test power</span></span>
+<span id="cb10-29"><a href="#cb10-29" tabindex="-1"></a><span class="co">#&gt; 1  Log-rank 0.924</span></span>
+<span id="cb10-30"><a href="#cb10-30" tabindex="-1"></a><span class="co">#&gt; 2 Max-combo 0.959</span></span></code></pre></div>
 <p>Of the 4,000 max-combo p-values (two looks per simulated trial), 10%
 required the multivariate normal integral.</p>
 </div>

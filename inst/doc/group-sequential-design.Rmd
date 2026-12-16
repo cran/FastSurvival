@@ -23,6 +23,7 @@ a real phase 3 trial: `simdata_fast()` generates the trial data,
 `simsummary_fast()` aggregates the operating characteristics. We reproduce the
 group sequential design of the innovaTV 301 trial and compare the simulated
 operating characteristics with the closed-form values computed with
+`gsbound_fast()` and `gsprob_fast()`, whose bounds agree with those of
 [gsDesign](https://cran.r-project.org/package=gsDesign).
 
 The point is not that simulation replaces the closed-form calculation under
@@ -92,22 +93,39 @@ res <- df |>
 # Spending boundaries
 
 The efficacy boundary is the Lan-DeMets O'Brien-Fleming spending function at the
-planned information fractions. We obtain it from gsDesign and convert the upper
-Z boundaries to two-sided nominal p-value boundaries, which is the scale
-`simsummary_fast()` consumes through its `p.col` argument.
+planned information fractions. `gsbound_fast()` computes it, and its column
+`nominal.p` holds the one-sided nominal p-values of the bounds. Doubled, they
+are the two-sided nominal p-value boundaries, the scale on which
+`simsummary_fast()` compares the two-sided log-rank p-values of the analysis
+above through its `p.col` argument.
 
-```{r boundaries, eval = has_gsd}
-gsd <- gsDesign::gsDesign(
-  k         = 2,
-  timing    = c(252, 336) / 336,
-  alpha     = 0.025,
-  beta      = 0.1,
-  sfu       = gsDesign::sfLDOF,
-  test.type = 1
-)
+```{r boundaries}
+bnd <- gsbound_fast(info.frac = c(252, 336) / 336, alpha = 0.025, sf.eff = "OF")
+bnd
 
-spend_alpha <- 2 * pnorm(gsd$upper$bound, lower.tail = FALSE)
+spend_alpha <- 2 * bnd$nominal.p
 spend_alpha
+```
+
+The bounds agree with those of gsDesign.
+
+```{r boundaries-gsdesign, eval = has_gsd}
+gsd <- gsDesign::gsDesign(k = 2, timing = c(252, 336) / 336, alpha = 0.025,
+                          beta = 0.1, sfu = gsDesign::sfLDOF, test.type = 1)
+gsd_diff <- max(abs(gsd$upper$bound - bnd$upper))
+```
+
+```{r boundaries-gsdesign-text, eval = has_gsd, echo = FALSE, results = "asis"}
+cat("The largest difference from the bounds of `gsDesign::gsDesign()` is ",
+    format(signif(gsd_diff, 1)), " on the Z scale.\n", sep = "")
+```
+
+`plot()` draws the bounds. On the hazard ratio scale, with the numbers of
+events at the looks, they are the observed hazard ratios at or below which the
+trial stops for efficacy.
+
+```{r boundaries-plot, fig.width = 6, fig.height = 4.5}
+bnd |> plot(scale = "hr", events = c(252, 336))
 ```
 
 # Operating characteristics
@@ -116,7 +134,7 @@ spend_alpha
 log-rank p-values and aggregates the crossing probabilities, expected events,
 expected sample size, and expected analysis time across the looks.
 
-```{r summary, eval = has_gsd}
+```{r summary}
 oc <- res |> simsummary_fast(p.col = "logrank.p", alpha = spend_alpha)
 oc
 ```
@@ -124,7 +142,7 @@ oc
 `plot()` draws the cumulative probability of stopping for efficacy at each
 look, here against the expected number of events.
 
-```{r summary-plot, eval = has_gsd, fig.width = 6, fig.height = 4.5}
+```{r summary-plot, fig.width = 6, fig.height = 4.5}
 oc |> plot(xaxis = "events")
 ```
 
@@ -134,18 +152,20 @@ The closed-form reference uses the usual large-sample approximation for the
 log-rank statistic (Schoenfeld, 1983): with 1:1 allocation and `d` events, the
 standardized statistic is approximately normal with mean
 `log(HR) * sqrt(d) / 2` in absolute value and unit variance, and the statistics
-at the two looks have correlation `sqrt(252 / 336)`. `gsDesign::gsProbability()`
-gives the crossing probabilities for this drift. The expected calendar time of
+at the two looks have correlation `sqrt(252 / 336)`. `gsprob_fast()` gives
+the crossing probabilities for this mean and correlation. The expected calendar time of
 each look is the time at which the expected number of deaths, under uniform
 accrual, exponential survival, and exponential dropout, reaches the event
 target.
 
-```{r closed-form, eval = has_gsd}
+```{r closed-form}
 looks <- c(252, 336)
 theta <- log(12.9 / 9.0) / 2
-gp <- gsDesign::gsProbability(k = 2, theta = theta, n.I = looks,
-                              a = rep(-20, 2), b = gsd$upper$bound)
-p_cross <- gp$upper$prob[, 1]
+rho <- sqrt(looks[1] / looks[2])
+gp <- gsprob_fast(lower = rep(-Inf, 2), upper = bnd$upper,
+                  mean = theta * sqrt(looks),
+                  sigma = matrix(c(1, rho, rho, 1), 2))
+p_cross <- gp$prob.upper
 
 # Expected number of deaths by calendar time t: uniform accrual of 482
 # subjects over 23 months, exponential survival and dropout in each group.
@@ -221,9 +241,10 @@ as without `mc.alpha`.
 The nominal levels below are those of the log-rank design and are used for
 illustration only: the correlation between the max-combo statistics at the two
 looks differs from that of the log-rank statistic, so a formal design would
-derive its boundaries for the max-combo statistic itself.
+derive its boundaries for the max-combo statistic itself, for example with
+`simbound_fast()` from trials simulated under the null hypothesis.
 
-```{r nph, eval = has_gsd}
+```{r nph}
 nsim_nph <- 2000
 df_delay <- simdata_fast(
   nsim     = nsim_nph,
@@ -253,7 +274,7 @@ data.frame(
 )
 ```
 
-```{r nph-share, eval = has_gsd, echo = FALSE, results = "asis"}
+```{r nph-share, echo = FALSE, results = "asis"}
 cat("Of the ", format(2 * nsim_nph, big.mark = ","),
     " max-combo p-values (two looks per simulated trial), ",
     round(100 * mean(res_delay$maxcombo.p.exact, na.rm = TRUE)),

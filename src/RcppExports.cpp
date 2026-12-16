@@ -102,6 +102,23 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// condpower_core
+NumericVector condpower_core(const NumericVector& z, const NumericVector& info_j, const NumericMatrix& info, const NumericVector& theta, const NumericVector& lower, const NumericVector& upper, const int r);
+RcppExport SEXP _FastSurvival_condpower_core(SEXP zSEXP, SEXP info_jSEXP, SEXP infoSEXP, SEXP thetaSEXP, SEXP lowerSEXP, SEXP upperSEXP, SEXP rSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const NumericVector& >::type z(zSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type info_j(info_jSEXP);
+    Rcpp::traits::input_parameter< const NumericMatrix& >::type info(infoSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type theta(thetaSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type lower(lowerSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type upper(upperSEXP);
+    Rcpp::traits::input_parameter< const int >::type r(rSEXP);
+    rcpp_result_gen = Rcpp::wrap(condpower_core(z, info_j, info, theta, lower, upper, r));
+    return rcpp_result_gen;
+END_RCPP
+}
 // cox_core
 NumericVector cox_core(const NumericVector& time_sorted, const IntegerVector& event_sorted, const IntegerVector& j_sorted, const IntegerVector& strata_sorted, bool efron, int iter_max);
 RcppExport SEXP _FastSurvival_cox_core(SEXP time_sortedSEXP, SEXP event_sortedSEXP, SEXP j_sortedSEXP, SEXP strata_sortedSEXP, SEXP efronSEXP, SEXP iter_maxSEXP) {
@@ -136,6 +153,40 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const NumericVector& >::type min_enrolled(min_enrolledSEXP);
     Rcpp::traits::input_parameter< const NumericVector& >::type min_followup(min_followupSEXP);
     rcpp_result_gen = Rcpp::wrap(cutoff_core(sim_ptr, accrual, tte, event, count_event, time_looks, target, max_time, min_gap, min_enrolled, min_followup));
+    return rcpp_result_gen;
+END_RCPP
+}
+// graphtest_core
+List graphtest_core(const NumericMatrix& z, const NumericMatrix& time, const IntegerVector& hyp, const IntegerVector& look, const IntegerVector& nlook, const NumericVector& keys, const NumericMatrix& bounds, const bool look_back, const int fut_hyp, const NumericMatrix& fut_bound, const IntegerVector& rows);
+RcppExport SEXP _FastSurvival_graphtest_core(SEXP zSEXP, SEXP timeSEXP, SEXP hypSEXP, SEXP lookSEXP, SEXP nlookSEXP, SEXP keysSEXP, SEXP boundsSEXP, SEXP look_backSEXP, SEXP fut_hypSEXP, SEXP fut_boundSEXP, SEXP rowsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const NumericMatrix& >::type z(zSEXP);
+    Rcpp::traits::input_parameter< const NumericMatrix& >::type time(timeSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector& >::type hyp(hypSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector& >::type look(lookSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector& >::type nlook(nlookSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type keys(keysSEXP);
+    Rcpp::traits::input_parameter< const NumericMatrix& >::type bounds(boundsSEXP);
+    Rcpp::traits::input_parameter< const bool >::type look_back(look_backSEXP);
+    Rcpp::traits::input_parameter< const int >::type fut_hyp(fut_hypSEXP);
+    Rcpp::traits::input_parameter< const NumericMatrix& >::type fut_bound(fut_boundSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector& >::type rows(rowsSEXP);
+    rcpp_result_gen = Rcpp::wrap(graphtest_core(z, time, hyp, look, nlook, keys, bounds, look_back, fut_hyp, fut_bound, rows));
+    return rcpp_result_gen;
+END_RCPP
+}
+// gsbound_core
+NumericMatrix gsbound_core(const NumericMatrix& info, const NumericMatrix& acum, const int r);
+RcppExport SEXP _FastSurvival_gsbound_core(SEXP infoSEXP, SEXP acumSEXP, SEXP rSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const NumericMatrix& >::type info(infoSEXP);
+    Rcpp::traits::input_parameter< const NumericMatrix& >::type acum(acumSEXP);
+    Rcpp::traits::input_parameter< const int >::type r(rSEXP);
+    rcpp_result_gen = Rcpp::wrap(gsbound_core(info, acum, r));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -223,8 +274,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // simdata_core_full
-DataFrame simdata_core_full(int nsim, const IntegerVector& n_grp, const NumericVector& a_time, const IntegerVector& acc_counts_c, const IntegerVector& acc_counts_t, int n_cell, const List& e_haz_c, const List& e_fin_c, const List& e_cum_c, const List& e_haz_t, const List& e_fin_t, const List& e_cum_t, bool has_dropout, const List& d_haz_c, const List& d_fin_c, const List& d_cum_c, const List& d_haz_t, const List& d_fin_t, const List& d_cum_t, const NumericVector& cum_prev_c, const NumericVector& cum_prev_t, const IntegerMatrix& level_table_c, const IntegerMatrix& level_table_t, const CharacterVector& sub_names, bool fixed_alloc, const IntegerVector& fixed_counts_c, const IntegerVector& fixed_counts_t);
-RcppExport SEXP _FastSurvival_simdata_core_full(SEXP nsimSEXP, SEXP n_grpSEXP, SEXP a_timeSEXP, SEXP acc_counts_cSEXP, SEXP acc_counts_tSEXP, SEXP n_cellSEXP, SEXP e_haz_cSEXP, SEXP e_fin_cSEXP, SEXP e_cum_cSEXP, SEXP e_haz_tSEXP, SEXP e_fin_tSEXP, SEXP e_cum_tSEXP, SEXP has_dropoutSEXP, SEXP d_haz_cSEXP, SEXP d_fin_cSEXP, SEXP d_cum_cSEXP, SEXP d_haz_tSEXP, SEXP d_fin_tSEXP, SEXP d_cum_tSEXP, SEXP cum_prev_cSEXP, SEXP cum_prev_tSEXP, SEXP level_table_cSEXP, SEXP level_table_tSEXP, SEXP sub_namesSEXP, SEXP fixed_allocSEXP, SEXP fixed_counts_cSEXP, SEXP fixed_counts_tSEXP) {
+DataFrame simdata_core_full(int nsim, const IntegerVector& n_grp, const NumericVector& a_time, const IntegerVector& acc_counts_c, const IntegerVector& acc_counts_t, int n_cell, const List& e_haz_c, const List& e_fin_c, const List& e_cum_c, const List& e_haz_t, const List& e_fin_t, const List& e_cum_t, bool has_dropout, const List& d_haz_c, const List& d_fin_c, const List& d_cum_c, const List& d_haz_t, const List& d_fin_t, const List& d_cum_t, const NumericVector& cum_prev_c, const NumericVector& cum_prev_t, const IntegerMatrix& level_table_c, const IntegerMatrix& level_table_t, const CharacterVector& sub_names, bool fixed_alloc, const IntegerVector& fixed_counts_c, const IntegerVector& fixed_counts_t, int e_dist, const List& e_par_c, const List& e_par_t, int d_dist, const List& d_par_c, const List& d_par_t);
+RcppExport SEXP _FastSurvival_simdata_core_full(SEXP nsimSEXP, SEXP n_grpSEXP, SEXP a_timeSEXP, SEXP acc_counts_cSEXP, SEXP acc_counts_tSEXP, SEXP n_cellSEXP, SEXP e_haz_cSEXP, SEXP e_fin_cSEXP, SEXP e_cum_cSEXP, SEXP e_haz_tSEXP, SEXP e_fin_tSEXP, SEXP e_cum_tSEXP, SEXP has_dropoutSEXP, SEXP d_haz_cSEXP, SEXP d_fin_cSEXP, SEXP d_cum_cSEXP, SEXP d_haz_tSEXP, SEXP d_fin_tSEXP, SEXP d_cum_tSEXP, SEXP cum_prev_cSEXP, SEXP cum_prev_tSEXP, SEXP level_table_cSEXP, SEXP level_table_tSEXP, SEXP sub_namesSEXP, SEXP fixed_allocSEXP, SEXP fixed_counts_cSEXP, SEXP fixed_counts_tSEXP, SEXP e_distSEXP, SEXP e_par_cSEXP, SEXP e_par_tSEXP, SEXP d_distSEXP, SEXP d_par_cSEXP, SEXP d_par_tSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -255,7 +306,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< bool >::type fixed_alloc(fixed_allocSEXP);
     Rcpp::traits::input_parameter< const IntegerVector& >::type fixed_counts_c(fixed_counts_cSEXP);
     Rcpp::traits::input_parameter< const IntegerVector& >::type fixed_counts_t(fixed_counts_tSEXP);
-    rcpp_result_gen = Rcpp::wrap(simdata_core_full(nsim, n_grp, a_time, acc_counts_c, acc_counts_t, n_cell, e_haz_c, e_fin_c, e_cum_c, e_haz_t, e_fin_t, e_cum_t, has_dropout, d_haz_c, d_fin_c, d_cum_c, d_haz_t, d_fin_t, d_cum_t, cum_prev_c, cum_prev_t, level_table_c, level_table_t, sub_names, fixed_alloc, fixed_counts_c, fixed_counts_t));
+    Rcpp::traits::input_parameter< int >::type e_dist(e_distSEXP);
+    Rcpp::traits::input_parameter< const List& >::type e_par_c(e_par_cSEXP);
+    Rcpp::traits::input_parameter< const List& >::type e_par_t(e_par_tSEXP);
+    Rcpp::traits::input_parameter< int >::type d_dist(d_distSEXP);
+    Rcpp::traits::input_parameter< const List& >::type d_par_c(d_par_cSEXP);
+    Rcpp::traits::input_parameter< const List& >::type d_par_t(d_par_tSEXP);
+    rcpp_result_gen = Rcpp::wrap(simdata_core_full(nsim, n_grp, a_time, acc_counts_c, acc_counts_t, n_cell, e_haz_c, e_fin_c, e_cum_c, e_haz_t, e_fin_t, e_cum_t, has_dropout, d_haz_c, d_fin_c, d_cum_c, d_haz_t, d_fin_t, d_cum_t, cum_prev_c, cum_prev_t, level_table_c, level_table_t, sub_names, fixed_alloc, fixed_counts_c, fixed_counts_t, e_dist, e_par_c, e_par_t, d_dist, d_par_c, d_par_t));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -308,8 +365,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // simdata_core_id_sub
-DataFrame simdata_core_id_sub(int nsim, const IntegerVector& n_grp, const NumericVector& a_time, const IntegerVector& acc_counts_c, const IntegerVector& acc_counts_t, const List& spec_c, const List& spec_t, bool has_dropout, const NumericVector& cum_prev_c, const NumericVector& cum_prev_t, const IntegerMatrix& level_table_c, const IntegerMatrix& level_table_t, const CharacterVector& sub_names, bool fixed_alloc, const IntegerVector& fixed_counts_c, const IntegerVector& fixed_counts_t);
-RcppExport SEXP _FastSurvival_simdata_core_id_sub(SEXP nsimSEXP, SEXP n_grpSEXP, SEXP a_timeSEXP, SEXP acc_counts_cSEXP, SEXP acc_counts_tSEXP, SEXP spec_cSEXP, SEXP spec_tSEXP, SEXP has_dropoutSEXP, SEXP cum_prev_cSEXP, SEXP cum_prev_tSEXP, SEXP level_table_cSEXP, SEXP level_table_tSEXP, SEXP sub_namesSEXP, SEXP fixed_allocSEXP, SEXP fixed_counts_cSEXP, SEXP fixed_counts_tSEXP) {
+DataFrame simdata_core_id_sub(int nsim, const IntegerVector& n_grp, const NumericVector& a_time, const IntegerVector& acc_counts_c, const IntegerVector& acc_counts_t, const List& spec_c, const List& spec_t, bool has_dropout, const NumericVector& cum_prev_c, const NumericVector& cum_prev_t, const IntegerMatrix& level_table_c, const IntegerMatrix& level_table_t, const CharacterVector& sub_names, bool fixed_alloc, const IntegerVector& fixed_counts_c, const IntegerVector& fixed_counts_t, bool has_d1, double switch_start);
+RcppExport SEXP _FastSurvival_simdata_core_id_sub(SEXP nsimSEXP, SEXP n_grpSEXP, SEXP a_timeSEXP, SEXP acc_counts_cSEXP, SEXP acc_counts_tSEXP, SEXP spec_cSEXP, SEXP spec_tSEXP, SEXP has_dropoutSEXP, SEXP cum_prev_cSEXP, SEXP cum_prev_tSEXP, SEXP level_table_cSEXP, SEXP level_table_tSEXP, SEXP sub_namesSEXP, SEXP fixed_allocSEXP, SEXP fixed_counts_cSEXP, SEXP fixed_counts_tSEXP, SEXP has_d1SEXP, SEXP switch_startSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -329,7 +386,39 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< bool >::type fixed_alloc(fixed_allocSEXP);
     Rcpp::traits::input_parameter< const IntegerVector& >::type fixed_counts_c(fixed_counts_cSEXP);
     Rcpp::traits::input_parameter< const IntegerVector& >::type fixed_counts_t(fixed_counts_tSEXP);
-    rcpp_result_gen = Rcpp::wrap(simdata_core_id_sub(nsim, n_grp, a_time, acc_counts_c, acc_counts_t, spec_c, spec_t, has_dropout, cum_prev_c, cum_prev_t, level_table_c, level_table_t, sub_names, fixed_alloc, fixed_counts_c, fixed_counts_t));
+    Rcpp::traits::input_parameter< bool >::type has_d1(has_d1SEXP);
+    Rcpp::traits::input_parameter< double >::type switch_start(switch_startSEXP);
+    rcpp_result_gen = Rcpp::wrap(simdata_core_id_sub(nsim, n_grp, a_time, acc_counts_c, acc_counts_t, spec_c, spec_t, has_dropout, cum_prev_c, cum_prev_t, level_table_c, level_table_t, sub_names, fixed_alloc, fixed_counts_c, fixed_counts_t, has_d1, switch_start));
+    return rcpp_result_gen;
+END_RCPP
+}
+// simdata_core_trial
+DataFrame simdata_core_trial(int nsim, const IntegerVector& n_grp, const NumericVector& a_time, const NumericVector& acc_cum, int alloc_method, const NumericVector& cum_alloc, int n_cell, const List& cum_prev, const List& cell_prob, bool fixed_alloc, const IntegerMatrix& level_table, const CharacterVector& sub_names, int model, const List& cells, bool has_dropout, bool has_d1, double switch_start, double seed, double stream, const List& stages);
+RcppExport SEXP _FastSurvival_simdata_core_trial(SEXP nsimSEXP, SEXP n_grpSEXP, SEXP a_timeSEXP, SEXP acc_cumSEXP, SEXP alloc_methodSEXP, SEXP cum_allocSEXP, SEXP n_cellSEXP, SEXP cum_prevSEXP, SEXP cell_probSEXP, SEXP fixed_allocSEXP, SEXP level_tableSEXP, SEXP sub_namesSEXP, SEXP modelSEXP, SEXP cellsSEXP, SEXP has_dropoutSEXP, SEXP has_d1SEXP, SEXP switch_startSEXP, SEXP seedSEXP, SEXP streamSEXP, SEXP stagesSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type nsim(nsimSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector& >::type n_grp(n_grpSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type a_time(a_timeSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type acc_cum(acc_cumSEXP);
+    Rcpp::traits::input_parameter< int >::type alloc_method(alloc_methodSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type cum_alloc(cum_allocSEXP);
+    Rcpp::traits::input_parameter< int >::type n_cell(n_cellSEXP);
+    Rcpp::traits::input_parameter< const List& >::type cum_prev(cum_prevSEXP);
+    Rcpp::traits::input_parameter< const List& >::type cell_prob(cell_probSEXP);
+    Rcpp::traits::input_parameter< bool >::type fixed_alloc(fixed_allocSEXP);
+    Rcpp::traits::input_parameter< const IntegerMatrix& >::type level_table(level_tableSEXP);
+    Rcpp::traits::input_parameter< const CharacterVector& >::type sub_names(sub_namesSEXP);
+    Rcpp::traits::input_parameter< int >::type model(modelSEXP);
+    Rcpp::traits::input_parameter< const List& >::type cells(cellsSEXP);
+    Rcpp::traits::input_parameter< bool >::type has_dropout(has_dropoutSEXP);
+    Rcpp::traits::input_parameter< bool >::type has_d1(has_d1SEXP);
+    Rcpp::traits::input_parameter< double >::type switch_start(switch_startSEXP);
+    Rcpp::traits::input_parameter< double >::type seed(seedSEXP);
+    Rcpp::traits::input_parameter< double >::type stream(streamSEXP);
+    Rcpp::traits::input_parameter< const List& >::type stages(stagesSEXP);
+    rcpp_result_gen = Rcpp::wrap(simdata_core_trial(nsim, n_grp, a_time, acc_cum, alloc_method, cum_alloc, n_cell, cum_prev, cell_prob, fixed_alloc, level_table, sub_names, model, cells, has_dropout, has_d1, switch_start, seed, stream, stages));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -418,17 +507,21 @@ static const R_CallMethodDef CallEntries[] = {
     {"_FastSurvival_ahsw_core", (DL_FUNC) &_FastSurvival_ahsw_core, 3},
     {"_FastSurvival_analysis_loop_core", (DL_FUNC) &_FastSurvival_analysis_loop_core, 39},
     {"_FastSurvival_combo_logrank_core", (DL_FUNC) &_FastSurvival_combo_logrank_core, 5},
+    {"_FastSurvival_condpower_core", (DL_FUNC) &_FastSurvival_condpower_core, 7},
     {"_FastSurvival_cox_core", (DL_FUNC) &_FastSurvival_cox_core, 6},
     {"_FastSurvival_cutoff_core", (DL_FUNC) &_FastSurvival_cutoff_core, 11},
+    {"_FastSurvival_graphtest_core", (DL_FUNC) &_FastSurvival_graphtest_core, 11},
+    {"_FastSurvival_gsbound_core", (DL_FUNC) &_FastSurvival_gsbound_core, 3},
     {"_FastSurvival_km_core", (DL_FUNC) &_FastSurvival_km_core, 3},
     {"_FastSurvival_logrank_core", (DL_FUNC) &_FastSurvival_logrank_core, 3},
     {"_FastSurvival_medsurv_core", (DL_FUNC) &_FastSurvival_medsurv_core, 5},
     {"_FastSurvival_milestone_core", (DL_FUNC) &_FastSurvival_milestone_core, 5},
     {"_FastSurvival_rmst_core", (DL_FUNC) &_FastSurvival_rmst_core, 3},
     {"_FastSurvival_rmw_core", (DL_FUNC) &_FastSurvival_rmw_core, 4},
-    {"_FastSurvival_simdata_core_full", (DL_FUNC) &_FastSurvival_simdata_core_full, 27},
+    {"_FastSurvival_simdata_core_full", (DL_FUNC) &_FastSurvival_simdata_core_full, 33},
     {"_FastSurvival_simdata_core_id", (DL_FUNC) &_FastSurvival_simdata_core_id, 38},
-    {"_FastSurvival_simdata_core_id_sub", (DL_FUNC) &_FastSurvival_simdata_core_id_sub, 16},
+    {"_FastSurvival_simdata_core_id_sub", (DL_FUNC) &_FastSurvival_simdata_core_id_sub, 18},
+    {"_FastSurvival_simdata_core_trial", (DL_FUNC) &_FastSurvival_simdata_core_trial, 20},
     {"_FastSurvival_stratified_logrank_core", (DL_FUNC) &_FastSurvival_stratified_logrank_core, 4},
     {"_FastSurvival_stratified_weighted_logrank_core", (DL_FUNC) &_FastSurvival_stratified_weighted_logrank_core, 8},
     {"_FastSurvival_weighted_logrank_core", (DL_FUNC) &_FastSurvival_weighted_logrank_core, 7},

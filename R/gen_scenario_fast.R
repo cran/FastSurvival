@@ -18,7 +18,11 @@
 #' same quantity, so a scenario that gives one of them also replaces the other
 #' in \code{shared}: \code{e.median} in a scenario removes a shared
 #' \code{e.hazard}, and likewise for \code{d.*}, \code{h01.*}, \code{h02.*},
-#' \code{h12.*}, and \code{h12.switch.*}. The survival specification follows \code{\link{simdata_fast}}
+#' \code{h12.*}, and \code{h12.switch.*}. A dropout distribution of a
+#' scenario (\code{d.shape} and \code{d.scale} with \code{d.dist}) removes the
+#' shared dropout hazards, medians, and breakpoints, and dropout hazards or
+#' medians of a scenario remove a shared \code{d.dist}, \code{d.shape}, and
+#' \code{d.scale}. The survival specification follows \code{\link{simdata_fast}}
 #' exactly: \code{e.hazard} or \code{e.median} given as a two-element list
 #' (control first, treatment second) for the two groups, with \code{e.time}
 #' supplying the breakpoints of a piecewise-exponential hazard (last element
@@ -122,6 +126,17 @@ gen_scenario_fast <- function(scenarios, shared = list(), labels = NULL) {
       other <- alt_spec[nm]
       if (!is.na(other) && !(other %in% names(sk))) merged[[other]] <- NULL
       merged[[nm]] <- sk[[nm]]
+    }
+    # A dropout distribution (d.dist with d.shape and d.scale) and dropout
+    # hazards or medians are alternative specifications in the same way.
+    d_hz <- c("d.hazard", "d.median", "d.time")
+    d_ds <- c("d.dist", "d.shape", "d.scale")
+    if (any(c("d.shape", "d.scale") %in% names(sk)) ||
+        (!is.null(sk[["d.dist"]]) && !identical(sk[["d.dist"]], "exponential"))) {
+      merged[setdiff(d_hz, names(sk))] <- NULL
+    }
+    if (any(c("d.hazard", "d.median") %in% names(sk))) {
+      merged[setdiff(d_ds, names(sk))] <- NULL
     }
 
     if (is.null(merged[["e.hazard"]]) && is.null(merged[["e.median"]])) {

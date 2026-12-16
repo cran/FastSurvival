@@ -25,22 +25,26 @@ test_that("unstratified one-sided Z squares to the two-sided statistic", {
 
 test_that("stratified chi-square matches survdiff with strata()", {
   skip_if_not_installed("survival")
+  # strata() without survival:: in the formula, so that survival before
+  # 3.8-1 also recognizes it as a stratum
+  strata <- survival::strata
   ov  <- survival::ovarian
   fit <- survdiff_fast(ov$futime, ov$fustat, ov$rx, control = 1, side = 2,
                        strata = ov$resid.ds)
   ref <- survival::survdiff(
-    survival::Surv(futime, fustat) ~ rx + survival::strata(resid.ds),
+    survival::Surv(futime, fustat) ~ rx + strata(resid.ds),
     data = ov)
   expect_equal(as.numeric(fit), ref$chisq, tolerance = 1e-8)
 })
 
 test_that("stratified observed and expected match survdiff (treatment group)", {
   skip_if_not_installed("survival")
+  strata <- survival::strata
   ov  <- survival::ovarian
   fit <- survdiff_fast(ov$futime, ov$fustat, ov$rx, control = 1, side = 1,
                        strata = ov$resid.ds)
   ref <- survival::survdiff(
-    survival::Surv(futime, fustat) ~ rx + survival::strata(resid.ds),
+    survival::Surv(futime, fustat) ~ rx + strata(resid.ds),
     data = ov)
   # With a strata() term survdiff returns obs and exp as group-by-stratum
   # matrices, so sum over strata to obtain the per-group totals. Group levels

@@ -26,32 +26,40 @@ res <- df |>
   analysis_fast(control = 2, event.looks = c(252, 336),
                 stat = c("logrank", "coxph"), side = 2)
 
-## ----boundaries, eval = has_gsd-----------------------------------------------
-gsd <- gsDesign::gsDesign(
-  k         = 2,
-  timing    = c(252, 336) / 336,
-  alpha     = 0.025,
-  beta      = 0.1,
-  sfu       = gsDesign::sfLDOF,
-  test.type = 1
-)
+## ----boundaries---------------------------------------------------------------
+bnd <- gsbound_fast(info.frac = c(252, 336) / 336, alpha = 0.025, sf.eff = "OF")
+bnd
 
-spend_alpha <- 2 * pnorm(gsd$upper$bound, lower.tail = FALSE)
+spend_alpha <- 2 * bnd$nominal.p
 spend_alpha
 
-## ----summary, eval = has_gsd--------------------------------------------------
+## ----boundaries-gsdesign, eval = has_gsd--------------------------------------
+gsd <- gsDesign::gsDesign(k = 2, timing = c(252, 336) / 336, alpha = 0.025,
+                          beta = 0.1, sfu = gsDesign::sfLDOF, test.type = 1)
+gsd_diff <- max(abs(gsd$upper$bound - bnd$upper))
+
+## ----boundaries-gsdesign-text, eval = has_gsd, echo = FALSE, results = "asis"----
+cat("The largest difference from the bounds of `gsDesign::gsDesign()` is ",
+    format(signif(gsd_diff, 1)), " on the Z scale.\n", sep = "")
+
+## ----boundaries-plot, fig.width = 6, fig.height = 4.5-------------------------
+bnd |> plot(scale = "hr", events = c(252, 336))
+
+## ----summary------------------------------------------------------------------
 oc <- res |> simsummary_fast(p.col = "logrank.p", alpha = spend_alpha)
 oc
 
-## ----summary-plot, eval = has_gsd, fig.width = 6, fig.height = 4.5------------
+## ----summary-plot, fig.width = 6, fig.height = 4.5----------------------------
 oc |> plot(xaxis = "events")
 
-## ----closed-form, eval = has_gsd----------------------------------------------
+## ----closed-form--------------------------------------------------------------
 looks <- c(252, 336)
 theta <- log(12.9 / 9.0) / 2
-gp <- gsDesign::gsProbability(k = 2, theta = theta, n.I = looks,
-                              a = rep(-20, 2), b = gsd$upper$bound)
-p_cross <- gp$upper$prob[, 1]
+rho <- sqrt(looks[1] / looks[2])
+gp <- gsprob_fast(lower = rep(-Inf, 2), upper = bnd$upper,
+                  mean = theta * sqrt(looks),
+                  sigma = matrix(c(1, rho, rho, 1), 2))
+p_cross <- gp$prob.upper
 
 # Expected number of deaths by calendar time t: uniform accrual of 482
 # subjects over 23 months, exponential survival and dropout in each group.
@@ -92,7 +100,7 @@ knitr::kable(cmp, digits = 3,
                            paste0("FastSurvival (", nsim, " trials)"),
                            "Closed form"))
 
-## ----nph, eval = has_gsd------------------------------------------------------
+## ----nph----------------------------------------------------------------------
 nsim_nph <- 2000
 df_delay <- simdata_fast(
   nsim     = nsim_nph,
@@ -121,7 +129,7 @@ data.frame(
                   oc_mc[oc_mc$look == "overall", "cum.reject"]), 3)
 )
 
-## ----nph-share, eval = has_gsd, echo = FALSE, results = "asis"----------------
+## ----nph-share, echo = FALSE, results = "asis"--------------------------------
 cat("Of the ", format(2 * nsim_nph, big.mark = ","),
     " max-combo p-values (two looks per simulated trial), ",
     round(100 * mean(res_delay$maxcombo.p.exact, na.rm = TRUE)),

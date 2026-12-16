@@ -12,7 +12,7 @@
 
 
 
-<title>MRCT with complex survival analysis design</title>
+<title>Regional consistency in multiregional trials</title>
 
 <script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
 // be compatible with the behavior of Pandoc < 2.8).
@@ -337,8 +337,8 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 
 
-<h1 class="title toc-ignore">MRCT with complex survival analysis
-design</h1>
+<h1 class="title toc-ignore">Regional consistency in multiregional
+trials</h1>
 
 
 
@@ -361,7 +361,7 @@ binary outcomes Homma (2024) showed by simulation that these formulas
 are inaccurate and gave alternative formulas. Closed-form formulas are
 convenient but they assume a fixed design, a single final analysis, and
 balanced, simultaneous accrual across regions. Real oncology MRCTs
-routinely break those assumptions: the design is group-sequential with
+routinely break those assumptions: the design is group sequential with
 interim looks, and one region (here, Japan) starts enrolling later than
 the others, so its information accrues on a different calendar. When the
 assumptions behind the closed-form formulas no longer hold, simulation
@@ -373,7 +373,7 @@ that the existing simulation trio, <code>simdata_fast()</code>,
 <code>analysis_fast()</code>, and <code>simsummary_fast()</code>, can be
 composed to evaluate the conditional regional consistency probabilities
 of Method 1 and Method 2 at every interim and final analysis, under a
-group-sequential design with a late-enrolling region. The only piece
+group sequential design with a late-enrolling region. The only piece
 written by hand is a short post-processing layer in base R that applies
 the consistency criteria to the per-region estimates the trio
 returns.</p>
@@ -394,7 +394,7 @@ effect trend in the benefit direction in every region,
 every regional hazard ratio fall below 1.</p>
 <p>The <em>conditional</em> regional consistency probability is the
 probability of meeting the criterion given a statistically significant
-overall result. In a group-sequential design the natural counterpart is,
+overall result. In a group sequential design the natural counterpart is,
 at each look, the probability of meeting the criterion among the trials
 that stop for efficacy at that look.</p>
 </div>
@@ -418,13 +418,14 @@ starts three months after the other regions. Enrollment runs over a
 <span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>PI      <span class="ot">&lt;-</span> <span class="fl">0.5</span>         <span class="co"># effect-retention fraction for Method 1</span></span>
 <span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a></span>
 <span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a>E     <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">142</span>, <span class="dv">248</span>, <span class="dv">354</span>)  <span class="co"># target total events at the three looks</span></span></code></pre></div>
-<p>The design is group-sequential with three looks at roughly 40%, 70%,
+<p>The design is group sequential with three looks at roughly 40%, 70%,
 and 100% of the final event count. The first look is futility-only, the
 second is efficacy-only, and the final look tests both. Boundaries are
 on the overall log-rank <code>Z</code> scale, where treatment benefit is
 a negative <code>Z</code>; in practice they would come from
-<code>gsDesign</code> or <code>rpact</code>. A boundary set to
-<code>NA</code> omits that rule at that look.</p>
+<code>gsbound_fast()</code>, <code>gsDesign</code>, or
+<code>rpact</code>. A boundary set to <code>NA</code> omits that rule at
+that look.</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>eff.bound <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="sc">-</span><span class="fl">2.437</span>, <span class="sc">-</span><span class="dv">2</span>)   <span class="co"># lower efficacy boundary on logrank.z</span></span>
 <span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>fut.bound <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">0.381</span>, <span class="cn">NA</span>, <span class="sc">-</span><span class="dv">2</span>)    <span class="co"># upper (non-binding) futility boundary</span></span></code></pre></div>
 </div>
@@ -476,7 +477,7 @@ simulation.</p>
 <h2>Step 2: one event-driven, by-subgroup analysis pass</h2>
 <p><code>analysis_fast()</code> with <code>event.looks</code> cuts each
 simulated trial at the calendar time of the target event over the whole
-trial population, exactly the timing a group-sequential MRCT uses. With
+trial population, exactly the timing a group sequential MRCT uses. With
 <code>by.subgroup = TRUE</code> the same cutoff is reused for the
 overall analysis and for each region, so the regional estimates are
 taken at the identical data cut as the overall test. We request the
@@ -533,7 +534,7 @@ met.</p>
 <span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a>ov<span class="sc">$</span>M2[<span class="fu">is.na</span>(ov<span class="sc">$</span>M2)] <span class="ot">&lt;-</span> <span class="dv">0</span><span class="dt">L</span></span></code></pre></div>
 </div>
 <div id="step-4-apply-the-group-sequential-boundaries" class="section level2">
-<h2>Step 4: apply the group-sequential boundaries</h2>
+<h2>Step 4: apply the group sequential boundaries</h2>
 <p>The looks are arranged into a simulation-by-look matrix and the
 boundaries are applied in sequence. Each trial stops at its first
 boundary crossing; when both boundaries are crossed at the same look,
@@ -626,9 +627,9 @@ simultaneous accrual, cannot capture.</p>
 <div id="tying-back-to-the-trio-standard-operating-characteristics" class="section level2">
 <h2>Tying back to the trio: standard operating characteristics</h2>
 <p>The third trio function, <code>simsummary_fast()</code>, summarizes
-the same boundaries on the overall population to give the usual
-group-sequential operating characteristics, here as an independent check
-on the efficacy column above.</p>
+the same boundaries on the overall population to give the usual group
+sequential operating characteristics, here as an independent check on
+the efficacy column above.</p>
 <div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>gs <span class="ot">&lt;-</span> res[res<span class="sc">$</span>population <span class="sc">==</span> <span class="st">&quot;overall&quot;</span>, ] <span class="sc">|&gt;</span></span>
 <span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>  <span class="fu">simsummary_fast</span>(</span>
 <span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>    <span class="at">eff.col   =</span> <span class="st">&quot;logrank.z&quot;</span>, <span class="at">efficacy =</span> eff.bound,</span>
@@ -680,7 +681,7 @@ hazard ratio scale instead, replace <code>cox.hr</code> with
 <code>cox.coef_1 &lt; PI * cox.coef_overall</code> for Method 1 and
 <code>cox.coef_s &lt; 0</code> for all regions for Method 2. The
 conditional probability here is defined on the first efficacy-stopping
-look, which is the standard group-sequential interpretation; the joint
+look, which is the standard group sequential interpretation; the joint
 and marginal columns are provided alongside so other conditioning
 conventions are easy to derive.</p>
 <p>The same composition extends naturally. More regions are added by

@@ -907,6 +907,115 @@ control subjects). The vignette on treatment switching also checks the
 switching model with the rank-preserving structural failure time
 estimator of the rpsftm package.</p>
 </div>
+<div id="validation-scripts" class="section level1">
+<h1>Validation scripts</h1>
+<p>The comparisons above use one data set. The folder
+<code>validation</code> of the installed package holds scripts that
+compare the simulation and design functions with other packages, with
+analytic values, and with independent implementations in Python,
+together with their results in <code>validation/results</code>. Each
+comparison is judged PASS, EXPLAINED (a difference with a documented
+reason), or FAIL. The table counts the judged comparisons of each script
+from the first table of its summary; the comparisons reported for
+information and the self-checks of the scripts are not counted.</p>
+<table style="width:100%;">
+<colgroup>
+<col width="17%" />
+<col width="59%" />
+<col width="5%" />
+<col width="4%" />
+<col width="8%" />
+<col width="4%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">script</th>
+<th align="left">reference</th>
+<th align="right">judged</th>
+<th align="right">PASS</th>
+<th align="right">EXPLAINED</th>
+<th align="right">FAIL</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">validate_bounds.R</td>
+<td align="left">gsDesign, gsDesign2, rpact, lrstat, TrialSimulator,
+DesignComplexSurvival</td>
+<td align="right">1,121</td>
+<td align="right">1,117</td>
+<td align="right">4</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">validate_graph.R</td>
+<td align="left">graphicalMCP, gMCPLite, lrstat, DesignComplexSurvival,
+Python</td>
+<td align="right">327</td>
+<td align="right">327</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">validate_condpower.R</td>
+<td align="left">gsDesign, DesignComplexSurvival</td>
+<td align="right">240</td>
+<td align="right">240</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">validate_size.R</td>
+<td align="left">DesignComplexSurvival, direct evaluation</td>
+<td align="right">39</td>
+<td align="right">39</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">validate_adapt.R</td>
+<td align="left">rpact, independent integration, type I error rate</td>
+<td align="right">362</td>
+<td align="right">340</td>
+<td align="right">22</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">validate_generation.R</td>
+<td align="left">DesignComplexSurvival, the two generation paths</td>
+<td align="right">450</td>
+<td align="right">450</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">validate_helpers.R</td>
+<td align="left">DesignComplexSurvival, TrialSimulator, simulation</td>
+<td align="right">68</td>
+<td align="right">68</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">validate_switching.R</td>
+<td align="left">DesignComplexSurvival, Python</td>
+<td align="right">1,260</td>
+<td align="right">1,260</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">validate_coxph.R</td>
+<td align="left">survival</td>
+<td align="right">9,186</td>
+<td align="right">8,505</td>
+<td align="right">681</td>
+<td align="right">0</td>
+</tr>
+</tbody>
+</table>
+<p>Of the 13,053 judged comparisons, 0 are FAIL.</p>
+</div>
 <div id="summary" class="section level1">
 <h1>Summary</h1>
 <p>Across all functions the FastSurvival results reproduce the reference
@@ -920,8 +1029,10 @@ ratio matches a survival-based reference; and the Cox hazard ratio and
 its standard error, with or without strata and with either handling of
 tied event times, agree with <code>coxph()</code> to rounding error. In
 the simulation layer, the analysis cutoffs agree with simtrial and the
-switched survival times follow their analytic distribution. This
-agreement is verified continuously by the package test suite.</p>
+switched survival times follow their analytic distribution. The scripts
+in the folder <code>validation</code> extend these comparisons to the
+simulation and design functions, and the package test suite checks the
+agreement continuously.</p>
 </div>
 <div id="references" class="section level1">
 <h1>References</h1>

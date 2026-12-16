@@ -1,0 +1,461 @@
+---
+title: "Graphical multiple testing"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Graphical multiple testing}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 6,
+  fig.height = 4,
+  fig.align = "center"
+)
+has_dcs <- requireNamespace("DesignComplexSurvival", quietly = TRUE) &&
+  utils::packageVersion("DesignComplexSurvival") >= "0.4.0"
+```
+
+```{r load}
+library(FastSurvival)
+```
+
+## Overview
+
+A confirmatory trial often tests several hypotheses: progression-free survival
+(PFS) and overall survival (OS), several experimental groups against a shared
+control, or several populations. A graphical procedure (Bretz et al., 2009)
+gives each hypothesis a share of the familywise error rate and, when a
+hypothesis is rejected, passes its share on to the other hypotheses along the
+edges of a graph. Maurer and Bretz (2013) combine it with group sequential
+tests: each hypothesis is tested at its looks with bounds obtained by alpha
+spending at its current level, and a hypothesis that receives a share is tested
+again with the bounds of its new level.
+
+`graph_fast()` defines the graph, and `graphtest_fast()` applies the procedure
+to every simulated trial and estimates the probabilities of rejecting each
+hypothesis, at least one, and all of them, with their Monte Carlo standard
+errors. This vignette takes a two-group trial with PFS and OS, compares the
+simulated operating characteristics with the normal approximation of the
+DesignComplexSurvival package, computes the bounds at the numbers of events
+observed in each trial, checks the familywise error rate under null
+hypotheses, makes the futility bound binding, and extends the design to two
+experimental groups with four hypotheses.
+
+## Graphs
+
+`graph_fast()` takes the initial weights `w` and the transition matrix `G`.
+Hypothesis `H_i` starts at the level `alpha * w_i`; when it is rejected, the
+fraction `g_ij` of its level goes to `H_j`, and the weights and the transition
+matrix of the remaining hypotheses are updated (Bretz et al., 2009, Algorithm 1).
+Many common procedures are graphs (Bretz et al., 2009, Sections 2.1 and 2.3),
+for example the Holm procedure, the fixed sequence, and the fallback procedure
+for three hypotheses:
+
+```{r graphs}
+alpha <- 0.025
+holm <- graph_fast(rep(1 / 3, 3), matrix(0.5, 3, 3) - diag(0.5, 3))
+fixed_sequence <- graph_fast(c(1, 0, 0),
+                             rbind(c(0, 1, 0), c(0, 0, 1), c(0, 0, 0)))
+fallback <- graph_fast(c(0.5, 0.3, 0.2),
+                       rbind(c(0, 1, 0), c(0, 0, 1), c(0, 0, 0)))
+holm
+```
+
+`plot()` draws a graph, here with the initial local levels.
+
+```{r graph-plot, fig.width = 5, fig.height = 4}
+holm |> plot(alpha = alpha)
+```
+
+## PFS and OS in a two-group trial
+
+The design is that of the vignette *PFS and OS tested together* of the
+DesignComplexSurvival package. Both groups follow the model of Fleischer,
+Gaschler-Markefski, and Bluhmki (2009): the times to progression and to death
+are exponential, and the hazard of death does not change at progression. In
+the illness-death model of `simdata_fast()` the hazard of progression
+(`h01.hazard`) is then the PFS hazard minus the OS hazard, the hazard of death
+(`h02.hazard`) is the OS hazard, and death after progression keeps the hazard of
+death without progression (`h12.hazard` is not given). The medians of PFS and
+OS are 4 and 12 months in the control group (group 1) and 6 and 16 months in
+the treatment group, and 450 patients are enrolled at 25 per month.
+
+```{r design}
+l2 <- log(2)
+fleischer <- function(median_pfs, median_os) {
+  c(h01 = l2 / median_pfs - l2 / median_os, h02 = l2 / median_os)
+}
+ctl <- fleischer(4, 12)
+trt <- fleischer(6, 16)
+n_group <- 225
+rate <- 25
+pfs_looks <- c(180, 300)
+os_final <- 220
+
+sim_trials <- function(nsim, ctl, trt, seed) {
+  simdata_fast(nsim = nsim, n = c(n_group, n_group),
+               a.time = c(0, 2 * n_group / rate), a.rate = rate,
+               h01.hazard = list(ctl[["h01"]], trt[["h01"]]),
+               h02.hazard = list(ctl[["h02"]], trt[["h02"]]), seed = seed)
+}
+```
+
+There are three analyses. The first takes place at the 180th PFS event and
+tests PFS, the second at the 300th PFS event tests PFS and OS, and the third at
+the 220th OS event tests OS. `cutoff_fast()` gives the calendar times of the
+analyses in every simulated trial, and `analysis_fast()` computes the log-rank
+statistics of PFS at the first two analyses and of OS at the last two.
+
+```{r analyze}
+analyze_both <- function(d) {
+  cut_pfs <- d |>
+    cutoff_fast(event.looks = pfs_looks, tte.col = "e1_tte", event.col = "e1_event")
+  cut_os <- d |>
+    cutoff_fast(event.looks = os_final, tte.col = "e2_tte", event.col = "e2_event")
+  list(PFS = d |>
+         analysis_fast(control = 1, cutoff.looks = cut_pfs,
+                       tte.col = "e1_tte", event.col = "e1_event"),
+       OS = d |>
+         analysis_fast(control = 1, cutoff.looks = cbind(cut_pfs[, 2], cut_os[, 1]),
+                       tte.col = "e2_tte", event.col = "e2_event"))
+}
+
+nsim <- 5000
+res <- sim_trials(nsim, ctl, trt, seed = 1) |> analyze_both()
+```
+
+PFS and OS are tested with the Bonferroni procedure with the weights 0.8 and
+0.2, and the level of a rejected hypothesis is passed on in full to the other
+hypothesis. PFS has bounds from the O'Brien-Fleming type and OS from the Pocock
+type spending function of Lan and DeMets (1983). The information fractions of
+PFS are its event fractions, and those of OS are the mean number of OS events
+at the second analysis over the 220 OS events of the third. A non-binding
+futility rule stops the trial at the first analysis when PFS has not been
+rejected and its statistic is below 0, on the scale on which a large value
+favors the treatment (an observed PFS hazard ratio above about 1).
+
+```{r graphtest}
+g2 <- graph_fast(c(PFS = 0.8, OS = 0.2), matrix(c(0, 1, 1, 0), 2))
+os_events_2 <- mean(res$OS$n.event[res$OS$look == 1], na.rm = TRUE)
+info2 <- list(pfs_looks / pfs_looks[2], c(os_events_2 / os_final, 1))
+futility <- list(hypothesis = "PFS", bound = 0)
+
+gt2 <- res |>
+  graphtest_fast(g2, alpha = alpha, sf.eff = c("OF", "Pocock"),
+                 info.frac = info2, futility = futility)
+gt2
+fs_p <- stats::setNames(gt2$summary$probability, gt2$summary$quantity)
+fs_se <- stats::setNames(gt2$summary$se, gt2$summary$quantity)
+```
+
+The procedure controls the familywise error rate when the nominal levels of the
+bounds of a hypothesis do not decrease with its level (Maurer and Bretz, 2013),
+which holds for these spending functions; `graphtest_fast()` checks this for
+the levels that it uses.
+
+### Comparison with DesignComplexSurvival
+
+`ms_power()` of DesignComplexSurvival computes the same probabilities without
+simulation, from the normal approximation of the joint distribution of the
+log-rank statistics of PFS and OS at the times at which the expected numbers of
+events reach their targets. It uses the expected numbers of events for the
+information fraction of OS and computes the probabilities of the procedure with
+`gs_prob_mtp()`.
+
+```{r dcs, eval = has_dcs}
+fl <- DesignComplexSurvival::ms_scenario(
+  DesignComplexSurvival::ms_fleischer(4, 12), DesignComplexSurvival::ms_fleischer(6, 16),
+  accrual = DesignComplexSurvival::ms_accrual(rate = rate))
+fl_os_null <- DesignComplexSurvival::ms_scenario(
+  DesignComplexSurvival::ms_fleischer(4, 12), DesignComplexSurvival::ms_fleischer(6, 12),
+  accrual = DesignComplexSurvival::ms_accrual(rate = rate))
+lk <- DesignComplexSurvival::ms_looks(c("pfs", "pfs", "os"),
+                                      fraction = c(pfs_looks / pfs_looks[2], 1),
+                                      test = list("pfs", c("pfs", "os"), "os"))
+ts <- DesignComplexSurvival::ms_test(endpoints = c("pfs", "os"), sf_eff = c("OF", "Pocock"),
+                                     mtp = "bonferroni", weights = c(0.8, 0.2),
+                                     transition = c(1, 1), futility = "fixed", fut_bound = 0)
+pw <- DesignComplexSurvival::ms_power(fl, n = 2 * n_group, looks = lk, test = ts,
+                                      events = c(pfs = pfs_looks[2], os = os_final),
+                                      null_scenarios = list(os = fl_os_null))
+
+keys <- c("PFS", "OS", "all", "any", "futility")
+dcs_p <- c(pw$power[c("pfs", "os", "both", "any")],
+           sum(pw$looks$prob_lower[pw$looks$endpoint == "pfs"]))
+cmp2 <- data.frame(
+  quantity = c("Reject PFS", "Reject OS", "Reject both", "Reject at least one",
+               "Stop for futility"),
+  FastSurvival = unname(fs_p[keys]),
+  se = unname(fs_se[keys]),
+  DesignComplexSurvival = unname(dcs_p),
+  z = unname((fs_p[keys] - dcs_p) / fs_se[keys])
+)
+knitr::kable(cmp2, digits = c(0, 4, 4, 4, 1))
+```
+
+```{r dcs-text, eval = has_dcs, echo = FALSE, results = "asis"}
+cat("The differences are at most ", format(round(max(abs(cmp2$z)), 1), nsmall = 1),
+    " Monte Carlo standard errors of the simulation (column `z`). Besides the",
+    " Monte Carlo error, they include the error of the normal approximation and",
+    " the difference between the analysis times at the expected numbers of",
+    " events and at the numbers of events of each trial.\n", sep = "")
+```
+
+### Looking back
+
+When OS is rejected at the third analysis and PFS has not been rejected, the
+level of OS goes to PFS, which has no look after the second analysis. With
+`look.back = TRUE` the statistics of PFS at its two looks are then compared
+with the bounds of its new level (Maurer and Bretz, 2013, Section 3.3); with
+the default `FALSE`, as in DesignComplexSurvival, PFS is not tested again.
+
+```{r look-back}
+gt2_lb <- res |>
+  graphtest_fast(g2, alpha = alpha, sf.eff = c("OF", "Pocock"),
+                 info.frac = info2, futility = futility, look.back = TRUE)
+lb <- rbind(default = gt2$summary$probability, look.back = gt2_lb$summary$probability)
+colnames(lb) <- gt2$summary$quantity
+round(lb, 4)
+```
+
+The probability of rejecting PFS is
+`r sprintf("%.4f", gt2_lb$summary$probability[gt2_lb$summary$quantity == "PFS"])` with
+looking back and `r sprintf("%.4f", fs_p[["PFS"]])` without it. PFS receives the
+level of OS only after OS has been rejected, so the probability of rejecting
+both hypotheses increases by the same amount and that of rejecting at least
+one does not change.
+
+### Bounds at the observed numbers of events
+
+The bounds of OS above use the mean number of OS events at the second analysis
+for its information fraction, but in a trial the bounds are computed at the
+numbers of events observed at the analyses. With `info.type = "observed"`,
+`graphtest_fast()` computes the bounds of every simulated trial at its own
+numbers of events (the column `n.event` of each hypothesis) and the planned
+maximum `info.max`, as `gsbound_fast(info = , info.max = )` does for one trial
+(vignette *Design calculations*): the spending function is evaluated at
+`min(events / info.max, 1)` at the interim looks, and the last look spends the
+rest of the level. The bounds are computed once for each sequence of numbers of
+events that occurs, here the numbers of OS events at the second analysis.
+
+```{r observed}
+gt2_obs <- res |>
+  graphtest_fast(g2, alpha = alpha, sf.eff = c("OF", "Pocock"),
+                 futility = futility, info.type = "observed",
+                 info.max = c(PFS = pfs_looks[2], OS = os_final))
+obs <- rbind(mean_events = gt2$summary$probability,
+             observed_events = gt2_obs$summary$probability)
+colnames(obs) <- gt2$summary$quantity
+round(obs, 4)
+```
+
+The result has no table of bounds, since the bounds differ between the trials;
+the column `bound` of `decisions` gives the bound that each rejection crossed.
+
+## Familywise error rate
+
+The familywise error rate of the procedure is checked by simulation under the
+global null hypothesis, where both groups follow the control model, and under
+the partial null hypothesis in which OS is the same in both groups and PFS is
+not (medians of PFS and OS of 6 and 12 months in the treatment group). Under
+the partial null hypothesis, the familywise error rate is the probability of
+rejecting OS. The analyses take place at the same numbers of events, and the
+bounds are those of the design above. Each rate is computed with the futility
+rule, as if it were binding, and without it (non-binding).
+
+```{r fwer}
+nsim0 <- 10000
+null_global <- sim_trials(nsim0, ctl, ctl, seed = 2) |> analyze_both()
+null_os <- sim_trials(nsim0, ctl, fleischer(6, 12), seed = 3) |> analyze_both()
+
+reject_rate <- function(r, what, fut) {
+  s <- graphtest_fast(r, g2, alpha = alpha, sf.eff = c("OF", "Pocock"),
+                      info.frac = info2, futility = fut)$summary
+  s$probability[s$quantity == what]
+}
+fwer <- data.frame(
+  null_hypothesis = c("PFS and OS", "OS"),
+  binding = c(reject_rate(null_global, "any", futility),
+              reject_rate(null_os, "OS", futility)),
+  non_binding = c(reject_rate(null_global, "any", NULL),
+                  reject_rate(null_os, "OS", NULL))
+)
+fwer
+```
+
+With `r format(nsim0, big.mark = ",")` simulated trials, the Monte Carlo
+standard error of a rate of 0.025 is about
+`r sprintf("%.4f", sqrt(alpha * (1 - alpha) / nsim0))`.
+
+```{r fwer-dcs, eval = has_dcs}
+pw$fwer
+```
+
+The values of `ms_power()` (columns `binding` and `nonbinding`) are computed
+with the joint normal distribution of the statistics under the two null
+hypotheses.
+
+With the bounds at the observed numbers of events, the familywise error rates
+of the same simulated trials (non-binding futility rule) are
+
+```{r fwer-observed}
+reject_rate_obs <- function(r, what) {
+  s <- graphtest_fast(r, g2, alpha = alpha, sf.eff = c("OF", "Pocock"),
+                      info.type = "observed",
+                      info.max = c(PFS = pfs_looks[2], OS = os_final))$summary
+  s$probability[s$quantity == what]
+}
+c(PFS_and_OS = reject_rate_obs(null_global, "any"), OS = reject_rate_obs(null_os, "OS"))
+```
+
+Under the null hypotheses the numbers of OS events at the second analysis
+differ from those of the alternative hypothesis, from which the planned
+information fraction of OS was taken; the bounds at the observed numbers of
+events follow each trial.
+
+### Binding futility bounds
+
+The futility rule above is non-binding: the bounds of PFS are computed without
+it, so that the familywise error rate is controlled whether or not the trial
+stops at the futility bound. With `binding = TRUE` in `futility`, the bounds of
+PFS at each of its levels are computed with the futility bound as a binding
+bound, the rule of `ms_test(binding = TRUE)` of DesignComplexSurvival. The
+bounds at the looks after the futility bound are then lower, and the trial
+must stop at the futility bound. The bounds of PFS at its initial level and at
+the full level after the rejection of OS:
+
+```{r binding}
+fut_bind <- c(futility, binding = TRUE)
+gt2_b <- res |>
+  graphtest_fast(g2, alpha = alpha, sf.eff = c("OF", "Pocock"),
+                 info.frac = info2, futility = fut_bind)
+pfs_bounds <- function(gt) {
+  gt$bounds[gt$bounds$hypothesis == "PFS", c("level", "look", "upper")]
+}
+merge(pfs_bounds(gt2), pfs_bounds(gt2_b), by = c("level", "look"),
+      suffixes = c(".non_binding", ".binding"))
+```
+
+The probabilities of rejection with the non-binding and the binding bounds, and
+the familywise error rates with the binding bounds under the two null
+hypotheses above:
+
+```{r binding-prob}
+prob_b <- rbind(non_binding = gt2$summary$probability, binding = gt2_b$summary$probability)
+colnames(prob_b) <- gt2$summary$quantity
+round(prob_b, 4)
+c(PFS_and_OS = reject_rate(null_global, "any", fut_bind),
+  OS = reject_rate(null_os, "OS", fut_bind))
+```
+
+`ms_power()` with `ms_test(binding = TRUE)` gives the probabilities with the
+binding bounds:
+
+```{r binding-dcs, eval = has_dcs}
+ts_b <- DesignComplexSurvival::ms_test(endpoints = c("pfs", "os"), sf_eff = c("OF", "Pocock"),
+                                       mtp = "bonferroni", weights = c(0.8, 0.2),
+                                       transition = c(1, 1), futility = "fixed",
+                                       fut_bound = 0, binding = TRUE)
+pw_b <- DesignComplexSurvival::ms_power(fl, n = 2 * n_group, looks = lk, test = ts_b,
+                                        events = c(pfs = pfs_looks[2], os = os_final))
+fs_pb <- stats::setNames(gt2_b$summary$probability, gt2_b$summary$quantity)[keys]
+fs_seb <- stats::setNames(gt2_b$summary$se, gt2_b$summary$quantity)[keys]
+dcs_pb <- c(pw_b$power[c("pfs", "os", "both", "any")],
+            sum(pw_b$looks$prob_lower[pw_b$looks$endpoint == "pfs"]))
+knitr::kable(data.frame(quantity = cmp2$quantity, FastSurvival = unname(fs_pb),
+                        se = unname(fs_seb), DesignComplexSurvival = unname(dcs_pb),
+                        z = unname((fs_pb - dcs_pb) / fs_seb)),
+             digits = c(0, 4, 4, 4, 1))
+```
+
+Binding futility bounds can leave no trial at a level to continue past an
+interim look, for example a futility bound that is not below the efficacy
+bound of the level there. The efficacy bounds of that level are then `-Inf`
+at the later looks, where `gsbound_fast()` and DesignComplexSurvival stop with
+an error; see `?graphtest_fast`.
+
+## Two experimental groups
+
+With two experimental groups, A (group 2) and B (group 3), and a shared control,
+PFS and OS give four hypotheses. Each group gets half of the level for its PFS
+hypothesis. The OS hypothesis of a group is tested after its PFS hypothesis has
+been rejected and receives its level, and the level of a rejected OS hypothesis
+goes to the PFS hypothesis of the other group. `pairwise_fast()` compares each
+experimental group with the control; its output, given in a list named by the
+endpoints, gives one hypothesis per endpoint and group, named `PFS.2`, `PFS.3`,
+`OS.2`, and `OS.3`.
+
+```{r four-graph, fig.width = 5.5, fig.height = 4.5}
+g4 <- graph_fast(c(0.5, 0.5, 0, 0),
+                 rbind(c(0, 0, 1, 0), c(0, 0, 0, 1), c(0, 1, 0, 0), c(1, 0, 0, 0)),
+                 names = c("PFS.2", "PFS.3", "OS.2", "OS.3"))
+pos <- rbind(PFS.2 = c(0, 1), PFS.3 = c(1, 1), OS.2 = c(0, 0), OS.3 = c(1, 0))
+g4 |> plot(alpha = alpha, layout = pos)
+```
+
+The three groups have 150 patients each, enrolled at 25 per month. Group A has
+the treatment effect above, and group B a smaller one (medians of PFS and OS of
+5 and 14 months). Both endpoints are analyzed at the 240th and the 360th PFS
+event of the whole trial.
+
+```{r four-data}
+nsim3 <- 3000
+d3 <- simdata_fast(nsim = nsim3, n = c(150, 150, 150), a.time = c(0, 18), a.rate = rate,
+                   h01.hazard = list(ctl[["h01"]], trt[["h01"]], fleischer(5, 14)[["h01"]]),
+                   h02.hazard = list(ctl[["h02"]], trt[["h02"]], fleischer(5, 14)[["h02"]]),
+                   seed = 4)
+cut3 <- d3 |>
+  cutoff_fast(event.looks = c(240, 360), tte.col = "e1_tte", event.col = "e1_event")
+pfs3 <- d3 |>
+  pairwise_fast(control = 1, cutoff.looks = cut3, tte.col = "e1_tte", event.col = "e1_event")
+os3 <- d3 |>
+  pairwise_fast(control = 1, cutoff.looks = cut3, tte.col = "e2_tte", event.col = "e2_event")
+```
+
+For one endpoint, the output of `pairwise_fast()` can be passed directly, for
+example to the Holm procedure for the PFS hypotheses of the two groups:
+
+```{r holm-arms}
+pfs3 |>
+  graphtest_fast(graph_fast(c("2" = 0.5, "3" = 0.5), matrix(c(0, 1, 1, 0), 2)))
+```
+
+For the four hypotheses, the information fractions of OS are the mean numbers
+of OS events of each comparison at the two looks, relative to the last look.
+
+```{r four-test, fig.width = 5.5, fig.height = 4.5}
+os_ev <- tapply(os3$n.event, list(os3$arm, os3$look), mean, na.rm = TRUE)
+info4 <- list(c(240, 360) / 360, c(240, 360) / 360,
+              os_ev["2", ] / os_ev["2", 2], os_ev["3", ] / os_ev["3", 2])
+gt4 <- list(PFS = pfs3, OS = os3) |>
+  graphtest_fast(g4, alpha = alpha, sf.eff = c("OF", "OF", "Pocock", "Pocock"),
+                 info.frac = info4)
+gt4$summary
+gt4 |> plot(layout = pos)
+```
+
+The probability of rejecting at least one of the four hypotheses is
+`r round(gt4$summary$probability[gt4$summary$quantity == "any"], 3)`, and that
+of rejecting the OS hypothesis of group A is
+`r round(gt4$summary$probability[gt4$summary$quantity == "OS.2"], 3)`.
+
+## References
+
+Bretz, F., Maurer, W., Brannath, W., & Posch, M. (2009). A graphical approach to
+sequentially rejective multiple test procedures. *Statistics in Medicine*, 28(4),
+586-604.
+
+Fleischer, F., Gaschler-Markefski, B., & Bluhmki, E. (2009). A statistical model
+for the dependence between progression-free survival and overall survival.
+*Statistics in Medicine*, 28(21), 2669-2686.
+
+Lan, K. K. G., & DeMets, D. L. (1983). Discrete sequential boundaries for
+clinical trials. *Biometrika*, 70(3), 659-663.
+
+Maurer, W., & Bretz, F. (2013). Multiple testing in group sequential trials
+using graphical approaches. *Statistics in Biopharmaceutical Research*, 5(4),
+311-320.

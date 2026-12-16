@@ -168,3 +168,30 @@ data.frame(
   row.names = NULL
 )
 
+## ----illness-death------------------------------------------------------------
+id3 <- simdata_fast(
+  nsim       = 1000,
+  n          = n_arm,
+  a.time     = a_time,
+  a.rate     = a_rate,
+  h01.median = list(8, 10, 12),
+  h02.median = list(30, 36, 40),
+  seed       = seed + 2
+)
+
+pfs_by <- lapply(c(primary = "primary", each = "each"), function(by) {
+  id3 |>
+    pairwise_fast(control = control_arm, event.looks = 180, primary = 3,
+                  cutoff.by = by, tte.col = "e1_tte", event.col = "e1_event",
+                  side = 1)
+})
+mean_by_arm <- function(res, col) round(tapply(res[[col]], res$arm, mean), 1)
+data.frame(
+  arm            = exp_arms,
+  cutoff_primary = mean_by_arm(pfs_by$primary, "cutoff"),
+  events_primary = mean_by_arm(pfs_by$primary, "n.event"),
+  cutoff_each    = mean_by_arm(pfs_by$each, "cutoff"),
+  events_each    = mean_by_arm(pfs_by$each, "n.event"),
+  row.names = NULL
+)
+

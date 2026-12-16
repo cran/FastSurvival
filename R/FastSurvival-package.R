@@ -71,11 +71,18 @@
 #'   \item{\code{\link{simdata_fast}}}{Individual patient data simulator for
 #'     one-group, two-group, and K-arm time-to-event trials. Supports
 #'     piecewise uniform accrual, piecewise exponential survival and dropout
+#'     times, Weibull, lognormal, log-logistic, and user-supplied survival
 #'     times, subgroups, and correlated two-endpoint illness-death
-#'     generation. Random number generation uses \pkg{dqrng}.}
+#'     generation with treatment switching, and the generation in one
+#'     enrollment stream for \code{\link{adapt_fast}}. Random number
+#'     generation uses \pkg{dqrng}.}
 #'   \item{\code{\link{cutoff_fast}}}{Per-simulation calendar cutoffs of
 #'     the analysis looks from combined event, calendar-time, and enrollment
 #'     trigger rules.}
+#'   \item{\code{\link{adapt_fast}}}{Modification of simulated trials after
+#'     an interim analysis at per-simulation cutoffs (dropping or adding
+#'     groups, sample size, allocation, accrual, enrichment, new hazards),
+#'     with the same random numbers for every patient.}
 #'   \item{\code{\link{analysis_fast}}}{Interim and final analyses of
 #'     simulated trials at a set of information times, calendar cutoffs, or
 #'     per-simulation cutoffs, returning one row of test statistics per
@@ -87,14 +94,68 @@
 #'     experimental arm against a shared control in a multi-arm trial.}
 #'   \item{\code{\link{simsummary_fast}}}{Aggregation of replicate-level
 #'     results into operating characteristics, given efficacy and futility
-#'     boundaries computed elsewhere, with \code{print()} and \code{plot()}
+#'     boundaries, with \code{print()} and \code{plot()} methods.}
+#' }
+#'
+#' Model parameters:
+#' \describe{
+#'   \item{\code{\link{pfsos_fast}}}{Transition hazards of the illness-death
+#'     model from the medians of PFS and OS.}
+#'   \item{\code{\link{pwexp_fast}}}{Piecewise exponential hazards from
+#'     survival probabilities.}
+#'   \item{\code{\link{mixexp_fast}}}{Medians of a mixture of exponential
+#'     distributions.}
+#'   \item{\code{\link{dropout_fast}}}{Weibull, exponential, or piecewise
+#'     exponential dropout from proportions of dropout.}
+#' }
+#'
+#' Group sequential bounds:
+#' \describe{
+#'   \item{\code{\link{gsspend_fast}}}{Error spending functions.}
+#'   \item{\code{\link{gsbound_fast}}}{Efficacy bounds by alpha spending and
+#'     fixed (Z or hazard ratio scale) or beta-spending futility bounds, and
+#'     bounds of Haybittle-Peto type, with \code{print()} and \code{plot()}
 #'     methods.}
+#'   \item{\code{\link{gsprob_fast}}}{Probabilities of stopping at each look.}
+#'   \item{\code{\link{simbound_fast}}}{Efficacy bounds from trials
+#'     simulated under the null hypothesis.}
+#' }
+#'
+#' Conditional power:
+#' \describe{
+#'   \item{\code{\link{condpower_fast}}}{Conditional power of every simulated
+#'     trial at an interim look.}
+#'   \item{\code{\link{zmoments_fast}}}{Moments of the Z statistics of
+#'     simulated trials.}
+#' }
+#'
+#' Multiple testing:
+#' \describe{
+#'   \item{\code{\link{graph_fast}}}{Graph of a Bonferroni-based graphical
+#'     multiple testing procedure, with \code{print()} and \code{plot()}
+#'     methods.}
+#'   \item{\code{\link{graphtest_fast}}}{The graphical procedure with group
+#'     sequential tests applied to every simulated trial, with
+#'     \code{print()} and \code{plot()} methods.}
+#'   \item{\code{\link{combtest_fast}}}{Closed combination test of simulated
+#'     trials with changes at the interim looks.}
+#' }
+#'
+#' Design by simulation:
+#' \describe{
+#'   \item{\code{\link{size_fast}}}{Number of events, follow-up, sample size or
+#'     accrual duration for a target power, solved by simulation.}
+#'   \item{\code{\link{eventtime_fast}}}{Calendar times at which numbers of
+#'     events are reached.}
 #' }
 #'
 #' Visualization:
 #' \describe{
 #'   \item{\code{\link{gen_scenario_fast}}}{Design-stage assembly of survival,
 #'     dropout, and accrual scenarios, with \code{plot()} and \code{print()}
+#'     methods.}
+#'   \item{\code{\link{statediagram_fast}}}{States and transitions of the
+#'     data generation of each group, with \code{print()} and \code{plot()}
 #'     methods.}
 #'   \item{\code{\link{kmcurve_fast}}}{Analysis-stage Kaplan-Meier curves of a
 #'     single data set, with \code{plot()} (optionally with restricted-mean

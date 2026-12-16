@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Design calculations</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Design calculations</h1>
+
+
+
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(FastSurvival)</span></code></pre></div>
+<div id="overview" class="section level2">
+<h2>Overview</h2>
+<p>This vignette covers the functions that design a group sequential
+trial: spending functions and bounds (<code>gsspend_fast()</code>,
+<code>gsbound_fast()</code>, <code>gsprob_fast()</code>), with futility
+bounds on the hazard ratio scale and bounds at the observed information,
+bounds from trials simulated under the null hypothesis
+(<code>simbound_fast()</code>), the moments of the statistics and the
+conditional power of simulated trials (<code>zmoments_fast()</code>,
+<code>condpower_fast()</code>), the calendar times at which numbers of
+events are reached (<code>eventtime_fast()</code>), and the number of
+events or the sample size for a target power (<code>size_fast()</code>),
+also with futility bounds by beta spending, binding or non-binding, and
+the helper functions that give the parameters of the simulation models
+(<code>pwexp_fast()</code>, <code>dropout_fast()</code>,
+<code>mixexp_fast()</code>). Where the DesignComplexSurvival package
+computes the same quantity without simulation (<code>gs_bounds()</code>,
+<code>ms_event_time()</code>, <code>ms_size()</code>), its value is
+shown alongside.</p>
+<p>Two scenarios are used. In scenario A the hazards are proportional:
+the control group has an exponential survival with a median of 12 months
+and the hazard ratio is 0.7. In scenario B the treatment has no effect
+for 3 months and a hazard ratio of 0.65 afterwards. All tests are
+one-sided at the level 0.025.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>alpha <span class="ot">&lt;-</span> <span class="fl">0.025</span></span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>l2 <span class="ot">&lt;-</span> <span class="fu">log</span>(<span class="dv">2</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>h0 <span class="ot">&lt;-</span> l2 <span class="sc">/</span> <span class="dv">12</span></span></code></pre></div>
+</div>
+<div id="spending-functions-and-bounds" class="section level2">
+<h2>Spending functions and bounds</h2>
+<p><code>gsspend_fast()</code> gives the cumulative alpha spent at the
+information fractions: the O’Brien-Fleming and Pocock types of Lan and
+DeMets (1983), the family of Hwang, Shih, and DeCani (1990), and the
+power family of Kim and DeMets (1987).</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>t3 <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="fl">0.75</span>, <span class="dv">1</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>spend <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="at">OF =</span> <span class="fu">gsspend_fast</span>(t3, alpha, <span class="st">&quot;OF&quot;</span>),</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>               <span class="at">Pocock =</span> <span class="fu">gsspend_fast</span>(t3, alpha, <span class="st">&quot;Pocock&quot;</span>),</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>               <span class="at">HSD_minus4 =</span> <span class="fu">gsspend_fast</span>(t3, alpha, <span class="st">&quot;HSD&quot;</span>, <span class="sc">-</span><span class="dv">4</span>),</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>               <span class="at">power_3 =</span> <span class="fu">gsspend_fast</span>(t3, alpha, <span class="st">&quot;power&quot;</span>, <span class="dv">3</span>))</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="fu">round</span>(spend, <span class="dv">5</span>)</span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="co">#&gt;           OF Pocock HSD_minus4 power_3</span></span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="co">#&gt; [1,] 0.00153 0.0155    0.00298 0.00313</span></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt; [2,] 0.00965 0.0207    0.00890 0.01055</span></span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="co">#&gt; [3,] 0.02500 0.0250    0.02500 0.02500</span></span></code></pre></div>
+<p><code>gsbound_fast()</code> computes the efficacy bounds by alpha
+spending and, here, non-binding futility bounds by beta spending with
+the Hwang-Shih-DeCani function, for the mean of the statistics in
+scenario A with a final analysis at 330 events. The mean is that of the
+usual large-sample approximation of the log-rank statistic with equal
+groups, <code>-log(HR) * sqrt(d) / 2</code> after <code>d</code> events.
+<code>gsprob_fast()</code> gives the probabilities of crossing the
+bounds at each look.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>d_final <span class="ot">&lt;-</span> <span class="dv">330</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>mu_a <span class="ot">&lt;-</span> <span class="sc">-</span><span class="fu">log</span>(<span class="fl">0.7</span>) <span class="sc">*</span> <span class="fu">sqrt</span>(t3 <span class="sc">*</span> d_final) <span class="sc">/</span> <span class="dv">2</span></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>corr3 <span class="ot">&lt;-</span> <span class="fu">sqrt</span>(<span class="fu">outer</span>(t3, t3, pmin) <span class="sc">/</span> <span class="fu">outer</span>(t3, t3, pmax))</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>bnd <span class="ot">&lt;-</span> <span class="fu">gsbound_fast</span>(t3, <span class="at">alpha =</span> alpha, <span class="at">futility =</span> <span class="st">&quot;beta&quot;</span>, <span class="at">sf.fut =</span> <span class="st">&quot;HSD&quot;</span>,</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>                    <span class="at">param.fut =</span> <span class="sc">-</span><span class="dv">2</span>, <span class="at">mean =</span> mu_a)</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>bnd</span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co">#&gt; Group sequential bounds with 3 looks, by the normal approximation</span></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="co">#&gt;  look info.frac alpha.spent beta.spent upper  lower nominal.p</span></span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="co">#&gt;     1      0.50    0.001525    0.02689 2.963 0.3622  0.001525</span></span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="co">#&gt;     2      0.75    0.009649    0.05449 2.359 1.0977  0.009162</span></span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="co">#&gt;     3      1.00    0.025000    0.10000 2.014 2.0141  0.022000</span></span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a>prob_a <span class="ot">&lt;-</span> <span class="fu">gsprob_fast</span>(bnd<span class="sc">$</span>lower, bnd<span class="sc">$</span>upper, <span class="at">mean =</span> mu_a, <span class="at">sigma =</span> corr3)</span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a>prob_0 <span class="ot">&lt;-</span> <span class="fu">gsprob_fast</span>(bnd<span class="sc">$</span>lower, bnd<span class="sc">$</span>upper, <span class="at">mean =</span> <span class="dv">0</span>, <span class="at">sigma =</span> corr3)</span></code></pre></div>
+<p>With the futility bounds applied, the power is 0.8817 and the type I
+error is 0.02353; the efficacy bounds are those of the full level 0.025,
+because the futility bounds are non-binding. <code>plot()</code> draws
+the bounds on the Z scale.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>bnd <span class="sc">|&gt;</span> <span class="fu">plot</span>()</span></code></pre></div>
+<p><img role="img" aria-label src="data:image/png;base64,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" alt style="display: block; margin: auto;" /></p>
+<p>A bound of Haybittle-Peto type stops at an interim look only for a
+nominal one-sided p-value below a fixed small value; Haybittle (1971)
+proposed a difference of more than three standard errors, which is used
+here.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">gsbound_fast</span>(t3, <span class="at">alpha =</span> alpha, <span class="at">sf.eff =</span> <span class="st">&quot;HP&quot;</span>, <span class="at">param.eff =</span> stats<span class="sc">::</span><span class="fu">pnorm</span>(<span class="sc">-</span><span class="dv">3</span>))</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="co">#&gt; Group sequential bounds with 3 looks, by the normal approximation</span></span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="co">#&gt;  look info.frac alpha.spent beta.spent upper lower nominal.p</span></span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="co">#&gt;     1      0.50    0.001350         NA 3.000  -Inf   0.00135</span></span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="co">#&gt;     2      0.75    0.002297         NA 3.000  -Inf   0.00135</span></span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="co">#&gt;     3      1.00    0.025000         NA 1.968 1.968   0.02452</span></span></code></pre></div>
+<p>The bounds are computed by the code of <code>gs_bounds()</code> of
+DesignComplexSurvival:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>bnd_dcs <span class="ot">&lt;-</span> DesignComplexSurvival<span class="sc">::</span><span class="fu">gs_bounds</span>(t3, <span class="at">alpha =</span> alpha, <span class="at">futility =</span> <span class="st">&quot;beta&quot;</span>,</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>                                            <span class="at">sf_fut =</span> <span class="st">&quot;HSD&quot;</span>, <span class="at">param_fut =</span> <span class="sc">-</span><span class="dv">2</span>, <span class="at">mean =</span> mu_a)</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="fu">max</span>(<span class="fu">abs</span>(<span class="fu">c</span>(bnd<span class="sc">$</span>upper <span class="sc">-</span> bnd_dcs<span class="sc">$</span>upper, bnd<span class="sc">$</span>lower <span class="sc">-</span> bnd_dcs<span class="sc">$</span>lower)))</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span></code></pre></div>
+<div id="futility-bounds-on-the-hazard-ratio-scale" class="section level3">
+<h3>Futility bounds on the hazard ratio scale</h3>
+<p>A futility rule is often stated as a hazard ratio: the trial stops at
+an interim look when the observed hazard ratio is above a given value.
+With <code>fut.scale = &quot;hr&quot;</code>, the fixed futility bounds
+<code>fut.bound</code> are hazard ratios, which are converted to the Z
+scale with <code>z = -log(hr) * sqrt(p0 * p1 * d)</code> at the numbers
+of events <code>d</code> of <code>events</code> and the allocation
+proportions <code>p0</code> and <code>p1</code> of <code>alloc</code>
+(equal groups by default). With <code>events</code> the result also
+gives the bounds as hazard ratios (<code>hr.upper</code> and
+<code>hr.lower</code>), here for a futility bound of a hazard ratio of 1
+at the two interim looks of scenario A:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>bnd_hr <span class="ot">&lt;-</span> <span class="fu">gsbound_fast</span>(t3, <span class="at">alpha =</span> alpha, <span class="at">futility =</span> <span class="st">&quot;fixed&quot;</span>, <span class="at">fut.bound =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>),</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>                       <span class="at">fut.scale =</span> <span class="st">&quot;hr&quot;</span>, <span class="at">events =</span> t3 <span class="sc">*</span> d_final)</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>bnd_hr</span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="co">#&gt; Group sequential bounds with 3 looks, by the normal approximation</span></span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="co">#&gt;  look info.frac alpha.spent beta.spent upper lower nominal.p events hr.upper</span></span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a><span class="co">#&gt;     1      0.50    0.001525         NA 2.963 0.000  0.001525  165.0   0.6305</span></span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a><span class="co">#&gt;     2      0.75    0.009649         NA 2.359 0.000  0.009162  247.5   0.7409</span></span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a><span class="co">#&gt;     3      1.00    0.025000         NA 2.014 2.014  0.022000  330.0   0.8011</span></span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a><span class="co">#&gt;  hr.lower</span></span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a><span class="co">#&gt;    1.0000</span></span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a><span class="co">#&gt;    1.0000</span></span>
+<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a><span class="co">#&gt;    0.8011</span></span></code></pre></div>
+<p>The efficacy bound of a look on this scale is the largest observed
+hazard ratio that crosses it. <code>plot()</code> draws the bounds on
+the hazard ratio scale.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>bnd_hr <span class="sc">|&gt;</span> <span class="fu">plot</span>(<span class="at">scale =</span> <span class="st">&quot;hr&quot;</span>)</span></code></pre></div>
+<p><img role="img" aria-label src="data:image/png;base64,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" alt style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="bounds-at-the-observed-information" class="section level2">
+<h2>Bounds at the observed information</h2>
+<p>In a trial the analyses rarely take place at exactly the planned
+numbers of events, and the bounds are computed again at the information
+observed at the looks. With <code>info</code> (the observed information,
+here the numbers of events) and <code>info.max</code> (the planned
+maximum) in place of <code>info.frac</code>, <code>gsbound_fast()</code>
+evaluates the spending function at <code>min(info / info.max, 1)</code>
+at the interim looks, spends the rest of alpha at the final look,
+whether the final information is below or above the plan, and uses the
+correlations <code>sqrt(info_j / info_k)</code> of the observed
+information, as in the maximum information trials of Jennison and
+Turnbull (2025, Section 8.2.2) and in Wassmer and Brannath (2025,
+Section 3.3). This is also the boundary update of rpact
+(<code>getDesignGroupSequential()</code> with
+<code>typeOfDesign = &quot;asUser&quot;</code> and the alpha spent at the looks),
+whose example is a trial planned with 387 events and analyzed at 205,
+285, and 393 events:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>obs <span class="ot">&lt;-</span> <span class="fu">gsbound_fast</span>(<span class="at">info =</span> <span class="fu">c</span>(<span class="dv">205</span>, <span class="dv">285</span>, <span class="dv">393</span>), <span class="at">info.max =</span> <span class="dv">387</span>)</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>obs</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a><span class="co">#&gt; Group sequential bounds with 3 looks, by the normal approximation</span></span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a><span class="co">#&gt;  look info info.frac alpha.spent beta.spent upper lower nominal.p</span></span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a><span class="co">#&gt;     1  205    0.5297    0.002073         NA 2.867  -Inf  0.002073</span></span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a><span class="co">#&gt;     2  285    0.7364    0.009005         NA 2.393  -Inf  0.008356</span></span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a><span class="co">#&gt;     3  393    1.0155    0.025000         NA 2.014 2.014  0.022021</span></span></code></pre></div>
+<p>When the final analysis has fewer events than planned
+(under-running), its bound is lower than the planned bound, since the
+rest of alpha is spent with a higher correlation with the earlier looks.
+When an interim analysis already has the planned number of events
+(over-running), it spends all of alpha, and the later looks have the
+bound <code>Inf</code>:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="fu">rbind</span>(<span class="at">planned =</span> <span class="fu">gsbound_fast</span>(<span class="fu">c</span>(<span class="dv">205</span>, <span class="dv">285</span>, <span class="dv">387</span>) <span class="sc">/</span> <span class="dv">387</span>, <span class="at">alpha =</span> alpha)<span class="sc">$</span>upper,</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>      <span class="at">under_running =</span> <span class="fu">gsbound_fast</span>(<span class="at">info =</span> <span class="fu">c</span>(<span class="dv">205</span>, <span class="dv">285</span>, <span class="dv">350</span>), <span class="at">info.max =</span> <span class="dv">387</span>)<span class="sc">$</span>upper,</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>      <span class="at">over_running =</span> <span class="fu">gsbound_fast</span>(<span class="at">info =</span> <span class="fu">c</span>(<span class="dv">205</span>, <span class="dv">400</span>, <span class="dv">450</span>), <span class="at">info.max =</span> <span class="dv">387</span>)<span class="sc">$</span>upper)</span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a><span class="co">#&gt;                   [,1]     [,2]     [,3]</span></span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a><span class="co">#&gt; planned       2.866898 2.392988 2.011165</span></span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a><span class="co">#&gt; under_running 2.866898 2.392987 1.993459</span></span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a><span class="co">#&gt; over_running  2.866898 1.972389      Inf</span></span></code></pre></div>
+<p>The example of Wassmer and Brannath (2025, Section 3.3) plans 100
+observations with looks at 30 and 60 and the O’Brien-Fleming type
+spending function at the two-sided level 0.05. The bounds 3.929 and
+2.670 of the first two looks stay the same, and the final bound 1.981
+becomes 1.989 when the final analysis has 120 observations and 1.969
+when it has 80. The one-sided bounds at the level 0.025 give the same
+numbers to three decimals:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="fu">rbind</span>(<span class="at">planned =</span> <span class="fu">gsbound_fast</span>(<span class="at">info =</span> <span class="fu">c</span>(<span class="dv">30</span>, <span class="dv">60</span>, <span class="dv">100</span>), <span class="at">info.max =</span> <span class="dv">100</span>)<span class="sc">$</span>upper,</span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>      <span class="at">over_running =</span> <span class="fu">gsbound_fast</span>(<span class="at">info =</span> <span class="fu">c</span>(<span class="dv">30</span>, <span class="dv">60</span>, <span class="dv">120</span>), <span class="at">info.max =</span> <span class="dv">100</span>)<span class="sc">$</span>upper,</span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>      <span class="at">under_running =</span> <span class="fu">gsbound_fast</span>(<span class="at">info =</span> <span class="fu">c</span>(<span class="dv">30</span>, <span class="dv">60</span>, <span class="dv">80</span>), <span class="at">info.max =</span> <span class="dv">100</span>)<span class="sc">$</span>upper) <span class="sc">|&gt;</span></span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>  <span class="fu">round</span>(<span class="dv">3</span>)</span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a><span class="co">#&gt;                [,1] [,2]  [,3]</span></span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a><span class="co">#&gt; planned       3.929 2.67 1.981</span></span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a><span class="co">#&gt; over_running  3.929 2.67 1.989</span></span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a><span class="co">#&gt; under_running 3.929 2.67 1.969</span></span></code></pre></div>
+<p>At an interim analysis the information of the later looks is not
+known yet. With <code>final = FALSE</code> all the given looks are
+interim looks, and their bounds are those that the update will give at
+these looks:</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">gsbound_fast</span>(<span class="at">info =</span> <span class="fu">c</span>(<span class="dv">205</span>, <span class="dv">285</span>), <span class="at">info.max =</span> <span class="dv">387</span>, <span class="at">final =</span> <span class="cn">FALSE</span>)<span class="sc">$</span>upper</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="co">#&gt; [1] 2.866898 2.392987</span></span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>obs<span class="sc">$</span>upper[<span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>]</span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="co">#&gt; [1] 2.866898 2.392987</span></span></code></pre></div>
+<p><code>graphtest_fast(info.type = &quot;observed&quot;)</code> computes these
+bounds in every simulated trial at its own numbers of events (vignette
+<em>Graphical multiple testing</em>).</p>
+</div>
+<div id="bounds-for-the-max-combo-test" class="section level2">
+<h2>Bounds for the max-combo test</h2>
+<p>The bounds of <code>gsbound_fast()</code> assume that the statistics
+at the looks are jointly normal with the correlation of independent
+increments. The p-values of a max-combo test (Lin et al., 2020) do not
+have this structure, and <code>simbound_fast()</code> takes the bounds
+from trials simulated under the null hypothesis instead: at each look,
+the bound is set so that the share of the trials that cross it for the
+first time matches the alpha spent. The max-combo test here combines the
+log-rank and the Fleming-Harrington (0, 1) statistics, which gives
+weight to late differences. The trials of scenario B have 240 patients
+per group enrolled at 20 per month and looks at 160 and 320 events.</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>gen_b <span class="ot">&lt;-</span> <span class="cf">function</span>(nsim, hr_late, seed) {</span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>  <span class="fu">simdata_fast</span>(<span class="at">nsim =</span> nsim, <span class="at">n =</span> <span class="fu">c</span>(<span class="dv">240</span>, <span class="dv">240</span>), <span class="at">a.time =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">24</span>), <span class="at">a.rate =</span> <span class="dv">20</span>,</span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a>               <span class="at">e.hazard =</span> <span class="fu">list</span>(<span class="fu">c</span>(h0, h0), <span class="fu">c</span>(h0, hr_late <span class="sc">*</span> h0)), <span class="at">e.time =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">3</span>, <span class="cn">Inf</span>),</span>
+<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a>               <span class="at">seed =</span> seed)</span>
+<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a>}</span>
+<span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a>analyze_b <span class="ot">&lt;-</span> <span class="cf">function</span>(d) {</span>
+<span id="cb14-7"><a href="#cb14-7" tabindex="-1"></a>  d <span class="sc">|&gt;</span> <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">event.looks =</span> <span class="fu">c</span>(<span class="dv">160</span>, <span class="dv">320</span>),</span>
+<span id="cb14-8"><a href="#cb14-8" tabindex="-1"></a>                     <span class="at">stat =</span> <span class="fu">c</span>(<span class="st">&quot;logrank&quot;</span>, <span class="st">&quot;maxcombo&quot;</span>), <span class="at">mc.rho =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>),</span>
+<span id="cb14-9"><a href="#cb14-9" tabindex="-1"></a>                     <span class="at">mc.gamma =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>), <span class="at">side =</span> <span class="dv">1</span>)</span>
+<span id="cb14-10"><a href="#cb14-10" tabindex="-1"></a>}</span>
+<span id="cb14-11"><a href="#cb14-11" tabindex="-1"></a>nsim0 <span class="ot">&lt;-</span> <span class="dv">5000</span></span>
+<span id="cb14-12"><a href="#cb14-12" tabindex="-1"></a>r0 <span class="ot">&lt;-</span> <span class="fu">gen_b</span>(nsim0, <span class="at">hr_late =</span> <span class="dv">1</span>, <span class="at">seed =</span> <span class="dv">51</span>) <span class="sc">|&gt;</span> <span class="fu">analyze_b</span>()</span>
+<span id="cb14-13"><a href="#cb14-13" tabindex="-1"></a>sb_mc <span class="ot">&lt;-</span> r0 <span class="sc">|&gt;</span> <span class="fu">simbound_fast</span>(<span class="at">col =</span> <span class="st">&quot;maxcombo.p&quot;</span>, <span class="at">scale =</span> <span class="st">&quot;p&quot;</span>)</span>
+<span id="cb14-14"><a href="#cb14-14" tabindex="-1"></a>sb_mc</span>
+<span id="cb14-15"><a href="#cb14-15" tabindex="-1"></a><span class="co">#&gt; Group sequential bounds with 2 looks, from 5000 trials simulated under the null hypothesis</span></span>
+<span id="cb14-16"><a href="#cb14-16" tabindex="-1"></a><span class="co">#&gt;  look info.frac alpha.spent beta.spent upper lower nominal.p alpha.empirical</span></span>
+<span id="cb14-17"><a href="#cb14-17" tabindex="-1"></a><span class="co">#&gt;     1       0.5    0.001525         NA 2.982  -Inf  0.001432          0.0014</span></span>
+<span id="cb14-18"><a href="#cb14-18" tabindex="-1"></a><span class="co">#&gt;     2       1.0    0.025000         NA 1.993 1.993  0.023114          0.0250</span></span>
+<span id="cb14-19"><a href="#cb14-19" tabindex="-1"></a><span class="co">#&gt;  alpha.empirical.se</span></span>
+<span id="cb14-20"><a href="#cb14-20" tabindex="-1"></a><span class="co">#&gt;           0.0005288</span></span>
+<span id="cb14-21"><a href="#cb14-21" tabindex="-1"></a><span class="co">#&gt;           0.0022079</span></span>
+<span id="cb14-22"><a href="#cb14-22" tabindex="-1"></a>gs2 <span class="ot">&lt;-</span> <span class="fu">gsbound_fast</span>(<span class="fu">c</span>(<span class="fl">0.5</span>, <span class="dv">1</span>), <span class="at">alpha =</span> alpha)</span></code></pre></div>
+<p>The column <code>alpha.empirical</code> is the share of the simulated
+trials that cross by each look, with its standard error. For the
+log-rank statistic the same procedure gives bounds near those of the
+normal approximation; the bound at the first look rests on the 7 trials
+that cross it, so that it carries a larger Monte Carlo error than the
+bound at the last look.</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="fu">rbind</span>(<span class="at">simulation =</span> <span class="fu">simbound_fast</span>(r0, <span class="at">col =</span> <span class="st">&quot;logrank.z&quot;</span>)<span class="sc">$</span>upper, <span class="at">normal =</span> gs2<span class="sc">$</span>upper)</span>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a><span class="co">#&gt;                [,1]     [,2]</span></span>
+<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a><span class="co">#&gt; simulation 3.098735 1.958515</span></span>
+<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a><span class="co">#&gt; normal     2.962588 1.968596</span></span></code></pre></div>
+<p><code>plot()</code> draws the bounds of the max-combo p-values on the
+p-value scale.</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a>sb_mc <span class="sc">|&gt;</span> <span class="fu">plot</span>(<span class="at">scale =</span> <span class="st">&quot;p&quot;</span>, <span class="at">events =</span> <span class="fu">c</span>(<span class="dv">160</span>, <span class="dv">320</span>))</span></code></pre></div>
+<p><img role="img" aria-label src="data:image/png;base64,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" alt style="display: block; margin: auto;" /></p>
+<p>Under the delayed effect of scenario B, the log-rank test with its
+bounds and the max-combo test with the simulated bounds have the
+powers</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a>nsim1 <span class="ot">&lt;-</span> <span class="dv">2000</span></span>
+<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a>r1 <span class="ot">&lt;-</span> <span class="fu">gen_b</span>(nsim1, <span class="at">hr_late =</span> <span class="fl">0.65</span>, <span class="at">seed =</span> <span class="dv">52</span>) <span class="sc">|&gt;</span> <span class="fu">analyze_b</span>()</span>
+<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a>oc_lr <span class="ot">&lt;-</span> r1 <span class="sc">|&gt;</span> <span class="fu">simsummary_fast</span>(<span class="at">eff.col =</span> <span class="st">&quot;logrank.z&quot;</span>, <span class="at">efficacy =</span> <span class="sc">-</span>gs2<span class="sc">$</span>upper,</span>
+<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a>                               <span class="at">direction =</span> <span class="st">&quot;lower&quot;</span>)</span>
+<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a>oc_mc <span class="ot">&lt;-</span> r1 <span class="sc">|&gt;</span> <span class="fu">simsummary_fast</span>(<span class="at">p.col =</span> <span class="st">&quot;maxcombo.p&quot;</span>, <span class="at">alpha =</span> sb_mc<span class="sc">$</span>nominal.p)</span>
+<span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a><span class="fu">c</span>(<span class="at">log_rank =</span> oc_lr[oc_lr<span class="sc">$</span>look <span class="sc">==</span> <span class="st">&quot;overall&quot;</span>, <span class="st">&quot;cum.reject&quot;</span>],</span>
+<span id="cb17-7"><a href="#cb17-7" tabindex="-1"></a>  <span class="at">max_combo =</span> oc_mc[oc_mc<span class="sc">$</span>look <span class="sc">==</span> <span class="st">&quot;overall&quot;</span>, <span class="st">&quot;cum.reject&quot;</span>])</span>
+<span id="cb17-8"><a href="#cb17-8" tabindex="-1"></a><span class="co">#&gt;  log_rank max_combo </span></span>
+<span id="cb17-9"><a href="#cb17-9" tabindex="-1"></a><span class="co">#&gt;    0.8215    0.8575</span></span></code></pre></div>
+</div>
+<div id="moments-of-the-statistics-and-conditional-power" class="section level2">
+<h2>Moments of the statistics and conditional power</h2>
+<p><code>zmoments_fast()</code> estimates the mean, the standard
+deviation, and the correlation of the log-rank statistics at the looks
+from the simulated trials, on the scale on which a large value favors
+the treatment. Under the delayed effect the means are smaller than under
+a hazard ratio of 0.65 from the start, and the correlation of the two
+looks stays close to that of independent increments,
+<code>sqrt(0.5)</code>.</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a>zm <span class="ot">&lt;-</span> r1 <span class="sc">|&gt;</span> <span class="fu">zmoments_fast</span>()</span>
+<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a><span class="fu">data.frame</span>(<span class="at">look =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>, <span class="at">mean =</span> zm<span class="sc">$</span>mean, <span class="at">se =</span> zm<span class="sc">$</span>se.mean,</span>
+<span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a>           <span class="at">ph_0.65 =</span> <span class="sc">-</span><span class="fu">log</span>(<span class="fl">0.65</span>) <span class="sc">*</span> <span class="fu">sqrt</span>(<span class="fu">c</span>(<span class="dv">160</span>, <span class="dv">320</span>)) <span class="sc">/</span> <span class="dv">2</span>, <span class="at">sd =</span> zm<span class="sc">$</span>sd)</span>
+<span id="cb18-4"><a href="#cb18-4" tabindex="-1"></a><span class="co">#&gt;   look     mean         se ph_0.65       sd</span></span>
+<span id="cb18-5"><a href="#cb18-5" tabindex="-1"></a><span class="co">#&gt; 1    1 1.642652 0.02253492 2.72451 1.007792</span></span>
+<span id="cb18-6"><a href="#cb18-6" tabindex="-1"></a><span class="co">#&gt; 2    2 2.901940 0.02254876 3.85304 1.008411</span></span>
+<span id="cb18-7"><a href="#cb18-7" tabindex="-1"></a><span class="fu">c</span>(<span class="at">correlation =</span> zm<span class="sc">$</span>cor[<span class="dv">1</span>, <span class="dv">2</span>], <span class="at">se =</span> zm<span class="sc">$</span>se.cor[<span class="dv">1</span>, <span class="dv">2</span>], <span class="at">independent =</span> <span class="fu">sqrt</span>(<span class="fl">0.5</span>))</span>
+<span id="cb18-8"><a href="#cb18-8" tabindex="-1"></a><span class="co">#&gt; correlation          se independent </span></span>
+<span id="cb18-9"><a href="#cb18-9" tabindex="-1"></a><span class="co">#&gt;  0.71558555  0.01091061  0.70710678</span></span></code></pre></div>
+<p>These moments can be used where the design needs the distribution of
+the statistics under the alternative, for example for beta spending:
+with the simulated means the futility bound at the interim look is lower
+than with the means of a hazard ratio of 0.65 from the start.</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a>fut_sim <span class="ot">&lt;-</span> <span class="fu">gsbound_fast</span>(<span class="fu">c</span>(<span class="fl">0.5</span>, <span class="dv">1</span>), <span class="at">alpha =</span> alpha, <span class="at">futility =</span> <span class="st">&quot;beta&quot;</span>, <span class="at">sf.fut =</span> <span class="st">&quot;HSD&quot;</span>,</span>
+<span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a>                        <span class="at">param.fut =</span> <span class="sc">-</span><span class="dv">2</span>, <span class="at">mean =</span> zm<span class="sc">$</span>mean, <span class="at">sigma.alt =</span> zm<span class="sc">$</span>sigma)</span>
+<span id="cb19-3"><a href="#cb19-3" tabindex="-1"></a>fut_ph <span class="ot">&lt;-</span> <span class="fu">gsbound_fast</span>(<span class="fu">c</span>(<span class="fl">0.5</span>, <span class="dv">1</span>), <span class="at">alpha =</span> alpha, <span class="at">futility =</span> <span class="st">&quot;beta&quot;</span>, <span class="at">sf.fut =</span> <span class="st">&quot;HSD&quot;</span>,</span>
+<span id="cb19-4"><a href="#cb19-4" tabindex="-1"></a>                       <span class="at">param.fut =</span> <span class="sc">-</span><span class="dv">2</span>, <span class="at">mean =</span> <span class="sc">-</span><span class="fu">log</span>(<span class="fl">0.65</span>) <span class="sc">*</span> <span class="fu">sqrt</span>(<span class="fu">c</span>(<span class="dv">160</span>, <span class="dv">320</span>)) <span class="sc">/</span> <span class="dv">2</span>)</span>
+<span id="cb19-5"><a href="#cb19-5" tabindex="-1"></a><span class="fu">c</span>(<span class="at">simulated_moments =</span> fut_sim<span class="sc">$</span>lower[<span class="dv">1</span>], <span class="at">hazard_ratio_0.65 =</span> fut_ph<span class="sc">$</span>lower[<span class="dv">1</span>])</span>
+<span id="cb19-6"><a href="#cb19-6" tabindex="-1"></a><span class="co">#&gt; simulated_moments hazard_ratio_0.65 </span></span>
+<span id="cb19-7"><a href="#cb19-7" tabindex="-1"></a><span class="co">#&gt;        -0.3009131         0.7959727</span></span></code></pre></div>
+<p><code>condpower_fast()</code> gives the conditional power of every
+simulated trial at the interim look: under the current trend, under a
+given hazard ratio, or under the joint normal distribution with given
+moments (<code>under = &quot;mean&quot;</code>), here those of
+<code>zmoments_fast()</code>. For the trials that continue after the
+interim look, the mean conditional power can be compared with the share
+of them that cross the final bound.</p>
+<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a>cp_trend <span class="ot">&lt;-</span> r1 <span class="sc">|&gt;</span> <span class="fu">condpower_fast</span>(<span class="at">look =</span> <span class="dv">1</span>, <span class="at">bounds =</span> gs2)</span>
+<span id="cb20-2"><a href="#cb20-2" tabindex="-1"></a>cp_hr <span class="ot">&lt;-</span> r1 <span class="sc">|&gt;</span> <span class="fu">condpower_fast</span>(<span class="at">look =</span> <span class="dv">1</span>, <span class="at">bounds =</span> gs2, <span class="at">under =</span> <span class="st">&quot;hr&quot;</span>, <span class="at">hr =</span> <span class="fl">0.65</span>)</span>
+<span id="cb20-3"><a href="#cb20-3" tabindex="-1"></a>cp_mean <span class="ot">&lt;-</span> r1 <span class="sc">|&gt;</span> <span class="fu">condpower_fast</span>(<span class="at">look =</span> <span class="dv">1</span>, <span class="at">bounds =</span> gs2, <span class="at">under =</span> <span class="st">&quot;mean&quot;</span>,</span>
+<span id="cb20-4"><a href="#cb20-4" tabindex="-1"></a>                                <span class="at">mean =</span> zm<span class="sc">$</span>mean, <span class="at">sigma =</span> zm<span class="sc">$</span>sigma)</span>
+<span id="cb20-5"><a href="#cb20-5" tabindex="-1"></a>go_on <span class="ot">&lt;-</span> cp_trend<span class="sc">$</span>crossed <span class="sc">!=</span> <span class="st">&quot;efficacy&quot;</span> <span class="sc">&amp;</span> <span class="sc">!</span><span class="fu">is.na</span>(cp_trend<span class="sc">$</span>z)</span>
+<span id="cb20-6"><a href="#cb20-6" tabindex="-1"></a>z2 <span class="ot">&lt;-</span> <span class="sc">-</span>r1<span class="sc">$</span>logrank.z[r1<span class="sc">$</span>look <span class="sc">==</span> <span class="dv">2</span>][<span class="fu">order</span>(r1<span class="sc">$</span>sim[r1<span class="sc">$</span>look <span class="sc">==</span> <span class="dv">2</span>])]</span>
+<span id="cb20-7"><a href="#cb20-7" tabindex="-1"></a><span class="fu">c</span>(<span class="at">trend =</span> <span class="fu">mean</span>(cp_trend<span class="sc">$</span>cond.power[go_on]),</span>
+<span id="cb20-8"><a href="#cb20-8" tabindex="-1"></a>  <span class="at">hazard_ratio_0.65 =</span> <span class="fu">mean</span>(cp_hr<span class="sc">$</span>cond.power[go_on]),</span>
+<span id="cb20-9"><a href="#cb20-9" tabindex="-1"></a>  <span class="at">moments =</span> <span class="fu">mean</span>(cp_mean<span class="sc">$</span>cond.power[go_on]),</span>
+<span id="cb20-10"><a href="#cb20-10" tabindex="-1"></a>  <span class="at">observed =</span> <span class="fu">mean</span>(z2[go_on] <span class="sc">&gt;=</span> gs2<span class="sc">$</span>upper[<span class="dv">2</span>], <span class="at">na.rm =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb20-11"><a href="#cb20-11" tabindex="-1"></a><span class="co">#&gt;             trend hazard_ratio_0.65           moments          observed </span></span>
+<span id="cb20-12"><a href="#cb20-12" tabindex="-1"></a><span class="co">#&gt;         0.5447148         0.8533094         0.8035769         0.8024350</span></span></code></pre></div>
+<p>Under <code>&quot;mean&quot;</code> the conditional distribution comes from the
+moments of the same simulated statistics, so its mean estimates the
+observed share. A hazard ratio of 0.65 from the start of follow-up
+overstates the effect, and the current trend, which uses the hazard
+ratio estimated at the interim look (Ortega-Villa et al., 2025),
+understates it, since that estimate includes the months without
+effect.</p>
+</div>
+<div id="calendar-times-of-the-analyses" class="section level2">
+<h2>Calendar times of the analyses</h2>
+<p><code>eventtime_fast()</code> gives the calendar time at which the
+mean number of events of the simulated trials reaches a target, and the
+distribution of the times at which the trials reach it. In scenario A
+with 500 patients enrolled at 20 per month:</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a>d_a <span class="ot">&lt;-</span> <span class="fu">simdata_fast</span>(<span class="at">nsim =</span> <span class="dv">2000</span>, <span class="at">n =</span> <span class="fu">c</span>(<span class="dv">250</span>, <span class="dv">250</span>), <span class="at">a.time =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">25</span>), <span class="at">a.rate =</span> <span class="dv">20</span>,</span>
+<span id="cb21-2"><a href="#cb21-2" tabindex="-1"></a>                    <span class="at">e.hazard =</span> <span class="fu">list</span>(h0, <span class="fl">0.7</span> <span class="sc">*</span> h0), <span class="at">seed =</span> <span class="dv">61</span>)</span>
+<span id="cb21-3"><a href="#cb21-3" tabindex="-1"></a>et <span class="ot">&lt;-</span> d_a <span class="sc">|&gt;</span> <span class="fu">eventtime_fast</span>(<span class="at">events =</span> <span class="fu">c</span>(<span class="dv">165</span>, <span class="dv">330</span>))</span>
+<span id="cb21-4"><a href="#cb21-4" tabindex="-1"></a>et</span>
+<span id="cb21-5"><a href="#cb21-5" tabindex="-1"></a><span class="co">#&gt;   events     time reached time.mean   time.sd  time.q5 time.q25 time.q50</span></span>
+<span id="cb21-6"><a href="#cb21-6" tabindex="-1"></a><span class="co">#&gt; 1    165 21.62730       1  21.59787 0.7858293 20.30678 21.06525 21.60195</span></span>
+<span id="cb21-7"><a href="#cb21-7" tabindex="-1"></a><span class="co">#&gt; 2    330 36.08634       1  36.03878 1.3071354 33.90970 35.18178 35.99308</span></span>
+<span id="cb21-8"><a href="#cb21-8" tabindex="-1"></a><span class="co">#&gt;   time.q75 time.q95</span></span>
+<span id="cb21-9"><a href="#cb21-9" tabindex="-1"></a><span class="co">#&gt; 1 22.14937 22.86482</span></span>
+<span id="cb21-10"><a href="#cb21-10" tabindex="-1"></a><span class="co">#&gt; 2 36.88669 38.33974</span></span></code></pre></div>
+<p><code>ms_event_time()</code> of DesignComplexSurvival solves for the
+time at which the expected number of events reaches the target:</p>
+<div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" tabindex="-1"></a>scn_a <span class="ot">&lt;-</span> DesignComplexSurvival<span class="sc">::</span><span class="fu">ms_scenario</span>(</span>
+<span id="cb22-2"><a href="#cb22-2" tabindex="-1"></a>  DesignComplexSurvival<span class="sc">::</span><span class="fu">ms_model</span>(<span class="at">death =</span> h0),</span>
+<span id="cb22-3"><a href="#cb22-3" tabindex="-1"></a>  DesignComplexSurvival<span class="sc">::</span><span class="fu">ms_model</span>(<span class="at">death =</span> <span class="fl">0.7</span> <span class="sc">*</span> h0),</span>
+<span id="cb22-4"><a href="#cb22-4" tabindex="-1"></a>  <span class="at">accrual =</span> DesignComplexSurvival<span class="sc">::</span><span class="fu">ms_accrual</span>(<span class="at">rate =</span> <span class="dv">20</span>))</span>
+<span id="cb22-5"><a href="#cb22-5" tabindex="-1"></a><span class="fu">cbind</span>(<span class="at">FastSurvival =</span> et<span class="sc">$</span>time,</span>
+<span id="cb22-6"><a href="#cb22-6" tabindex="-1"></a>      <span class="at">DesignComplexSurvival =</span> DesignComplexSurvival<span class="sc">::</span><span class="fu">ms_event_time</span>(scn_a, <span class="at">n =</span> <span class="dv">500</span>,</span>
+<span id="cb22-7"><a href="#cb22-7" tabindex="-1"></a>                                                                   <span class="at">events =</span> <span class="fu">c</span>(<span class="dv">165</span>, <span class="dv">330</span>)))</span>
+<span id="cb22-8"><a href="#cb22-8" tabindex="-1"></a><span class="co">#&gt;      FastSurvival DesignComplexSurvival</span></span>
+<span id="cb22-9"><a href="#cb22-9" tabindex="-1"></a><span class="co">#&gt; [1,]     21.62730              21.63544</span></span>
+<span id="cb22-10"><a href="#cb22-10" tabindex="-1"></a><span class="co">#&gt; [2,]     36.08634              36.11157</span></span></code></pre></div>
+</div>
+<div id="number-of-events-and-sample-size" class="section level2">
+<h2>Number of events and sample size</h2>
+<p><code>size_fast()</code> solves by simulation for the final number of
+events, the follow-up, the sample size, or the accrual duration that
+gives a target power. All the candidate designs use the same random
+numbers for the patient in each place of the enrollment order (common
+random numbers), so that the simulated power changes smoothly with the
+unknown, and the solution comes with an interval from the Monte Carlo
+error of the power. In scenario A, with looks at half and all of the
+events and O’Brien-Fleming type bounds, the number of events for a power
+of 0.9 with 500 patients is</p>
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" tabindex="-1"></a>gen_a <span class="ot">&lt;-</span> <span class="cf">function</span>(nsim, n, seed) {</span>
+<span id="cb23-2"><a href="#cb23-2" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">nsim =</span> nsim, <span class="at">n =</span> <span class="fu">c</span>(n <span class="sc">/</span> <span class="dv">2</span>, n <span class="sc">/</span> <span class="dv">2</span>), <span class="at">a.time =</span> <span class="fu">c</span>(<span class="dv">0</span>, n <span class="sc">/</span> <span class="dv">20</span>), <span class="at">a.rate =</span> <span class="dv">20</span>,</span>
+<span id="cb23-3"><a href="#cb23-3" tabindex="-1"></a>       <span class="at">e.hazard =</span> <span class="fu">list</span>(h0, <span class="fl">0.7</span> <span class="sc">*</span> h0), <span class="at">seed =</span> seed)</span>
+<span id="cb23-4"><a href="#cb23-4" tabindex="-1"></a>}</span>
+<span id="cb23-5"><a href="#cb23-5" tabindex="-1"></a>sz_ev <span class="ot">&lt;-</span> <span class="fu">size_fast</span>(<span class="fu">gen_a</span>(<span class="dv">2000</span>, <span class="dv">500</span>, <span class="dv">71</span>), <span class="at">looks =</span> <span class="fu">list</span>(<span class="at">fraction =</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="dv">1</span>)),</span>
+<span id="cb23-6"><a href="#cb23-6" tabindex="-1"></a>                   <span class="at">power =</span> <span class="fl">0.9</span>)</span>
+<span id="cb23-7"><a href="#cb23-7" tabindex="-1"></a>sz_ev</span>
+<span id="cb23-8"><a href="#cb23-8" tabindex="-1"></a><span class="co">#&gt; Design solved by simulation for the final number of events (2000 simulated trials)</span></span>
+<span id="cb23-9"><a href="#cb23-9" tabindex="-1"></a><span class="co">#&gt; Solution: 340 (95% interval from the Monte Carlo error: 322 to 350)</span></span>
+<span id="cb23-10"><a href="#cb23-10" tabindex="-1"></a><span class="co">#&gt; Power for H1: 0.9035 (target 0.9, standard error 0.006603)</span></span>
+<span id="cb23-11"><a href="#cb23-11" tabindex="-1"></a><span class="co">#&gt; Sample size: 250 + 250; end of accrual: 25; final number of events: 340; follow-up: -</span></span>
+<span id="cb23-12"><a href="#cb23-12" tabindex="-1"></a><span class="co">#&gt; Looks:</span></span>
+<span id="cb23-13"><a href="#cb23-13" tabindex="-1"></a><span class="co">#&gt;  look events time cutoff.mean reached n.event.H1</span></span>
+<span id="cb23-14"><a href="#cb23-14" tabindex="-1"></a><span class="co">#&gt;     1    170   NA       21.99       1        170</span></span>
+<span id="cb23-15"><a href="#cb23-15" tabindex="-1"></a><span class="co">#&gt;     2    340   NA       37.34       1        340</span></span>
+<span id="cb23-16"><a href="#cb23-16" tabindex="-1"></a><span class="co">#&gt; Probabilities:</span></span>
+<span id="cb23-17"><a href="#cb23-17" tabindex="-1"></a><span class="co">#&gt;  quantity probability       se</span></span>
+<span id="cb23-18"><a href="#cb23-18" tabindex="-1"></a><span class="co">#&gt;        H1      0.9035 0.006603</span></span>
+<span id="cb23-19"><a href="#cb23-19" tabindex="-1"></a><span class="co">#&gt;       any      0.9035 0.006603</span></span>
+<span id="cb23-20"><a href="#cb23-20" tabindex="-1"></a><span class="co">#&gt;       all      0.9035 0.006603</span></span>
+<span id="cb23-21"><a href="#cb23-21" tabindex="-1"></a><span class="co">#&gt;  futility      0.0000 0.000000</span></span></code></pre></div>
+<p>and the sample size with the final analysis 12 months after the end
+of accrual, with fewer simulated trials, is</p>
+<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" tabindex="-1"></a>sz_n <span class="ot">&lt;-</span> <span class="fu">size_fast</span>(<span class="fu">gen_a</span>(<span class="dv">1000</span>, <span class="dv">500</span>, <span class="dv">72</span>), <span class="at">looks =</span> <span class="fu">list</span>(<span class="at">fraction =</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="dv">1</span>)),</span>
+<span id="cb24-2"><a href="#cb24-2" tabindex="-1"></a>                  <span class="at">power =</span> <span class="fl">0.9</span>, <span class="at">solve.for =</span> <span class="st">&quot;n&quot;</span>, <span class="at">followup =</span> <span class="dv">12</span>)</span>
+<span id="cb24-3"><a href="#cb24-3" tabindex="-1"></a>sz_n</span>
+<span id="cb24-4"><a href="#cb24-4" tabindex="-1"></a><span class="co">#&gt; Design solved by simulation for the total sample size (1000 simulated trials)</span></span>
+<span id="cb24-5"><a href="#cb24-5" tabindex="-1"></a><span class="co">#&gt; Solution: 480 (95% interval from the Monte Carlo error: 448 to 504)</span></span>
+<span id="cb24-6"><a href="#cb24-6" tabindex="-1"></a><span class="co">#&gt; Power for H1: 0.901 (target 0.9, standard error 0.009445)</span></span>
+<span id="cb24-7"><a href="#cb24-7" tabindex="-1"></a><span class="co">#&gt; Sample size: 240 + 240; end of accrual: 24; final number of events: 321; follow-up: 12</span></span>
+<span id="cb24-8"><a href="#cb24-8" tabindex="-1"></a><span class="co">#&gt; Looks:</span></span>
+<span id="cb24-9"><a href="#cb24-9" tabindex="-1"></a><span class="co">#&gt;  look events time cutoff.mean reached n.event.H1</span></span>
+<span id="cb24-10"><a href="#cb24-10" tabindex="-1"></a><span class="co">#&gt;     1    161   NA       21.29       1        161</span></span>
+<span id="cb24-11"><a href="#cb24-11" tabindex="-1"></a><span class="co">#&gt;     2    321   NA       36.04       1        321</span></span>
+<span id="cb24-12"><a href="#cb24-12" tabindex="-1"></a><span class="co">#&gt; Probabilities:</span></span>
+<span id="cb24-13"><a href="#cb24-13" tabindex="-1"></a><span class="co">#&gt;  quantity probability       se</span></span>
+<span id="cb24-14"><a href="#cb24-14" tabindex="-1"></a><span class="co">#&gt;        H1       0.901 0.009445</span></span>
+<span id="cb24-15"><a href="#cb24-15" tabindex="-1"></a><span class="co">#&gt;       any       0.901 0.009445</span></span>
+<span id="cb24-16"><a href="#cb24-16" tabindex="-1"></a><span class="co">#&gt;       all       0.901 0.009445</span></span>
+<span id="cb24-17"><a href="#cb24-17" tabindex="-1"></a><span class="co">#&gt;  futility       0.000 0.000000</span></span></code></pre></div>
+<p><code>ms_size()</code> of DesignComplexSurvival solves the same
+problems with the normal approximation:</p>
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" tabindex="-1"></a>lk_a <span class="ot">&lt;-</span> DesignComplexSurvival<span class="sc">::</span><span class="fu">ms_looks</span>(<span class="st">&quot;os&quot;</span>, <span class="at">fraction =</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="dv">1</span>))</span>
+<span id="cb25-2"><a href="#cb25-2" tabindex="-1"></a>ts_a <span class="ot">&lt;-</span> DesignComplexSurvival<span class="sc">::</span><span class="fu">ms_test</span>()</span>
+<span id="cb25-3"><a href="#cb25-3" tabindex="-1"></a>dcs_ev <span class="ot">&lt;-</span> DesignComplexSurvival<span class="sc">::</span><span class="fu">ms_size</span>(scn_a, <span class="at">looks =</span> lk_a, <span class="at">test =</span> ts_a, <span class="at">power =</span> <span class="fl">0.9</span>,</span>
+<span id="cb25-4"><a href="#cb25-4" tabindex="-1"></a>                                         <span class="at">solve_for =</span> <span class="st">&quot;events&quot;</span>, <span class="at">n =</span> <span class="dv">500</span>)<span class="sc">$</span>solution</span>
+<span id="cb25-5"><a href="#cb25-5" tabindex="-1"></a>dcs_n <span class="ot">&lt;-</span> DesignComplexSurvival<span class="sc">::</span><span class="fu">ms_size</span>(scn_a, <span class="at">looks =</span> lk_a, <span class="at">test =</span> ts_a, <span class="at">power =</span> <span class="fl">0.9</span>,</span>
+<span id="cb25-6"><a href="#cb25-6" tabindex="-1"></a>                                        <span class="at">solve_for =</span> <span class="st">&quot;n&quot;</span>, <span class="at">followup =</span> <span class="dv">12</span>)<span class="sc">$</span>solution</span>
+<span id="cb25-7"><a href="#cb25-7" tabindex="-1"></a><span class="fu">data.frame</span>(<span class="at">unknown =</span> <span class="fu">c</span>(<span class="st">&quot;events&quot;</span>, <span class="st">&quot;n&quot;</span>),</span>
+<span id="cb25-8"><a href="#cb25-8" tabindex="-1"></a>           <span class="at">FastSurvival =</span> <span class="fu">c</span>(sz_ev<span class="sc">$</span>solution, sz_n<span class="sc">$</span>solution),</span>
+<span id="cb25-9"><a href="#cb25-9" tabindex="-1"></a>           <span class="at">lower =</span> <span class="fu">c</span>(sz_ev<span class="sc">$</span>interval[[<span class="st">&quot;lower&quot;</span>]], sz_n<span class="sc">$</span>interval[[<span class="st">&quot;lower&quot;</span>]]),</span>
+<span id="cb25-10"><a href="#cb25-10" tabindex="-1"></a>           <span class="at">upper =</span> <span class="fu">c</span>(sz_ev<span class="sc">$</span>interval[[<span class="st">&quot;upper&quot;</span>]], sz_n<span class="sc">$</span>interval[[<span class="st">&quot;upper&quot;</span>]]),</span>
+<span id="cb25-11"><a href="#cb25-11" tabindex="-1"></a>           <span class="at">DesignComplexSurvival =</span> <span class="fu">c</span>(dcs_ev, dcs_n))</span>
+<span id="cb25-12"><a href="#cb25-12" tabindex="-1"></a><span class="co">#&gt;   unknown FastSurvival lower upper DesignComplexSurvival</span></span>
+<span id="cb25-13"><a href="#cb25-13" tabindex="-1"></a><span class="co">#&gt; 1  events          340   322   350              332.3169</span></span>
+<span id="cb25-14"><a href="#cb25-14" tabindex="-1"></a><span class="co">#&gt; 2       n          480   448   504              494.2722</span></span></code></pre></div>
+<p>The solutions of <code>ms_size()</code> are inside the intervals of
+<code>size_fast()</code>.</p>
+<p>The width of the interval is set by the Monte Carlo error of the
+power and by how fast the power changes with the unknown: its half-width
+is about the standard error of the power times
+<code>qnorm(0.975)</code>, divided by the slope of the power. The slope
+near the solution, from the evaluated candidates (<code>curve</code>),
+gives</p>
+<div class="sourceCode" id="cb26"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" tabindex="-1"></a>half_width <span class="ot">&lt;-</span> <span class="cf">function</span>(sz) {</span>
+<span id="cb26-2"><a href="#cb26-2" tabindex="-1"></a>  cv <span class="ot">&lt;-</span> sz<span class="sc">$</span>curve</span>
+<span id="cb26-3"><a href="#cb26-3" tabindex="-1"></a>  w <span class="ot">&lt;-</span> <span class="fu">unname</span>(<span class="fu">diff</span>(sz<span class="sc">$</span>interval))</span>
+<span id="cb26-4"><a href="#cb26-4" tabindex="-1"></a>  near <span class="ot">&lt;-</span> cv<span class="sc">$</span>value <span class="sc">&gt;=</span> sz<span class="sc">$</span>interval[[<span class="st">&quot;lower&quot;</span>]] <span class="sc">-</span> w <span class="sc">&amp;</span> cv<span class="sc">$</span>value <span class="sc">&lt;=</span> sz<span class="sc">$</span>interval[[<span class="st">&quot;upper&quot;</span>]] <span class="sc">+</span> w</span>
+<span id="cb26-5"><a href="#cb26-5" tabindex="-1"></a>  slope <span class="ot">&lt;-</span> <span class="fu">unname</span>(stats<span class="sc">::</span><span class="fu">coef</span>(stats<span class="sc">::</span><span class="fu">lm</span>(power <span class="sc">~</span> value, <span class="at">data =</span> cv[near, ]))[<span class="dv">2</span>])</span>
+<span id="cb26-6"><a href="#cb26-6" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">slope =</span> slope, <span class="at">se =</span> sz<span class="sc">$</span>se, <span class="at">predicted =</span> stats<span class="sc">::</span><span class="fu">qnorm</span>(<span class="fl">0.975</span>) <span class="sc">*</span> sz<span class="sc">$</span>se <span class="sc">/</span> slope,</span>
+<span id="cb26-7"><a href="#cb26-7" tabindex="-1"></a>    <span class="at">observed =</span> <span class="fu">unname</span>(<span class="fu">diff</span>(sz<span class="sc">$</span>interval)) <span class="sc">/</span> <span class="dv">2</span>)</span>
+<span id="cb26-8"><a href="#cb26-8" tabindex="-1"></a>}</span>
+<span id="cb26-9"><a href="#cb26-9" tabindex="-1"></a><span class="fu">rbind</span>(<span class="at">events =</span> <span class="fu">half_width</span>(sz_ev), <span class="at">n =</span> <span class="fu">half_width</span>(sz_n))</span>
+<span id="cb26-10"><a href="#cb26-10" tabindex="-1"></a><span class="co">#&gt;               slope          se predicted observed</span></span>
+<span id="cb26-11"><a href="#cb26-11" tabindex="-1"></a><span class="co">#&gt; events 0.0008992396 0.006602566  14.39082       14</span></span>
+<span id="cb26-12"><a href="#cb26-12" tabindex="-1"></a><span class="co">#&gt; n      0.0006469622 0.009444522  28.61206       28</span></span></code></pre></div>
+<p>With 1,000 simulated trials instead of 2,000, the standard error of
+the power is about 1.4 times as large, which widens the interval in the
+same proportion for a given slope; more trials narrow it.
+<code>plot()</code> draws the evaluated candidates of the number of
+events near the solution, with the power against the unknown and
+intervals of plus or minus <code>qnorm(0.975)</code> standard errors,
+the target power, the solution and its interval:</p>
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" tabindex="-1"></a><span class="fu">plot</span>(sz_ev)</span></code></pre></div>
+<p><img role="img" aria-label src="data:image/png;base64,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" alt style="display: block; margin: auto;" /></p>
+<div id="futility-bounds-by-beta-spending" class="section level3">
+<h3>Futility bounds by beta spending</h3>
+<p>Futility bounds can be given as fixed values in
+<code>test$futility</code> (<code>bound</code>), or computed by beta
+spending: with a spending function for beta (<code>sf.fut</code>,
+<code>param.fut</code>), <code>size_fast()</code> computes the futility
+bounds of each candidate design again, with beta equal to 1 minus the
+target power, the information fractions of the mean numbers of events of
+its simulated trials, and the mean Z statistics of these trials at each
+look as the means under the alternative, as <code>ms_size()</code> of
+DesignComplexSurvival does with <code>ms_test(futility = &quot;beta&quot;)</code>.
+With <code>binding = TRUE</code> the efficacy bounds are computed with
+the futility bounds as binding bounds, which lowers them. For scenario A
+with O’Brien-Fleming type spending of beta:</p>
+<div class="sourceCode" id="cb28"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" tabindex="-1"></a>fut_beta <span class="ot">&lt;-</span> <span class="cf">function</span>(binding) {</span>
+<span id="cb28-2"><a href="#cb28-2" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">futility =</span> <span class="fu">list</span>(<span class="at">hypothesis =</span> <span class="st">&quot;H1&quot;</span>, <span class="at">sf.fut =</span> <span class="st">&quot;OF&quot;</span>, <span class="at">binding =</span> binding))</span>
+<span id="cb28-3"><a href="#cb28-3" tabindex="-1"></a>}</span>
+<span id="cb28-4"><a href="#cb28-4" tabindex="-1"></a>sz_nb <span class="ot">&lt;-</span> <span class="fu">size_fast</span>(<span class="fu">gen_a</span>(<span class="dv">2000</span>, <span class="dv">500</span>, <span class="dv">73</span>), <span class="at">looks =</span> <span class="fu">list</span>(<span class="at">fraction =</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="dv">1</span>)),</span>
+<span id="cb28-5"><a href="#cb28-5" tabindex="-1"></a>                   <span class="at">power =</span> <span class="fl">0.9</span>, <span class="at">test =</span> <span class="fu">fut_beta</span>(<span class="cn">FALSE</span>))</span>
+<span id="cb28-6"><a href="#cb28-6" tabindex="-1"></a>sz_b <span class="ot">&lt;-</span> <span class="fu">size_fast</span>(<span class="fu">gen_a</span>(<span class="dv">2000</span>, <span class="dv">500</span>, <span class="dv">73</span>), <span class="at">looks =</span> <span class="fu">list</span>(<span class="at">fraction =</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="dv">1</span>)),</span>
+<span id="cb28-7"><a href="#cb28-7" tabindex="-1"></a>                  <span class="at">power =</span> <span class="fl">0.9</span>, <span class="at">test =</span> <span class="fu">fut_beta</span>(<span class="cn">TRUE</span>))</span>
+<span id="cb28-8"><a href="#cb28-8" tabindex="-1"></a>sz_b</span>
+<span id="cb28-9"><a href="#cb28-9" tabindex="-1"></a><span class="co">#&gt; Design solved by simulation for the final number of events (2000 simulated trials)</span></span>
+<span id="cb28-10"><a href="#cb28-10" tabindex="-1"></a><span class="co">#&gt; Solution: 334 (95% interval from the Monte Carlo error: 321 to 356)</span></span>
+<span id="cb28-11"><a href="#cb28-11" tabindex="-1"></a><span class="co">#&gt; Power for H1: 0.9005 (target 0.9, standard error 0.006693)</span></span>
+<span id="cb28-12"><a href="#cb28-12" tabindex="-1"></a><span class="co">#&gt; Sample size: 250 + 250; end of accrual: 25; final number of events: 334; follow-up: -</span></span>
+<span id="cb28-13"><a href="#cb28-13" tabindex="-1"></a><span class="co">#&gt; Looks:</span></span>
+<span id="cb28-14"><a href="#cb28-14" tabindex="-1"></a><span class="co">#&gt;  look events time cutoff.mean reached n.event.H1</span></span>
+<span id="cb28-15"><a href="#cb28-15" tabindex="-1"></a><span class="co">#&gt;     1    167   NA       21.75       1        167</span></span>
+<span id="cb28-16"><a href="#cb28-16" tabindex="-1"></a><span class="co">#&gt;     2    334   NA       36.54       1        334</span></span>
+<span id="cb28-17"><a href="#cb28-17" tabindex="-1"></a><span class="co">#&gt; Futility bounds by beta spending:</span></span>
+<span id="cb28-18"><a href="#cb28-18" tabindex="-1"></a><span class="co">#&gt;  look info.frac z.mean beta.spent lower</span></span>
+<span id="cb28-19"><a href="#cb28-19" tabindex="-1"></a><span class="co">#&gt;     1       0.5  2.331    0.02001 0.277</span></span>
+<span id="cb28-20"><a href="#cb28-20" tabindex="-1"></a><span class="co">#&gt;     2       1.0  3.294    0.10000    NA</span></span>
+<span id="cb28-21"><a href="#cb28-21" tabindex="-1"></a><span class="co">#&gt; Probabilities:</span></span>
+<span id="cb28-22"><a href="#cb28-22" tabindex="-1"></a><span class="co">#&gt;  quantity probability       se</span></span>
+<span id="cb28-23"><a href="#cb28-23" tabindex="-1"></a><span class="co">#&gt;        H1      0.9005 0.006693</span></span>
+<span id="cb28-24"><a href="#cb28-24" tabindex="-1"></a><span class="co">#&gt;       any      0.9005 0.006693</span></span>
+<span id="cb28-25"><a href="#cb28-25" tabindex="-1"></a><span class="co">#&gt;       all      0.9005 0.006693</span></span>
+<span id="cb28-26"><a href="#cb28-26" tabindex="-1"></a><span class="co">#&gt;  futility      0.0235 0.003387</span></span></code></pre></div>
+<p>The futility bounds of the solution are in <code>futility</code>. The
+two settings with the solutions of <code>ms_size()</code>:</p>
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" tabindex="-1"></a>dcs_beta <span class="ot">&lt;-</span> <span class="fu">lapply</span>(<span class="fu">c</span>(<span class="cn">FALSE</span>, <span class="cn">TRUE</span>), <span class="cf">function</span>(binding) {</span>
+<span id="cb29-2"><a href="#cb29-2" tabindex="-1"></a>  DesignComplexSurvival<span class="sc">::</span><span class="fu">ms_size</span>(scn_a, <span class="at">looks =</span> lk_a,</span>
+<span id="cb29-3"><a href="#cb29-3" tabindex="-1"></a>                                 <span class="at">test =</span> DesignComplexSurvival<span class="sc">::</span><span class="fu">ms_test</span>(<span class="at">futility =</span> <span class="st">&quot;beta&quot;</span>,</span>
+<span id="cb29-4"><a href="#cb29-4" tabindex="-1"></a>                                                                       <span class="at">binding =</span> binding),</span>
+<span id="cb29-5"><a href="#cb29-5" tabindex="-1"></a>                                 <span class="at">power =</span> <span class="fl">0.9</span>, <span class="at">solve_for =</span> <span class="st">&quot;events&quot;</span>, <span class="at">n =</span> <span class="dv">500</span>)</span>
+<span id="cb29-6"><a href="#cb29-6" tabindex="-1"></a>})</span>
+<span id="cb29-7"><a href="#cb29-7" tabindex="-1"></a><span class="fu">data.frame</span>(<span class="at">binding =</span> <span class="fu">c</span>(<span class="cn">FALSE</span>, <span class="cn">TRUE</span>),</span>
+<span id="cb29-8"><a href="#cb29-8" tabindex="-1"></a>           <span class="at">events =</span> <span class="fu">c</span>(sz_nb<span class="sc">$</span>solution, sz_b<span class="sc">$</span>solution),</span>
+<span id="cb29-9"><a href="#cb29-9" tabindex="-1"></a>           <span class="at">lower =</span> <span class="fu">c</span>(sz_nb<span class="sc">$</span>interval[[<span class="st">&quot;lower&quot;</span>]], sz_b<span class="sc">$</span>interval[[<span class="st">&quot;lower&quot;</span>]]),</span>
+<span id="cb29-10"><a href="#cb29-10" tabindex="-1"></a>           <span class="at">upper =</span> <span class="fu">c</span>(sz_nb<span class="sc">$</span>interval[[<span class="st">&quot;upper&quot;</span>]], sz_b<span class="sc">$</span>interval[[<span class="st">&quot;upper&quot;</span>]]),</span>
+<span id="cb29-11"><a href="#cb29-11" tabindex="-1"></a>           <span class="at">final_bound =</span> <span class="fu">c</span>(sz_nb<span class="sc">$</span>bounds<span class="sc">$</span>upper[<span class="dv">2</span>], sz_b<span class="sc">$</span>bounds<span class="sc">$</span>upper[<span class="dv">2</span>]),</span>
+<span id="cb29-12"><a href="#cb29-12" tabindex="-1"></a>           <span class="at">futility =</span> <span class="fu">c</span>(sz_nb<span class="sc">$</span>futility<span class="sc">$</span>lower[<span class="dv">1</span>], sz_b<span class="sc">$</span>futility<span class="sc">$</span>lower[<span class="dv">1</span>]),</span>
+<span id="cb29-13"><a href="#cb29-13" tabindex="-1"></a>           <span class="at">events_dcs =</span> <span class="fu">vapply</span>(dcs_beta, <span class="cf">function</span>(d) d<span class="sc">$</span>solution, <span class="fu">numeric</span>(<span class="dv">1</span>)),</span>
+<span id="cb29-14"><a href="#cb29-14" tabindex="-1"></a>           <span class="at">futility_dcs =</span> <span class="fu">vapply</span>(dcs_beta, <span class="cf">function</span>(d) d<span class="sc">$</span>looks<span class="sc">$</span>z_lower[<span class="dv">1</span>], <span class="fu">numeric</span>(<span class="dv">1</span>)))</span>
+<span id="cb29-15"><a href="#cb29-15" tabindex="-1"></a><span class="co">#&gt;   binding events lower upper final_bound  futility events_dcs futility_dcs</span></span>
+<span id="cb29-16"><a href="#cb29-16" tabindex="-1"></a><span class="co">#&gt; 1   FALSE    339   324   358    1.968731 0.3009574   339.3181    0.2637757</span></span>
+<span id="cb29-17"><a href="#cb29-17" tabindex="-1"></a><span class="co">#&gt; 2    TRUE    334   321   356    1.954642 0.2769975   336.7047    0.2534833</span></span></code></pre></div>
+<p>The binding futility bounds lower the efficacy bound at the final
+look and the number of events needed a little; here the change is
+smaller than the Monte Carlo error of the solution.
+<code>inst/validation/validate_size.R</code> compares
+<code>size_fast()</code> with <code>ms_size()</code> for three designs
+with futility bounds by beta spending, binding and non-binding.</p>
+</div>
+</div>
+<div id="parameters-of-the-simulation-models" class="section level2">
+<h2>Parameters of the simulation models</h2>
+<p><code>simdata_fast()</code> takes hazards, but a design is often
+described by survival probabilities, medians, or proportions of dropout.
+Helper functions convert them into arguments of
+<code>simdata_fast()</code>, which are passed with
+<code>do.call()</code>. <code>pwexp_fast()</code> gives piecewise
+exponential hazards through survival probabilities at given times, here
+a control group with survival probabilities of 0.8 and 0.5 at 6 and 12
+months and a treatment group with 0.85 and 0.6:</p>
+<div class="sourceCode" id="cb30"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" tabindex="-1"></a>pw <span class="ot">&lt;-</span> <span class="fu">pwexp_fast</span>(<span class="at">time =</span> <span class="fu">c</span>(<span class="dv">6</span>, <span class="dv">12</span>), <span class="at">surv =</span> <span class="fu">list</span>(<span class="fu">c</span>(<span class="fl">0.8</span>, <span class="fl">0.5</span>), <span class="fu">c</span>(<span class="fl">0.85</span>, <span class="fl">0.6</span>)))</span>
+<span id="cb30-2"><a href="#cb30-2" tabindex="-1"></a>pw</span>
+<span id="cb30-3"><a href="#cb30-3" tabindex="-1"></a><span class="co">#&gt; Arguments of simdata_fast() from pwexp_fast(prefix = &quot;e&quot;)</span></span>
+<span id="cb30-4"><a href="#cb30-4" tabindex="-1"></a><span class="co">#&gt;   e.hazard = list(c(0.03719, 0.07833), c(0.02709, 0.05805))</span></span>
+<span id="cb30-5"><a href="#cb30-5" tabindex="-1"></a><span class="co">#&gt;   e.time = list(c(0, 6, Inf), c(0, 6, Inf))</span></span>
+<span id="cb30-6"><a href="#cb30-6" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb30-7"><a href="#cb30-7" tabindex="-1"></a><span class="co">#&gt;  group start end surv  hazard</span></span>
+<span id="cb30-8"><a href="#cb30-8" tabindex="-1"></a><span class="co">#&gt;      1     0   6 0.80 0.03719</span></span>
+<span id="cb30-9"><a href="#cb30-9" tabindex="-1"></a><span class="co">#&gt;      1     6  12 0.50 0.07833</span></span>
+<span id="cb30-10"><a href="#cb30-10" tabindex="-1"></a><span class="co">#&gt;      2     0   6 0.85 0.02709</span></span>
+<span id="cb30-11"><a href="#cb30-11" tabindex="-1"></a><span class="co">#&gt;      2     6  12 0.60 0.05805</span></span></code></pre></div>
+<p><code>dropout_fast()</code> gives the dropout from the cumulative
+proportions of dropout at given times, here a Weibull distribution with
+5 percent of dropout by month 12 and 15 percent by month 24
+(<code>dist = &quot;exponential&quot;</code> and <code>&quot;piecewise&quot;</code> give the
+other distributions):</p>
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" tabindex="-1"></a>dr <span class="ot">&lt;-</span> <span class="fu">dropout_fast</span>(<span class="at">time =</span> <span class="fu">c</span>(<span class="dv">12</span>, <span class="dv">24</span>), <span class="at">prob =</span> <span class="fu">c</span>(<span class="fl">0.05</span>, <span class="fl">0.15</span>))</span>
+<span id="cb31-2"><a href="#cb31-2" tabindex="-1"></a>dr</span>
+<span id="cb31-3"><a href="#cb31-3" tabindex="-1"></a><span class="co">#&gt; Arguments of simdata_fast() from dropout_fast(dist = &quot;weibull&quot;)</span></span>
+<span id="cb31-4"><a href="#cb31-4" tabindex="-1"></a><span class="co">#&gt;   d.dist = &quot;weibull&quot;</span></span>
+<span id="cb31-5"><a href="#cb31-5" tabindex="-1"></a><span class="co">#&gt;   d.shape = 1.664</span></span>
+<span id="cb31-6"><a href="#cb31-6" tabindex="-1"></a><span class="co">#&gt;   d.scale = 71.53</span></span>
+<span id="cb31-7"><a href="#cb31-7" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb31-8"><a href="#cb31-8" tabindex="-1"></a><span class="co">#&gt;  time1 prob1 time2 prob2 shape scale median</span></span>
+<span id="cb31-9"><a href="#cb31-9" tabindex="-1"></a><span class="co">#&gt;     12  0.05    24  0.15 1.664 71.53  57.39</span></span></code></pre></div>
+<p>A large simulated trial reproduces the survival probabilities of each
+group and the proportions of dropout:</p>
+<div class="sourceCode" id="cb32"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" tabindex="-1"></a>d_h <span class="ot">&lt;-</span> <span class="fu">do.call</span>(simdata_fast, <span class="fu">c</span>(<span class="fu">list</span>(<span class="at">nsim =</span> <span class="dv">1</span>, <span class="at">n =</span> <span class="fu">c</span>(<span class="dv">20000</span>, <span class="dv">20000</span>), <span class="at">a.time =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>),</span>
+<span id="cb32-2"><a href="#cb32-2" tabindex="-1"></a>                                    <span class="at">a.rate =</span> <span class="dv">40000</span>, <span class="at">seed =</span> <span class="dv">81</span>), pw, dr))</span>
+<span id="cb32-3"><a href="#cb32-3" tabindex="-1"></a><span class="fu">rbind</span>(<span class="at">surv_6 =</span> <span class="fu">tapply</span>(d_h<span class="sc">$</span>surv_time <span class="sc">&gt;</span> <span class="dv">6</span>, d_h<span class="sc">$</span>group, mean),</span>
+<span id="cb32-4"><a href="#cb32-4" tabindex="-1"></a>      <span class="at">surv_12 =</span> <span class="fu">tapply</span>(d_h<span class="sc">$</span>surv_time <span class="sc">&gt;</span> <span class="dv">12</span>, d_h<span class="sc">$</span>group, mean),</span>
+<span id="cb32-5"><a href="#cb32-5" tabindex="-1"></a>      <span class="at">dropout_12 =</span> <span class="fu">tapply</span>(d_h<span class="sc">$</span>dropout_time <span class="sc">&lt;=</span> <span class="dv">12</span>, d_h<span class="sc">$</span>group, mean),</span>
+<span id="cb32-6"><a href="#cb32-6" tabindex="-1"></a>      <span class="at">dropout_24 =</span> <span class="fu">tapply</span>(d_h<span class="sc">$</span>dropout_time <span class="sc">&lt;=</span> <span class="dv">24</span>, d_h<span class="sc">$</span>group, mean))</span>
+<span id="cb32-7"><a href="#cb32-7" tabindex="-1"></a><span class="co">#&gt;                  1       2</span></span>
+<span id="cb32-8"><a href="#cb32-8" tabindex="-1"></a><span class="co">#&gt; surv_6     0.79935 0.85150</span></span>
+<span id="cb32-9"><a href="#cb32-9" tabindex="-1"></a><span class="co">#&gt; surv_12    0.50170 0.60030</span></span>
+<span id="cb32-10"><a href="#cb32-10" tabindex="-1"></a><span class="co">#&gt; dropout_12 0.04960 0.04830</span></span>
+<span id="cb32-11"><a href="#cb32-11" tabindex="-1"></a><span class="co">#&gt; dropout_24 0.14990 0.14645</span></span></code></pre></div>
+<p><code>mixexp_fast()</code> gives the median of a population made of
+subgroups with exponential survival, or the median of one subgroup for a
+given median of the population, for example when 30 percent of the
+patients have a median of 10 months and the others a median of 6
+months:</p>
+<div class="sourceCode" id="cb33"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" tabindex="-1"></a><span class="fu">mixexp_fast</span>(<span class="at">prop =</span> <span class="fu">c</span>(<span class="fl">0.3</span>, <span class="fl">0.7</span>), <span class="at">median =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">6</span>))</span>
+<span id="cb33-2"><a href="#cb33-2" tabindex="-1"></a><span class="co">#&gt; [1] 6.928296</span></span>
+<span id="cb33-3"><a href="#cb33-3" tabindex="-1"></a><span class="fu">mixexp_fast</span>(<span class="at">prop =</span> <span class="fu">c</span>(<span class="fl">0.3</span>, <span class="fl">0.7</span>), <span class="at">median =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="cn">NA</span>), <span class="at">overall =</span> <span class="dv">8</span>)</span>
+<span id="cb33-4"><a href="#cb33-4" tabindex="-1"></a><span class="co">#&gt; [1] 10.000000  7.305935</span></span></code></pre></div>
+<p><code>pfsos_fast()</code> gives the hazards of the illness-death
+model from the medians of PFS and OS (vignette <em>Correlated PFS and OS
+in a group sequential design</em>).</p>
+</div>
+<div id="references" class="section level2">
+<h2>References</h2>
+<p>Haybittle, J. L. (1971). Repeated assessment of results in clinical
+trials of cancer treatment. <em>British Journal of Radiology</em>,
+44(526), 793-797.</p>
+<p>Hwang, I. K., Shih, W. J., &amp; DeCani, J. S. (1990). Group
+sequential designs using a family of type I error probability spending
+functions. <em>Statistics in Medicine</em>, 9(12), 1439-1445.</p>
+<p>Jennison, C., &amp; Turnbull, B. W. (2025). <em>Group Sequential and
+Adaptive Methods for Clinical Trials</em> (2nd ed.). Chapman and
+Hall/CRC.</p>
+<p>Kim, K., &amp; DeMets, D. L. (1987). Design and analysis of group
+sequential tests based on the type I error spending rate function.
+<em>Biometrika</em>, 74(1), 149-154.</p>
+<p>Lan, K. K. G., &amp; DeMets, D. L. (1983). Discrete sequential
+boundaries for clinical trials. <em>Biometrika</em>, 70(3), 659-663.</p>
+<p>Lin, R. S., Lin, J., Roychoudhury, S., et al. (2020). Alternative
+analysis methods for time to event endpoints under nonproportional
+hazards: a comparative analysis. <em>Statistics in Biopharmaceutical
+Research</em>, 12(2), 187-198.</p>
+<p>Ortega-Villa, A. M., Grieco, M. C., Rubenstein, K., Wang, J., &amp;
+Proschan, M. A. (2025). Futility monitoring in clinical trials.
+<em>Statistics in Medicine</em>, 44, e70157.</p>
+<p>Wassmer, G., &amp; Brannath, W. (2025). <em>Group Sequential and
+Confirmatory Adaptive Designs in Clinical Trials</em> (2nd ed.).
+Springer.</p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

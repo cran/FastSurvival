@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Adaptive designs</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Adaptive designs</h1>
+
+
+
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(FastSurvival)</span></code></pre></div>
+<div id="overview" class="section level2">
+<h2>Overview</h2>
+<p>An adaptive design changes the trial at an interim analysis: the
+number of events or the sample size, the experimental groups that
+continue, or the population that is enrolled. FastSurvival simulates
+such trials in three steps. <code>simdata_fast(adaptable = TRUE)</code>
+generates the trials so that they can be changed,
+<code>adapt_fast()</code> generates them again after the interim
+analysis with the changes decided in each trial (the patients enrolled
+by the interim analysis keep their data, and the later patients keep
+their random numbers), and <code>combtest_fast()</code> tests the
+hypotheses with the inverse normal or the Fisher combination test, with
+closed testing when there are several hypotheses. The decisions are
+given as vectors and matrices over the simulated trials, so that each
+step is one call for all of them.</p>
+<p>A change that depends on the interim data can inflate the type I
+error of the conventional log-rank test. The combination test with
+weights fixed in advance (Lehmacher and Wassmer, 1999; Wassmer, 2006)
+keeps it when the changes depend only on the log-rank statistics and the
+events observed at the interim analysis (Bauer and Posch, 2004). The
+sections below check this by simulation under the null hypothesis and
+show the power under alternatives.</p>
+<p>All the designs test at a one-sided level of 0.025 at one interim and
+one final analysis, with O’Brien-Fleming type bounds for the information
+fractions 0.5 and 1. The combination tests give the two stages the
+weights <code>sqrt(0.5)</code> and <code>sqrt(0.5)</code>, fixed in
+advance, whatever the numbers of events of the stages turn out to
+be.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>alpha <span class="ot">&lt;-</span> <span class="fl">0.025</span></span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>b <span class="ot">&lt;-</span> <span class="fu">gsbound_fast</span>(<span class="fu">c</span>(<span class="fl">0.5</span>, <span class="dv">1</span>), <span class="at">alpha =</span> alpha)</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>b</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="co">#&gt; Group sequential bounds with 2 looks, by the normal approximation</span></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="co">#&gt;  look info.frac alpha.spent beta.spent upper lower nominal.p</span></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="co">#&gt;     1       0.5    0.001525         NA 2.963  -Inf  0.001525</span></span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="co">#&gt;     2       1.0    0.025000         NA 1.969 1.969  0.024500</span></span></code></pre></div>
+</div>
+<div id="re-estimating-the-number-of-events" class="section level2">
+<h2>Re-estimating the number of events</h2>
+<p>Two groups of 150 patients are enrolled at 15 per month. The control
+group has a median survival of 12 months, the interim analysis is at 100
+events, and the final analysis is planned at 200 events.
+<code>condpower_fast()</code> gives the conditional power of each
+simulated trial at the interim analysis under the current trend, for the
+planned 200 events. Following the promising zone design of Mehta and
+Pocock (2011), a trial whose conditional power is between 0.36 and 0.8
+enrolls 150 more patients (<code>adapt_fast()</code> with a total
+<code>n</code> of 450) and moves its final analysis to 300 events; the
+other trials go on as planned. A second rule shows a change that
+inflates the type I error of the conventional test: a trial whose
+interim statistic is between 1.5 and the efficacy bound, on the scale on
+which a large value favors the treatment, has its final analysis early,
+at 110 events. Changing only the numbers of events needs no new data:
+<code>cutoff_fast()</code> takes one target per trial.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>interim_events <span class="ot">&lt;-</span> <span class="dv">100</span></span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>planned_events <span class="ot">&lt;-</span> <span class="dv">200</span></span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>gen2 <span class="ot">&lt;-</span> <span class="cf">function</span>(nsim, hr, seed) {</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>  <span class="fu">simdata_fast</span>(<span class="at">nsim =</span> nsim, <span class="at">n =</span> <span class="fu">c</span>(<span class="dv">150</span>, <span class="dv">150</span>), <span class="at">a.time =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">20</span>), <span class="at">a.rate =</span> <span class="dv">15</span>,</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>               <span class="at">e.median =</span> <span class="fu">list</span>(<span class="dv">12</span>, <span class="dv">12</span> <span class="sc">/</span> hr), <span class="at">seed =</span> seed, <span class="at">adaptable =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>}</span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a>run_rules <span class="ot">&lt;-</span> <span class="cf">function</span>(d) {</span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>  cut1 <span class="ot">&lt;-</span> d <span class="sc">|&gt;</span> <span class="fu">cutoff_fast</span>(<span class="at">event.looks =</span> interim_events)</span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a>  cp <span class="ot">&lt;-</span> d <span class="sc">|&gt;</span></span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a>    <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> cut1) <span class="sc">|&gt;</span></span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a>    <span class="fu">condpower_fast</span>(<span class="at">look =</span> <span class="dv">1</span>, <span class="at">bounds =</span> b, <span class="at">events =</span> planned_events)</span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a>  open <span class="ot">&lt;-</span> cp<span class="sc">$</span>crossed <span class="sc">!=</span> <span class="st">&quot;efficacy&quot;</span> <span class="sc">&amp;</span> <span class="sc">!</span><span class="fu">is.na</span>(cp<span class="sc">$</span>z)</span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a>  promising <span class="ot">&lt;-</span> open <span class="sc">&amp;</span> cp<span class="sc">$</span>cond.power <span class="sc">&gt;=</span> <span class="fl">0.36</span> <span class="sc">&amp;</span> cp<span class="sc">$</span>cond.power <span class="sc">&lt;</span> <span class="fl">0.8</span></span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a>  promising[<span class="fu">is.na</span>(promising)] <span class="ot">&lt;-</span> <span class="cn">FALSE</span></span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a>  early <span class="ot">&lt;-</span> open <span class="sc">&amp;</span> cp<span class="sc">$</span>z <span class="sc">&gt;=</span> <span class="fl">1.5</span></span>
+<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a>  d_p <span class="ot">&lt;-</span> d <span class="sc">|&gt;</span> <span class="fu">adapt_fast</span>(<span class="at">cutoff =</span> <span class="fu">ifelse</span>(promising, cut1[, <span class="dv">1</span>], <span class="cn">NA</span>), <span class="at">n =</span> <span class="dv">450</span>)</span>
+<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a>  looks_p <span class="ot">&lt;-</span> <span class="fu">cbind</span>(interim_events, <span class="fu">ifelse</span>(promising, <span class="dv">300</span>, planned_events))</span>
+<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a>  looks_e <span class="ot">&lt;-</span> <span class="fu">cbind</span>(interim_events, <span class="fu">ifelse</span>(early, <span class="dv">110</span>, planned_events))</span>
+<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">promising =</span> promising, <span class="at">early =</span> early,</span>
+<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a>       <span class="at">planned =</span> d <span class="sc">|&gt;</span> <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">1</span>,</span>
+<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a>                                    <span class="at">event.looks =</span> <span class="fu">c</span>(interim_events, planned_events)),</span>
+<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a>       <span class="at">zone =</span> d_p <span class="sc">|&gt;</span> <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">1</span>,</span>
+<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a>                                   <span class="at">cutoff.looks =</span> <span class="fu">cutoff_fast</span>(d_p, <span class="at">event.looks =</span> looks_p)),</span>
+<span id="cb3-26"><a href="#cb3-26" tabindex="-1"></a>       <span class="at">early_final =</span> d <span class="sc">|&gt;</span> <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">1</span>,</span>
+<span id="cb3-27"><a href="#cb3-27" tabindex="-1"></a>                                        <span class="at">cutoff.looks =</span> <span class="fu">cutoff_fast</span>(d, <span class="at">event.looks =</span> looks_e)))</span>
+<span id="cb3-28"><a href="#cb3-28" tabindex="-1"></a>}</span>
+<span id="cb3-29"><a href="#cb3-29" tabindex="-1"></a></span>
+<span id="cb3-30"><a href="#cb3-30" tabindex="-1"></a>reject_conventional <span class="ot">&lt;-</span> <span class="cf">function</span>(r) {</span>
+<span id="cb3-31"><a href="#cb3-31" tabindex="-1"></a>  s <span class="ot">&lt;-</span> r <span class="sc">|&gt;</span> <span class="fu">simsummary_fast</span>(<span class="at">eff.col =</span> <span class="st">&quot;logrank.z&quot;</span>, <span class="at">efficacy =</span> <span class="sc">-</span>b<span class="sc">$</span>upper,</span>
+<span id="cb3-32"><a href="#cb3-32" tabindex="-1"></a>                            <span class="at">direction =</span> <span class="st">&quot;lower&quot;</span>)</span>
+<span id="cb3-33"><a href="#cb3-33" tabindex="-1"></a>  s[s<span class="sc">$</span>look <span class="sc">==</span> <span class="st">&quot;overall&quot;</span>, <span class="st">&quot;cum.reject&quot;</span>]</span>
+<span id="cb3-34"><a href="#cb3-34" tabindex="-1"></a>}</span>
+<span id="cb3-35"><a href="#cb3-35" tabindex="-1"></a>reject_combination <span class="ot">&lt;-</span> <span class="cf">function</span>(r) {</span>
+<span id="cb3-36"><a href="#cb3-36" tabindex="-1"></a>  <span class="fu">combtest_fast</span>(r, <span class="at">bounds =</span> b)<span class="sc">$</span>summary<span class="sc">$</span>probability[<span class="dv">1</span>]</span>
+<span id="cb3-37"><a href="#cb3-37" tabindex="-1"></a>}</span>
+<span id="cb3-38"><a href="#cb3-38" tabindex="-1"></a>rule_table <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb3-39"><a href="#cb3-39" tabindex="-1"></a>  <span class="fu">data.frame</span>(</span>
+<span id="cb3-40"><a href="#cb3-40" tabindex="-1"></a>    <span class="at">design =</span> <span class="fu">c</span>(<span class="st">&quot;As planned&quot;</span>, <span class="st">&quot;Promising zone&quot;</span>, <span class="st">&quot;Early final analysis&quot;</span>),</span>
+<span id="cb3-41"><a href="#cb3-41" tabindex="-1"></a>    <span class="at">changed =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fu">mean</span>(x<span class="sc">$</span>promising), <span class="fu">mean</span>(x<span class="sc">$</span>early)),</span>
+<span id="cb3-42"><a href="#cb3-42" tabindex="-1"></a>    <span class="at">conventional =</span> <span class="fu">c</span>(<span class="fu">reject_conventional</span>(x<span class="sc">$</span>planned), <span class="fu">reject_conventional</span>(x<span class="sc">$</span>zone),</span>
+<span id="cb3-43"><a href="#cb3-43" tabindex="-1"></a>                     <span class="fu">reject_conventional</span>(x<span class="sc">$</span>early_final)),</span>
+<span id="cb3-44"><a href="#cb3-44" tabindex="-1"></a>    <span class="at">combination =</span> <span class="fu">c</span>(<span class="fu">reject_combination</span>(x<span class="sc">$</span>planned), <span class="fu">reject_combination</span>(x<span class="sc">$</span>zone),</span>
+<span id="cb3-45"><a href="#cb3-45" tabindex="-1"></a>                    <span class="fu">reject_combination</span>(x<span class="sc">$</span>early_final))</span>
+<span id="cb3-46"><a href="#cb3-46" tabindex="-1"></a>  )</span>
+<span id="cb3-47"><a href="#cb3-47" tabindex="-1"></a>}</span></code></pre></div>
+<p>Under the null hypothesis, with the same survival in both groups:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>nsim0 <span class="ot">&lt;-</span> <span class="dv">5000</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>ssr0 <span class="ot">&lt;-</span> <span class="fu">rule_table</span>(<span class="fu">run_rules</span>(<span class="fu">gen2</span>(nsim0, <span class="at">hr =</span> <span class="dv">1</span>, <span class="at">seed =</span> <span class="dv">11</span>)))</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>ssr0</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="co">#&gt;                 design changed conventional combination</span></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt; 1           As planned  0.0000       0.0214      0.0214</span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co">#&gt; 2       Promising zone  0.0766       0.0220      0.0224</span></span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co">#&gt; 3 Early final analysis  0.0646       0.0316      0.0234</span></span></code></pre></div>
+<p>The column <code>changed</code> is the share of the trials that the
+rule changes, and the other two columns are the probabilities of
+rejecting the null hypothesis. With the planned numbers of events the
+combined statistic equals the cumulative log-rank statistic, so the two
+tests agree in the first row. With 5,000 trials the Monte Carlo standard
+error of a rate of 0.025 is about 0.0022. The early final analysis
+raises the type I error of the conventional test to 0.0316, while the
+combination test gives 0.0234. Raising the number of events only when
+the conditional power is promising gives 0.0220 for the conventional
+test, close to the level; Mehta and Pocock (2011) describe the promising
+zones in which the conventional test can be used. The combination test
+does not depend on the rule (Cui, Hung, and Wang, 1999).</p>
+<p>When the treatment effect is smaller than planned (hazard ratio
+0.75), the promising zone raises the power, at the cost of more patients
+in the trials that it changes:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>nsim1 <span class="ot">&lt;-</span> <span class="dv">2000</span></span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>ssr1 <span class="ot">&lt;-</span> <span class="fu">run_rules</span>(<span class="fu">gen2</span>(nsim1, <span class="at">hr =</span> <span class="fl">0.75</span>, <span class="at">seed =</span> <span class="dv">12</span>))</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>power1 <span class="ot">&lt;-</span> <span class="fu">rule_table</span>(ssr1)[<span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>, ]</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>power1<span class="sc">$</span>mean_n <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">300</span>, <span class="dv">300</span> <span class="sc">+</span> <span class="dv">150</span> <span class="sc">*</span> <span class="fu">mean</span>(ssr1<span class="sc">$</span>promising))</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>power1</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="co">#&gt;           design changed conventional combination mean_n</span></span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="co">#&gt; 1     As planned    0.00       0.5235      0.5235    300</span></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co">#&gt; 2 Promising zone    0.24       0.5705      0.5725    336</span></span></code></pre></div>
+</div>
+<div id="selecting-the-best-of-three-experimental-groups" class="section level2">
+<h2>Selecting the best of three experimental groups</h2>
+<p>Three experimental groups and a control (group 1) have 120 patients
+each, enrolled at 20 per month; the control group has a median survival
+of 12 months and the experimental groups have hazard ratios of 0.85,
+0.75, and 0.65. At the 100th event of the trial, the experimental group
+with the largest log-rank statistic in favor of the treatment is
+selected. The other two experimental groups stop enrolling, and the
+patients not yet enrolled, up to the total of 480, are allocated to the
+selected group and the control. The final analysis takes place at the
+200th event of the selected group and the control.</p>
+<p>The decision is a function of the data and of the interim cutoff, so
+that it can be given to <code>adapt_fast()</code> in a chain with the
+native pipe. The patients enrolled by the interim analysis keep their
+data, so the decision computed on the original data is the same.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>gen4 <span class="ot">&lt;-</span> <span class="cf">function</span>(nsim, hr, seed) {</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>  <span class="fu">simdata_fast</span>(<span class="at">nsim =</span> nsim, <span class="at">n =</span> <span class="fu">rep</span>(<span class="dv">120</span>, <span class="dv">4</span>), <span class="at">a.time =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">24</span>), <span class="at">a.rate =</span> <span class="dv">20</span>,</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>               <span class="at">e.median =</span> <span class="fu">as.list</span>(<span class="dv">12</span> <span class="sc">/</span> <span class="fu">c</span>(<span class="dv">1</span>, hr)), <span class="at">seed =</span> seed, <span class="at">adaptable =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>}</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>interim_cut <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="fu">cutoff_fast</span>(x, <span class="at">event.looks =</span> <span class="dv">100</span>)</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>select_best <span class="ot">&lt;-</span> <span class="cf">function</span>(x, cut) {</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>  r1 <span class="ot">&lt;-</span> <span class="fu">pairwise_fast</span>(x, <span class="at">control =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> cut)</span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>  z <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="cn">NA_real_</span>, <span class="fu">nrow</span>(cut), <span class="dv">3</span>)</span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>  z[<span class="fu">cbind</span>(r1<span class="sc">$</span>sim, r1<span class="sc">$</span>arm <span class="sc">-</span> <span class="dv">1</span>)] <span class="ot">&lt;-</span> <span class="sc">-</span>r1<span class="sc">$</span>logrank.z</span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a>  best <span class="ot">&lt;-</span> <span class="fu">max.col</span>(z, <span class="at">ties.method =</span> <span class="st">&quot;first&quot;</span>)</span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a>  <span class="fu">cbind</span>(<span class="cn">TRUE</span>, <span class="fu">outer</span>(best, <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="st">&quot;==&quot;</span>))</span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a>}</span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a>final_looks_for <span class="ot">&lt;-</span> <span class="cf">function</span>(keep) {</span>
+<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a>  <span class="cf">function</span>(x) {</span>
+<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a>    <span class="fu">cbind</span>(<span class="fu">interim_cut</span>(x),</span>
+<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a>          <span class="fu">cutoff_fast</span>(x, <span class="at">event.looks =</span> <span class="dv">200</span>, <span class="at">event.subset =</span> keep[<span class="fu">cbind</span>(x<span class="sc">$</span>sim, x<span class="sc">$</span>group)]))</span>
+<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a>  }</span>
+<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a>}</span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>nsim_sel <span class="ot">&lt;-</span> <span class="dv">2000</span></span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>d_sel <span class="ot">&lt;-</span> <span class="fu">gen4</span>(nsim_sel, <span class="at">hr =</span> <span class="fu">c</span>(<span class="fl">0.85</span>, <span class="fl">0.75</span>, <span class="fl">0.65</span>), <span class="at">seed =</span> <span class="dv">21</span>)</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>keep <span class="ot">&lt;-</span> <span class="fu">select_best</span>(d_sel, <span class="fu">interim_cut</span>(d_sel))</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>res_sel <span class="ot">&lt;-</span> d_sel <span class="sc">|&gt;</span></span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>  <span class="fu">adapt_fast</span>(<span class="at">cutoff =</span> interim_cut, <span class="at">arms =</span> select_best, <span class="at">n =</span> <span class="dv">480</span>) <span class="sc">|&gt;</span></span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>  <span class="fu">pairwise_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> <span class="fu">final_looks_for</span>(keep))</span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a><span class="fu">colMeans</span>(keep[, <span class="sc">-</span><span class="dv">1</span>])</span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a><span class="co">#&gt; [1] 0.1235 0.2660 0.6105</span></span></code></pre></div>
+<p>The groups 2, 3, and 4 are selected with the probabilities above. The
+hypotheses of the three comparisons are tested by the closed testing
+principle with combination tests (Bauer and Kieser, 1999): every
+intersection of the hypotheses is tested with the hypotheses still
+selected at each stage, and a hypothesis is rejected when all the
+intersections that contain it are. The intersections can be tested with
+the Bonferroni, Simes (1986), or Dunnett (1955) test; the Dunnett test
+uses the correlation 0.5 of the comparisons of equal groups with a
+shared control.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>closed <span class="ot">&lt;-</span> <span class="cf">function</span>(r, keep, test) {</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>  <span class="fu">combtest_fast</span>(r, <span class="at">bounds =</span> b, <span class="at">selected =</span> <span class="fu">unname</span>(keep[, <span class="sc">-</span><span class="dv">1</span>]), <span class="at">intersection =</span> test)<span class="sc">$</span>summary</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>}</span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>tests <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;bonferroni&quot;</span>, <span class="st">&quot;simes&quot;</span>, <span class="st">&quot;dunnett&quot;</span>)</span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>power_sel <span class="ot">&lt;-</span> <span class="fu">sapply</span>(tests, <span class="cf">function</span>(tt) {</span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>  s <span class="ot">&lt;-</span> <span class="fu">closed</span>(res_sel, keep, tt)</span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a>  stats<span class="sc">::</span><span class="fu">setNames</span>(s<span class="sc">$</span>probability, s<span class="sc">$</span>quantity)</span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a>})</span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a><span class="fu">round</span>(power_sel, <span class="dv">4</span>)</span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a><span class="co">#&gt;     bonferroni  simes dunnett</span></span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a><span class="co">#&gt; 2       0.0360 0.0435  0.0425</span></span>
+<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a><span class="co">#&gt; 3       0.1340 0.1445  0.1480</span></span>
+<span id="cb8-13"><a href="#cb8-13" tabindex="-1"></a><span class="co">#&gt; 4       0.4630 0.4890  0.5085</span></span>
+<span id="cb8-14"><a href="#cb8-14" tabindex="-1"></a><span class="co">#&gt; any     0.6240 0.6660  0.6900</span></span>
+<span id="cb8-15"><a href="#cb8-15" tabindex="-1"></a><span class="co">#&gt; all     0.0015 0.0025  0.0015</span></span></code></pre></div>
+<p>The rows <code>2</code>, <code>3</code>, and <code>4</code> are the
+probabilities of rejecting the hypothesis of each group, and
+<code>any</code> that of rejecting at least one. A group that is not
+selected can be rejected only through the intersections rejected at the
+interim analysis. Without bounds, <code>combtest_fast()</code> returns
+the combined statistics of the hypotheses, and
+<code>graphtest_fast()</code> applies a graphical procedure to them;
+with the Holm procedure the whole study is one chain:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>holm3 <span class="ot">&lt;-</span> <span class="fu">graph_fast</span>(<span class="fu">c</span>(<span class="st">&quot;2&quot;</span> <span class="ot">=</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">3</span>, <span class="st">&quot;3&quot;</span> <span class="ot">=</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">3</span>, <span class="st">&quot;4&quot;</span> <span class="ot">=</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">3</span>),</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>                    <span class="fu">matrix</span>(<span class="fl">0.5</span>, <span class="dv">3</span>, <span class="dv">3</span>) <span class="sc">-</span> <span class="fu">diag</span>(<span class="fl">0.5</span>, <span class="dv">3</span>))</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>d_sel <span class="sc">|&gt;</span></span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>  <span class="fu">adapt_fast</span>(<span class="at">cutoff =</span> interim_cut, <span class="at">arms =</span> select_best, <span class="at">n =</span> <span class="dv">480</span>) <span class="sc">|&gt;</span></span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>  <span class="fu">pairwise_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> <span class="fu">final_looks_for</span>(keep)) <span class="sc">|&gt;</span></span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>  <span class="fu">combtest_fast</span>(<span class="at">weights =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a>  <span class="fu">graphtest_fast</span>(holm3)</span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a><span class="co">#&gt; Graphical procedure applied to 2000 simulated trials (alpha 0.025, current looks only)</span></span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a><span class="co">#&gt;  quantity probability       se</span></span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a><span class="co">#&gt;         2      0.1270 0.007446</span></span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a><span class="co">#&gt;         3      0.3070 0.010310</span></span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a><span class="co">#&gt;         4      0.6425 0.010720</span></span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a><span class="co">#&gt;       any      0.7120 0.010130</span></span>
+<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a><span class="co">#&gt;       all      0.0850 0.006236</span></span>
+<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a><span class="co">#&gt;  futility      0.0000 0.000000</span></span>
+<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a><span class="co">#&gt; Bounds computed at 9 levels</span></span></code></pre></div>
+<p>Here every hypothesis is tested at the final analysis with its
+combined statistic, including those of the groups that were not
+selected: their patients enrolled before the interim analysis stay in
+follow-up (<code>stop.followup = FALSE</code>, the default of
+<code>adapt_fast()</code>), and the second stage adds their events. The
+probabilities of rejecting these groups, and of rejecting at least one
+hypothesis, are therefore higher than with the closed test above, which
+uses only the selected group after the interim analysis.</p>
+<p>Under the global null hypothesis, the familywise error rate of the
+closed Dunnett test is compared with that of testing the selected group
+alone with its cumulative log-rank statistic, as if it had been the only
+experimental group:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>nsim_sel0 <span class="ot">&lt;-</span> <span class="dv">3000</span></span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>d_sel0 <span class="ot">&lt;-</span> <span class="fu">gen4</span>(nsim_sel0, <span class="at">hr =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">1</span>), <span class="at">seed =</span> <span class="dv">22</span>)</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>keep0 <span class="ot">&lt;-</span> <span class="fu">select_best</span>(d_sel0, <span class="fu">interim_cut</span>(d_sel0))</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>res_sel0 <span class="ot">&lt;-</span> d_sel0 <span class="sc">|&gt;</span></span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>  <span class="fu">adapt_fast</span>(<span class="at">cutoff =</span> <span class="fu">interim_cut</span>(d_sel0), <span class="at">arms =</span> keep0, <span class="at">n =</span> <span class="dv">480</span>) <span class="sc">|&gt;</span></span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>  <span class="fu">pairwise_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> <span class="fu">final_looks_for</span>(keep0))</span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a></span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>sel_arm <span class="ot">&lt;-</span> <span class="fu">max.col</span>(keep0[, <span class="sc">-</span><span class="dv">1</span>]) <span class="sc">+</span> <span class="dv">1</span></span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a>s <span class="ot">&lt;-</span> res_sel0[res_sel0<span class="sc">$</span>arm <span class="sc">==</span> sel_arm[res_sel0<span class="sc">$</span>sim], ]</span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a>crossed <span class="ot">&lt;-</span> <span class="sc">-</span>s<span class="sc">$</span>logrank.z <span class="sc">&gt;=</span> b<span class="sc">$</span>upper[s<span class="sc">$</span>look]</span>
+<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a>fwer_sel <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a>  <span class="at">dunnett =</span> <span class="fu">with</span>(<span class="fu">closed</span>(res_sel0, keep0, <span class="st">&quot;dunnett&quot;</span>), probability[quantity <span class="sc">==</span> <span class="st">&quot;any&quot;</span>]),</span>
+<span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a>  <span class="at">selected_alone =</span> <span class="fu">mean</span>(<span class="fu">tapply</span>(crossed, s<span class="sc">$</span>sim, any, <span class="at">na.rm =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a>)</span>
+<span id="cb10-15"><a href="#cb10-15" tabindex="-1"></a>fwer_sel</span>
+<span id="cb10-16"><a href="#cb10-16" tabindex="-1"></a><span class="co">#&gt;        dunnett selected_alone </span></span>
+<span id="cb10-17"><a href="#cb10-17" tabindex="-1"></a><span class="co">#&gt;     0.02466667     0.04466667</span></span></code></pre></div>
+<p>Testing the selected group alone gives a familywise error rate of
+0.0447, well above 0.025, because the best of three groups is selected;
+the closed Dunnett test gives 0.0247, with a Monte Carlo standard error
+of about 0.0029.</p>
+<p>With <code>combination = &quot;fisher&quot;</code>, the stage-wise p-values are
+combined by their product, the Fisher combination test (Bauer and Köhne,
+1994; Wassmer, 1999), instead of the inverse normal combination. Its
+critical values are computed from the alpha spent at the looks.
+<code>combtest_fast()</code>, like rpact, computes them only when they
+do not increase over the looks; the O’Brien-Fleming type spending of
+<code>b</code> spends too little at the interim analysis for this, so a
+spending function of Pocock type is used:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>bf <span class="ot">&lt;-</span> <span class="fu">gsbound_fast</span>(<span class="fu">c</span>(<span class="fl">0.5</span>, <span class="dv">1</span>), <span class="at">alpha =</span> alpha, <span class="at">sf.eff =</span> <span class="st">&quot;Pocock&quot;</span>)</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>fisher_sel <span class="ot">&lt;-</span> <span class="fu">combtest_fast</span>(res_sel, <span class="at">bounds =</span> bf, <span class="at">selected =</span> <span class="fu">unname</span>(keep[, <span class="sc">-</span><span class="dv">1</span>]),</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>                            <span class="at">intersection =</span> <span class="st">&quot;dunnett&quot;</span>, <span class="at">combination =</span> <span class="st">&quot;fisher&quot;</span>)</span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>fisher_sel</span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a><span class="co">#&gt; Closed Fisher combination test (dunnett intersection tests) applied to 2000 simulated trials with 2 looks</span></span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a><span class="co">#&gt; Weights: 0.7071, 0.7071</span></span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a><span class="co">#&gt; Information fractions: 0.5, 1.0</span></span>
+<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a><span class="co">#&gt; Critical values: 0.015500, 0.002279</span></span>
+<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a><span class="co">#&gt;  quantity probability       se</span></span>
+<span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a><span class="co">#&gt;         2      0.0510 0.004919</span></span>
+<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a><span class="co">#&gt;         3      0.1575 0.008145</span></span>
+<span id="cb11-12"><a href="#cb11-12" tabindex="-1"></a><span class="co">#&gt;         4      0.4900 0.011180</span></span>
+<span id="cb11-13"><a href="#cb11-13" tabindex="-1"></a><span class="co">#&gt;       any      0.6290 0.010800</span></span>
+<span id="cb11-14"><a href="#cb11-14" tabindex="-1"></a><span class="co">#&gt;       all      0.0150 0.002718</span></span>
+<span id="cb11-15"><a href="#cb11-15" tabindex="-1"></a>fisher0 <span class="ot">&lt;-</span> <span class="fu">combtest_fast</span>(res_sel0, <span class="at">bounds =</span> bf, <span class="at">selected =</span> <span class="fu">unname</span>(keep0[, <span class="sc">-</span><span class="dv">1</span>]),</span>
+<span id="cb11-16"><a href="#cb11-16" tabindex="-1"></a>                         <span class="at">intersection =</span> <span class="st">&quot;dunnett&quot;</span>, <span class="at">combination =</span> <span class="st">&quot;fisher&quot;</span>)</span>
+<span id="cb11-17"><a href="#cb11-17" tabindex="-1"></a>fisher0<span class="sc">$</span>summary</span>
+<span id="cb11-18"><a href="#cb11-18" tabindex="-1"></a><span class="co">#&gt;   quantity  probability           se</span></span>
+<span id="cb11-19"><a href="#cb11-19" tabindex="-1"></a><span class="co">#&gt; 1        2 0.0076666667 0.0015924707</span></span>
+<span id="cb11-20"><a href="#cb11-20" tabindex="-1"></a><span class="co">#&gt; 2        3 0.0090000000 0.0017242390</span></span>
+<span id="cb11-21"><a href="#cb11-21" tabindex="-1"></a><span class="co">#&gt; 3        4 0.0086666667 0.0016922919</span></span>
+<span id="cb11-22"><a href="#cb11-22" tabindex="-1"></a><span class="co">#&gt; 4      any 0.0236666667 0.0027752811</span></span>
+<span id="cb11-23"><a href="#cb11-23" tabindex="-1"></a><span class="co">#&gt; 5      all 0.0003333333 0.0003332778</span></span></code></pre></div>
+<p>The printed critical values are those of the products of the
+p-values. Under the global null hypothesis the closed Fisher combination
+test gives a familywise error rate of 0.0237.</p>
+</div>
+<div id="enrichment" class="section level2">
+<h2>Enrichment</h2>
+<p>Two groups of 200 patients are enrolled at 10 per month, half of them
+positive for a biomarker. The treatment works only in the positive
+patients (median 18 against 12 months). At the 100th event, a trial in
+which the negative patients show no benefit (log-rank statistic of the
+negative subgroup not in favor of the treatment) enrolls only positive
+patients from then on (<code>cells</code>), at half the accrual rate
+(<code>a.rate</code>); the group sizes stay at 200.</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>nsim_e <span class="ot">&lt;-</span> <span class="dv">2000</span></span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>d_e <span class="ot">&lt;-</span> <span class="fu">simdata_fast</span>(<span class="at">nsim =</span> nsim_e, <span class="at">n =</span> <span class="fu">c</span>(<span class="dv">200</span>, <span class="dv">200</span>), <span class="at">a.time =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">40</span>), <span class="at">a.rate =</span> <span class="dv">10</span>,</span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>                    <span class="at">e.median =</span> <span class="fu">list</span>(<span class="dv">12</span>, <span class="fu">list</span>(<span class="dv">12</span>, <span class="dv">18</span>)), <span class="at">prevalence =</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="fl">0.5</span>),</span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>                    <span class="at">seed =</span> <span class="dv">31</span>, <span class="at">adaptable =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>cut_e <span class="ot">&lt;-</span> d_e <span class="sc">|&gt;</span> <span class="fu">cutoff_fast</span>(<span class="at">event.looks =</span> <span class="dv">100</span>)</span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a>r_e1 <span class="ot">&lt;-</span> d_e <span class="sc">|&gt;</span> <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> cut_e, <span class="at">by.subgroup =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a>neg <span class="ot">&lt;-</span> r_e1[r_e1<span class="sc">$</span>population <span class="sc">==</span> <span class="st">&quot;subgroup_1&quot;</span>, ]</span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a>enrich <span class="ot">&lt;-</span> (<span class="sc">-</span>neg<span class="sc">$</span>logrank.z[<span class="fu">order</span>(neg<span class="sc">$</span>sim)]) <span class="sc">&lt;</span> <span class="dv">0</span></span>
+<span id="cb12-9"><a href="#cb12-9" tabindex="-1"></a>enrich[<span class="fu">is.na</span>(enrich)] <span class="ot">&lt;-</span> <span class="cn">FALSE</span></span>
+<span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a>a_e <span class="ot">&lt;-</span> d_e <span class="sc">|&gt;</span></span>
+<span id="cb12-11"><a href="#cb12-11" tabindex="-1"></a>  <span class="fu">adapt_fast</span>(<span class="at">cutoff =</span> cut_e[, <span class="dv">1</span>], <span class="at">cells =</span> <span class="fu">cbind</span>(<span class="sc">!</span>enrich, <span class="cn">TRUE</span>),</span>
+<span id="cb12-12"><a href="#cb12-12" tabindex="-1"></a>             <span class="at">a.rate =</span> <span class="fu">ifelse</span>(enrich, <span class="dv">5</span>, <span class="cn">NA</span>))</span>
+<span id="cb12-13"><a href="#cb12-13" tabindex="-1"></a>counts <span class="ot">&lt;-</span> <span class="fu">table</span>(<span class="at">enriched =</span> <span class="fu">factor</span>(enrich[a_e<span class="sc">$</span>sim], <span class="fu">c</span>(<span class="cn">FALSE</span>, <span class="cn">TRUE</span>)),</span>
+<span id="cb12-14"><a href="#cb12-14" tabindex="-1"></a>                <span class="at">subgroup =</span> a_e<span class="sc">$</span>subgroup, <span class="at">stage =</span> a_e<span class="sc">$</span>stage)</span>
+<span id="cb12-15"><a href="#cb12-15" tabindex="-1"></a>n_trials <span class="ot">&lt;-</span> <span class="fu">as.vector</span>(<span class="fu">table</span>(<span class="fu">factor</span>(enrich, <span class="fu">c</span>(<span class="cn">FALSE</span>, <span class="cn">TRUE</span>))))</span>
+<span id="cb12-16"><a href="#cb12-16" tabindex="-1"></a><span class="fu">ftable</span>(<span class="fu">round</span>(<span class="fu">sweep</span>(counts, <span class="dv">1</span>, n_trials, <span class="st">&quot;/&quot;</span>), <span class="dv">1</span>), <span class="at">row.vars =</span> <span class="fu">c</span>(<span class="st">&quot;enriched&quot;</span>, <span class="st">&quot;subgroup&quot;</span>))</span>
+<span id="cb12-17"><a href="#cb12-17" tabindex="-1"></a><span class="co">#&gt;                   stage     0     1</span></span>
+<span id="cb12-18"><a href="#cb12-18" tabindex="-1"></a><span class="co">#&gt; enriched subgroup                  </span></span>
+<span id="cb12-19"><a href="#cb12-19" tabindex="-1"></a><span class="co">#&gt; FALSE    1              117.5  82.6</span></span>
+<span id="cb12-20"><a href="#cb12-20" tabindex="-1"></a><span class="co">#&gt;          2              117.2  82.6</span></span>
+<span id="cb12-21"><a href="#cb12-21" tabindex="-1"></a><span class="co">#&gt; TRUE     1              117.7   0.0</span></span>
+<span id="cb12-22"><a href="#cb12-22" tabindex="-1"></a><span class="co">#&gt;          2              117.4 164.9</span></span></code></pre></div>
+<p>The table gives the mean numbers of patients per trial by subgroup
+and by stage (0 before and 1 after the interim analysis), for the 1016
+trials that were not enriched and the 984 that were. The hypotheses of
+the full population (F) and of the positive subgroup (S) are tested at
+the interim analysis and at the 200th event with the closed combination
+test; the enriched trials drop F after the interim analysis. With two
+hypotheses the Simes test of the intersection is the test of Jenkins,
+Stone, and Jennison (2011).</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>r_e <span class="ot">&lt;-</span> a_e <span class="sc">|&gt;</span></span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>  <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> <span class="fu">cbind</span>(cut_e, <span class="fu">cutoff_fast</span>(a_e, <span class="at">event.looks =</span> <span class="dv">200</span>)),</span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>                <span class="at">by.subgroup =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="fu">combtest_fast</span>(<span class="fu">list</span>(<span class="at">F =</span> r_e[r_e<span class="sc">$</span>population <span class="sc">==</span> <span class="st">&quot;overall&quot;</span>, ],</span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a>                   <span class="at">S =</span> r_e[r_e<span class="sc">$</span>population <span class="sc">==</span> <span class="st">&quot;subgroup_2&quot;</span>, ]),</span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a>              <span class="at">bounds =</span> b, <span class="at">selected =</span> <span class="fu">cbind</span>(<span class="at">F =</span> <span class="sc">!</span>enrich, <span class="at">S =</span> <span class="cn">TRUE</span>),</span>
+<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a>              <span class="at">intersection =</span> <span class="st">&quot;simes&quot;</span>)</span>
+<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a><span class="co">#&gt; Closed inverse normal combination test (simes intersection tests) applied to 2000 simulated trials with 2 looks</span></span>
+<span id="cb13-9"><a href="#cb13-9" tabindex="-1"></a><span class="co">#&gt; Weights: 0.7071, 0.7071</span></span>
+<span id="cb13-10"><a href="#cb13-10" tabindex="-1"></a><span class="co">#&gt; Information fractions: 0.5, 1.0</span></span>
+<span id="cb13-11"><a href="#cb13-11" tabindex="-1"></a><span class="co">#&gt; Bounds: 2.963, 1.969</span></span>
+<span id="cb13-12"><a href="#cb13-12" tabindex="-1"></a><span class="co">#&gt;  quantity probability       se</span></span>
+<span id="cb13-13"><a href="#cb13-13" tabindex="-1"></a><span class="co">#&gt;         F      0.1880 0.008737</span></span>
+<span id="cb13-14"><a href="#cb13-14" tabindex="-1"></a><span class="co">#&gt;         S      0.4365 0.011090</span></span>
+<span id="cb13-15"><a href="#cb13-15" tabindex="-1"></a><span class="co">#&gt;       any      0.4535 0.011130</span></span>
+<span id="cb13-16"><a href="#cb13-16" tabindex="-1"></a><span class="co">#&gt;       all      0.1710 0.008419</span></span></code></pre></div>
+</div>
+<div id="changing-the-assumptions-for-later-patients" class="section level2">
+<h2>Changing the assumptions for later patients</h2>
+<p><code>adapt_fast()</code> also takes the specifications of the
+patients enrolled after the interim analysis, in the form of
+<code>simdata_fast()</code>. Suppose that, from month 6 of a trial with
+PFS and OS, the control patients enrolled from then on may switch to the
+experimental treatment at progression, with probability 0.5 and a median
+survival of 16 months after the switch. <code>statediagram_fast()</code>
+draws the states and transitions of the control group in each stage
+(<code>stage = 0</code> before and <code>stage = 1</code> after the
+change).</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>l2 <span class="ot">&lt;-</span> <span class="fu">log</span>(<span class="dv">2</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>d_x <span class="ot">&lt;-</span> <span class="fu">simdata_fast</span>(<span class="at">nsim =</span> <span class="dv">200</span>, <span class="at">n =</span> <span class="fu">c</span>(<span class="dv">150</span>, <span class="dv">150</span>), <span class="at">a.time =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">12</span>), <span class="at">a.rate =</span> <span class="dv">25</span>,</span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a>                    <span class="at">h01.hazard =</span> <span class="fu">list</span>(l2 <span class="sc">/</span> <span class="dv">4</span> <span class="sc">-</span> l2 <span class="sc">/</span> <span class="dv">12</span>, l2 <span class="sc">/</span> <span class="dv">6</span> <span class="sc">-</span> l2 <span class="sc">/</span> <span class="dv">16</span>),</span>
+<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a>                    <span class="at">h02.hazard =</span> <span class="fu">list</span>(l2 <span class="sc">/</span> <span class="dv">12</span>, l2 <span class="sc">/</span> <span class="dv">16</span>), <span class="at">seed =</span> <span class="dv">41</span>, <span class="at">adaptable =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a>a_x <span class="ot">&lt;-</span> d_x <span class="sc">|&gt;</span> <span class="fu">adapt_fast</span>(<span class="at">cutoff =</span> <span class="dv">6</span>, <span class="at">switch.prop =</span> <span class="fu">list</span>(<span class="fl">0.5</span>, <span class="dv">0</span>), <span class="at">h12.switch.median =</span> <span class="dv">16</span>)</span>
+<span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a>states <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;0&quot;</span> <span class="ot">=</span> <span class="st">&quot;Progression-free&quot;</span>, <span class="st">&quot;1&quot;</span> <span class="ot">=</span> <span class="st">&quot;Progressed&quot;</span>,</span>
+<span id="cb14-7"><a href="#cb14-7" tabindex="-1"></a>            <span class="st">&quot;1s&quot;</span> <span class="ot">=</span> <span class="st">&quot;Progressed, switched&quot;</span>, <span class="st">&quot;2&quot;</span> <span class="ot">=</span> <span class="st">&quot;Death&quot;</span>)</span>
+<span id="cb14-8"><a href="#cb14-8" tabindex="-1"></a>op <span class="ot">&lt;-</span> <span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>))</span>
+<span id="cb14-9"><a href="#cb14-9" tabindex="-1"></a><span class="fu">statediagram_fast</span>(a_x, <span class="at">stage =</span> <span class="dv">0</span>) <span class="sc">|&gt;</span></span>
+<span id="cb14-10"><a href="#cb14-10" tabindex="-1"></a>  <span class="fu">plot</span>(<span class="at">group =</span> <span class="dv">1</span>, <span class="at">labels =</span> states[<span class="fu">c</span>(<span class="st">&quot;0&quot;</span>, <span class="st">&quot;1&quot;</span>, <span class="st">&quot;2&quot;</span>)], <span class="at">main =</span> <span class="st">&quot;Enrolled by month 6&quot;</span>)</span>
+<span id="cb14-11"><a href="#cb14-11" tabindex="-1"></a><span class="fu">statediagram_fast</span>(a_x, <span class="at">stage =</span> <span class="dv">1</span>) <span class="sc">|&gt;</span></span>
+<span id="cb14-12"><a href="#cb14-12" tabindex="-1"></a>  <span class="fu">plot</span>(<span class="at">group =</span> <span class="dv">1</span>, <span class="at">labels =</span> states, <span class="at">main =</span> <span class="st">&quot;Enrolled after month 6&quot;</span>)</span></code></pre></div>
+<p><img role="img" aria-label src="data:image/png;base64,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" alt style="display: block; margin: auto;" /></p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="fu">par</span>(op)</span></code></pre></div>
+<p>Switching of patients already enrolled, for example after an interim
+analysis, is applied to the data by <code>switch_fast()</code> (see the
+vignette on treatment switching).</p>
+</div>
+<div id="references" class="section level2">
+<h2>References</h2>
+<p>Bauer, P., &amp; Köhne, K. (1994). Evaluation of experiments with
+adaptive interim analyses. <em>Biometrics</em>, 50(4), 1029-1041.</p>
+<p>Bauer, P., &amp; Kieser, M. (1999). Combining different phases in the
+development of medical treatments within a single trial. <em>Statistics
+in Medicine</em>, 18(14), 1833-1848.</p>
+<p>Bauer, P., &amp; Posch, M. (2004). Letter to the editor: Modification
+of the sample size and the schedule of interim analyses in survival
+trials based on data inspections. <em>Statistics in Medicine</em>,
+23(8), 1333-1335.</p>
+<p>Cui, L., Hung, H. M. J., &amp; Wang, S.-J. (1999). Modification of
+sample size in group sequential clinical trials. <em>Biometrics</em>,
+55(3), 853-857.</p>
+<p>Dunnett, C. W. (1955). A multiple comparison procedure for comparing
+several treatments with a control. <em>Journal of the American
+Statistical Association</em>, 50(272), 1096-1121.</p>
+<p>Jenkins, M., Stone, A., &amp; Jennison, C. (2011). An adaptive
+seamless phase II/III design for oncology trials with subpopulation
+selection using correlated survival endpoints. <em>Pharmaceutical
+Statistics</em>, 10(4), 347-356.</p>
+<p>Lehmacher, W., &amp; Wassmer, G. (1999). Adaptive sample size
+calculations in group sequential trials. <em>Biometrics</em>, 55(4),
+1286-1290.</p>
+<p>Mehta, C. R., &amp; Pocock, S. J. (2011). Adaptive increase in sample
+size when interim results are promising: A practical guide with
+examples. <em>Statistics in Medicine</em>, 30(28), 3267-3284.</p>
+<p>Simes, R. J. (1986). An improved Bonferroni procedure for multiple
+tests of significance. <em>Biometrika</em>, 73(3), 751-754.</p>
+<p>Wassmer, G. (1999). Multistage adaptive test procedures based on
+Fisher’s product criterion. <em>Biometrical Journal</em>, 41(3),
+279-293.</p>
+<p>Wassmer, G. (2006). Planning and analyzing adaptive group sequential
+survival trials. <em>Biometrical Journal</em>, 48(4), 714-729.</p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

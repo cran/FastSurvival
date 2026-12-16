@@ -1,8 +1,8 @@
 ---
-title: "Multi-arm trials: K-arm generation and pairwise comparisons against a shared control"
+title: "Multi-arm trials with a shared control"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Multi-arm trials: K-arm generation and pairwise comparisons against a shared control}
+  %\VignetteIndexEntry{Multi-arm trials with a shared control}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -30,7 +30,10 @@ while controlling the family-wise error rate across the comparisons.
 greater than two together with a per-arm survival list, each arm is generated
 with the validated single-group kernel over a common accrual window, and the
 arms are stacked into one data frame with a `group` column labeled 1 to
-`length(n)`. The analysis path keeps its two-group contract, so a multi-arm
+`length(n)`. With the illness-death model or subgroups, or with
+`adaptable = TRUE`, the patients of each trial are instead generated as one
+enrollment stream and allocated to the arms, as in the last section. The
+analysis path keeps its two-group contract, so a multi-arm
 design is analyzed as a set of pairwise contrasts. Each experimental arm is
 compared against the control by subsetting the generated data to those two arms
 and calling `analysis_fast` once per contrast, which `pairwise_fast` does in a
@@ -298,9 +301,53 @@ is consistent with it. A Dunnett procedure would recover some of the
 conservatism by using the shared-control correlation, at the cost of the
 closed-form simplicity of the Bonferroni threshold.
 
+## Three arms in an illness-death model
+
+`simdata_fast` also generates three or more arms in the illness-death model,
+with the progression-free survival (PFS) and overall survival (OS) of each
+patient. The arms below differ in the hazards of progression and of death
+without progression. `pairwise_fast()` analyzes PFS through `tte.col` and
+`event.col`. With `event.looks`, the default `cutoff.by = "primary"` analyzes
+both contrasts at the calendar time of the 180th PFS event of the control and
+the primary arm 3, whereas `cutoff.by = "each"` analyzes each contrast at the
+180th PFS event of its own two arms.
+
+```{r illness-death}
+id3 <- simdata_fast(
+  nsim       = 1000,
+  n          = n_arm,
+  a.time     = a_time,
+  a.rate     = a_rate,
+  h01.median = list(8, 10, 12),
+  h02.median = list(30, 36, 40),
+  seed       = seed + 2
+)
+
+pfs_by <- lapply(c(primary = "primary", each = "each"), function(by) {
+  id3 |>
+    pairwise_fast(control = control_arm, event.looks = 180, primary = 3,
+                  cutoff.by = by, tte.col = "e1_tte", event.col = "e1_event",
+                  side = 1)
+})
+mean_by_arm <- function(res, col) round(tapply(res[[col]], res$arm, mean), 1)
+data.frame(
+  arm            = exp_arms,
+  cutoff_primary = mean_by_arm(pfs_by$primary, "cutoff"),
+  events_primary = mean_by_arm(pfs_by$primary, "n.event"),
+  cutoff_each    = mean_by_arm(pfs_by$each, "cutoff"),
+  events_each    = mean_by_arm(pfs_by$each, "n.event"),
+  row.names = NULL
+)
+```
+
+Arm 2 has more PFS events than arm 3, so at the cutoffs of the primary
+contrast the contrast of arm 2 has more than 180 events. With
+`cutoff.by = "each"` both contrasts have 180 events, and the contrast of arm 2
+is analyzed earlier.
+
 ## Remarks
 
-The multi-arm generation reuses the validated single-group kernel once per arm,
+By default, the multi-arm generation reuses the validated single-group kernel once per arm,
 so every survival, dropout, and accrual draw comes from the same primitives that
 back the two-group path, and the whole study runs in a few seconds. The analysis
 keeps its two-group contract, so multiplicity and arm selection are handled as a
@@ -308,12 +355,17 @@ thin post-processing layer over the pairwise statistics rather than inside the
 analysis kernel. This keeps the design flexible. Any of the statistics offered by
 `analysis_fast`, not only the log-rank test, can drive the pairwise comparisons,
 and any multiple-comparison procedure can be applied to the resulting p-values.
+`graphtest_fast()` applies graphical procedures, such as the Holm procedure, to
+the output of `pairwise_fast()` with one hypothesis per experimental arm, and
+`combtest_fast()` applies closed tests with the Dunnett test, also after the
+selection of an arm at an interim analysis by `adapt_fast()` (see the vignettes
+*Graphical multiple testing* and *Adaptive designs*).
 
-Multi-arm mode shares the master seed across arms and generates each arm over a
-common accrual window, which is adequate for operating-characteristic screening.
-It does not reproduce a single randomization list with a common accrual stream,
-and it does not combine with subgroups or the illness-death model, both of which
-remain two-group.
+Multi-arm mode then shares the master seed across arms and generates each arm
+over a common accrual window, which is adequate for operating-characteristic
+screening. With `adaptable = TRUE`, and always with subgroups or the
+illness-death model, each trial is instead generated as one enrollment stream
+allocated to the arms, as in the previous section.
 
 ### References
 

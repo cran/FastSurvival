@@ -1,8 +1,8 @@
 ---
-title: "Group-sequential design with correlated PFS and OS under the Fleischer model"
+title: "Correlated PFS and OS in a group sequential design"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Group-sequential design with correlated PFS and OS under the Fleischer model}
+  %\VignetteIndexEntry{Correlated PFS and OS in a group sequential design}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -16,7 +16,6 @@ knitr::opts_chunk$set(
   fig.align = "center"
 )
 library(FastSurvival)
-has_gsd <- requireNamespace("gsDesign", quietly = TRUE)
 ```
 
 ## Overview
@@ -31,12 +30,13 @@ the sequential procedure.
 
 This vignette simulates such a design with the simulation trio `simdata_fast`,
 `analysis_fast`, and `simsummary_fast`. It generates correlated PFS and OS times from the
-Fleischer maximal-independence model, runs an event-driven group-sequential design with one
+Fleischer maximal-independence model, runs an event-driven group sequential design with one
 futility analysis followed by two efficacy analyses, evaluates the power of each endpoint
 under the alternative, and estimates the correlation of the standardized log-rank statistics
 `Corr(Z_PFS, Z_OS)`. This correlation is the input that a closed-form evaluation of the
 sequential procedure would need, and the simulation gives the operating characteristics of the
-procedure directly.
+procedure directly. At the end, the design is simulated again with two other models of PFS and
+OS with the same medians, from `pfsos_fast()`.
 
 ### The Fleischer model
 
@@ -143,6 +143,21 @@ df <- simdata_fast(
 )
 ```
 
+`statediagram_fast()` draws the states and transitions that these arguments define in each
+group, with the hazard of each transition, and `labels` names the states. Death after progression
+has the hazard of death without progression, since `h12.hazard` is not given, which is the
+maximal-independence model.
+
+```{r diagram, fig.width = 9, fig.height = 4.5}
+op <- par(mfrow = c(1, 2))
+statediagram_fast(list(n = c(n_control, n_treat),
+                       h01.hazard = list(lam_TTP_C, lam_TTP_T),
+                       h02.hazard = list(lam_OS_C, lam_OS_T),
+                       d.hazard = eta)) |>
+  plot(labels = c("0" = "Progression-free", "1" = "Progressed", "2" = "Death"))
+par(op)
+```
+
 ## Primary endpoint analysis (PFS)
 
 PFS is analyzed at the three event-driven looks. `cutoff_fast` returns, for every simulated
@@ -222,39 +237,46 @@ data.frame(
 
 ## Efficacy and futility boundaries
 
-Efficacy is assessed at the two later looks only. Two-look Lan-DeMets alpha-spending boundaries
-are computed with `gsDesign` at the information fractions implied by the event counts: the PFS
-information fractions are the exact event-target ratios, and the OS information fractions use the
-mean OS event counts. `gsDesign` reports its boundaries on the convention that a positive Z
-favors the treatment, so they are negated to match the natural sign of `logrank.z`, where
-treatment benefit is a negative value. The first look carries a non-binding futility rule on
-PFS, expressed as a threshold on the standardized statistic.
+Efficacy is assessed at the two later looks only. `gsbound_fast()` computes Lan-DeMets
+alpha-spending boundaries at the information fractions of the three looks implied by the event
+counts: the PFS information fractions are the exact event-target ratios, and the OS information
+fractions use the mean OS event counts. The spending function is given by the cumulative
+proportions of alpha spent at the looks (`sf.eff = "user"`): none at the futility-only first
+look, whose efficacy boundary is then infinite, and at the second look the proportion spent by
+the O'Brien-Fleming type function (PFS) or the Pocock type function (OS) at the information
+fraction of that look. The boundaries of the two efficacy looks are therefore those of a
+two-look design, as the last lines of the chunk confirm. `gsbound_fast()` reports its boundaries
+on the convention that a positive Z favors the treatment, so they are negated to match the
+natural sign of `logrank.z`, where treatment benefit is a negative value. The first look
+carries a non-binding futility rule on PFS, expressed as a threshold on the standardized
+statistic.
 
 The OS information fractions are planning values: they come from the mean OS event counts
 simulated under the alternative hypothesis, whereas a trial would use the observed counts at
 each analysis. This vignette evaluates power under the alternative only; the family-wise error
 rate of the hierarchical procedure would be checked by a further simulation under the null
-hypothesis for both endpoints (equal transition hazards in the two groups).
+hypothesis for both endpoints (equal transition hazards in the two groups), as in the vignette
+*Graphical multiple testing*.
 
-```{r boundaries, eval = has_gsd}
-timing_PFS_eff <- c(d_PFS[2] / d_PFS[3], 1)
-timing_OS_eff  <- c(d_OS_emp[2] / d_OS_emp[3], 1)
+```{r boundaries}
+t_PFS <- d_PFS / d_PFS[L]
+t_OS  <- d_OS_emp / d_OS_emp[L]
 
-gs_PFS <- gsDesign::gsDesign(
-  k = 2, test.type = 1, alpha = alpha_total,
-  timing = timing_PFS_eff, sfu = gsDesign::sfLDOF
-)
-gs_OS <- gsDesign::gsDesign(
-  k = 2, test.type = 1, alpha = alpha_total,
-  timing = timing_OS_eff, sfu = gsDesign::sfLDPocock
-)
+# Cumulative proportions of alpha spent at the three looks: none at the
+# futility-only look 1, then the spending function at the second look.
+prop_PFS <- c(0, gsspend_fast(t_PFS[2], alpha = alpha_total, type = "OF"),
+              alpha_total) / alpha_total
+prop_OS  <- c(0, gsspend_fast(t_OS[2], alpha = alpha_total, type = "Pocock"),
+              alpha_total) / alpha_total
 
-b_PFS <- gs_PFS$upper$bound      # positive z-boundaries (interim, final)
-b_OS  <- gs_OS$upper$bound
+bnd_PFS <- gsbound_fast(t_PFS, alpha = alpha_total, sf.eff = "user",
+                        param.eff = prop_PFS)
+bnd_OS  <- gsbound_fast(t_OS, alpha = alpha_total, sf.eff = "user",
+                        param.eff = prop_OS)
 
 # Efficacy boundaries on the natural-sign scale; NA at the futility-only look 1.
-eff_PFS <- c(NA, -b_PFS[1], -b_PFS[2])
-eff_OS  <- c(NA, -b_OS[1],  -b_OS[2])
+eff_PFS <- ifelse(is.finite(bnd_PFS$upper), -bnd_PFS$upper, NA)
+eff_OS  <- ifelse(is.finite(bnd_OS$upper), -bnd_OS$upper, NA)
 
 # Non-binding PFS futility at look 1: stop if the observed PFS hazard ratio is at
 # or above futility_HR. On the natural-sign scale this is logrank.z at or above
@@ -269,6 +291,14 @@ data.frame(
   PFS_futility = round(fut_PFS, 3),
   OS_efficacy  = round(eff_OS, 3)
 )
+
+# The efficacy boundaries of looks 2 and 3 are those of two-look designs
+c(PFS = max(abs(bnd_PFS$upper[2:3] -
+                gsbound_fast(c(t_PFS[2], 1), alpha = alpha_total,
+                             sf.eff = "OF")$upper)),
+  OS  = max(abs(bnd_OS$upper[2:3] -
+                gsbound_fast(c(t_OS[2], 1), alpha = alpha_total,
+                             sf.eff = "Pocock")$upper)))
 ```
 
 ## Operating characteristics
@@ -280,7 +310,7 @@ or below the efficacy boundary and for futility when it is at or above the futil
 For OS the efficacy boundary is applied alone. The `cum.reject` value on the overall row is the
 power of that endpoint considered on its own.
 
-```{r oc-pfs, eval = has_gsd}
+```{r oc-pfs}
 oc_PFS <- pfs_res |>
   simsummary_fast(
     eff.col  = "logrank.z", efficacy = eff_PFS,
@@ -290,7 +320,7 @@ oc_PFS <- pfs_res |>
 oc_PFS
 ```
 
-```{r oc-os, eval = has_gsd}
+```{r oc-os}
 oc_OS <- os_res |>
   simsummary_fast(
     eff.col = "logrank.z", efficacy = eff_OS,
@@ -308,13 +338,14 @@ to interrupt a genuinely effective one.
 The procedure tests OS only after PFS has been declared significant, and OS may be claimed only
 at the same look as, or a later look than, the PFS claim. After a PFS claim the trial continues
 to the later looks for OS, and OS is claimed at the first look, from the PFS claim onward, at which
-its statistic crosses the OS boundary of that look (Glimm, Maurer, and Bretz, 2010). An OS
+its statistic crosses the OS boundary of that look, which is the overall hierarchical strategy
+of Glimm, Maurer, and Bretz (2010). An OS
 crossing before the PFS claim therefore does not prevent an OS claim at a later look. The
 per-simulation PFS rejection looks are recovered from the boundary-crossing logic, and the
 power of the hierarchical procedure for OS, which is also the probability of declaring both
 endpoints, follows from the OS crossings at the looks after the PFS claim.
 
-```{r joint, eval = has_gsd}
+```{r joint}
 # First efficacy-crossing look for a matrix of statistics, honouring an optional
 # futility rule that stops the trial without a rejection.
 reject_look <- function(Z, efficacy, futility = NULL) {
@@ -365,6 +396,50 @@ gatekeeping, and the hierarchical OS power is the probability of claiming OS wit
 procedure, which is also the probability of claiming both endpoints. The latter cannot exceed
 the PFS power, since OS is reachable only through a PFS rejection.
 
+### The procedure as a graph
+
+The fixed sequence is the graphical procedure of Bretz et al. (2009) in which PFS has the whole
+level and passes it on to OS when it is rejected. `graph_fast()` defines the graph, and `plot()`
+draws it with the local levels of the hypotheses.
+
+```{r graph, fig.width = 6, fig.height = 4}
+g_seq <- graph_fast(c(PFS = 1, OS = 0), matrix(c(0, 0, 1, 0), 2))
+g_seq |> plot(alpha = alpha_total)
+```
+
+`graphtest_fast()` applies the graph to every simulated trial, with group sequential tests of
+each hypothesis at its current level (Maurer and Bretz, 2013). The spending functions, the
+information fractions, and the futility rule are those above; the futility bound is given on
+the scale on which a large value favors the treatment.
+
+```{r graphtest}
+gt_seq <- graphtest_fast(
+  list(PFS = pfs_res, OS = os_res), g_seq, alpha = alpha_total,
+  sf.eff = "user", param.eff = list(prop_PFS, prop_OS),
+  info.frac = list(t_PFS, t_OS),
+  futility = list(hypothesis = "PFS", bound = c(-fut1, NA))
+)
+gt_seq$summary
+
+# Trial-by-trial agreement with the hand-written rule above
+dec <- gt_seq$decisions[order(gt_seq$decisions$sim), ]
+gt_pfs <- dec$rejected[dec$hypothesis == "PFS"] %in% TRUE
+gt_os  <- dec$rejected[dec$hypothesis == "OS"] %in% TRUE
+gt_pfs_look <- dec$look[dec$hypothesis == "PFS"]
+n_differ <- sum(gt_pfs != pfs_reject | gt_os != hier_reject)
+n_look_differ <- sum(gt_pfs & pfs_reject & gt_pfs_look != pfs_look, na.rm = TRUE)
+c(trials_differing = n_differ, PFS_looks_differing = n_look_differ)
+```
+
+The rejections of `graphtest_fast()` differ from those of the hand-written rule in
+`r n_differ` of the `r format(nsim, big.mark = ",")` simulated trials, and the looks of the PFS
+rejections in `r n_look_differ`. `plot()` of the result draws the graph with the probability of
+rejecting each hypothesis.
+
+```{r graphtest-plot, fig.width = 6, fig.height = 4}
+plot(gt_seq)
+```
+
 ## Correlation of the log-rank statistics
 
 The standardized log-rank statistics for the two endpoints are positively correlated because
@@ -391,7 +466,7 @@ data.frame(
 )
 ```
 
-The within-endpoint correlation across looks follows the canonical group-sequential form, in
+The within-endpoint correlation across looks follows the canonical group sequential form, in
 which the correlation between two looks of the same endpoint is the square root of the ratio of
 their event counts, `sqrt(d_min / d_max)`. The empirical values reproduce this closed form, with
 the PFS event counts equal to the exact targets and the OS event counts taken from the
@@ -434,6 +509,77 @@ plot(
 abline(h = 0, v = 0, col = "grey70", lty = 3)
 ```
 
+## Other models of PFS and OS
+
+The Fleischer model fixes the dependence of PFS and OS once their medians are
+given. `pfsos_fast()` gives the arguments of `simdata_fast()` from the medians
+of PFS and OS for this model and for two models with a chosen dependence: the
+Markov illness-death model with a given Pearson correlation of PFS and OS, in
+which the hazard of death changes at progression (`h12.hazard`), and a Gumbel
+copula (the Gumbel-Hougaard copula of Hougaard, 1986, and Nelsen, 2006,
+Section 4.2) of the latent times of progression and death with a given
+Kendall's tau, in which OS is the latent time of death whether or not
+progression comes first (`gumbel.theta`). For the Fleischer model it gives the hazards used
+above, and its table shows the Pearson correlation of PFS and OS implied by
+the medians.
+
+```{r models}
+medians <- list(median.pfs = c(mst_PFS_C, mst_PFS_T), median.os = c(mst_OS_C, mst_OS_T))
+models <- list(
+  Fleischer = do.call(pfsos_fast, medians),
+  Markov_corr_0.7 = do.call(pfsos_fast, c(medians, model = "markov", corr = 0.7)),
+  Gumbel_tau_0.7 = do.call(pfsos_fast, c(medians, model = "gumbel", tau = 0.7))
+)
+models$Fleischer
+max(abs(unlist(models$Fleischer[c("h01.hazard", "h02.hazard")]) -
+          c(lam_TTP_C, lam_TTP_T, lam_OS_C, lam_OS_T)))
+models$Gumbel_tau_0.7
+```
+
+The three models are simulated with the same design, analyses, and bounds,
+with 2,000 trials each, and `graphtest_fast()` gives
+the powers of the sequential procedure. The medians of PFS and OS are the same
+in the three models, and so are the powers, up to the simulation error (OS
+is not exponential in the Markov model), while the correlation of the
+log-rank statistics of PFS and OS at the final look increases with the
+dependence of the endpoints.
+
+```{r models-sim}
+run_model <- function(args, seed, nsim_m = 2000) {
+  d <- do.call(simdata_fast, c(list(nsim = nsim_m, n = c(n_control, n_treat),
+                                    a.time = a_time, a.rate = a_rate,
+                                    d.hazard = eta, seed = seed), args))
+  cut <- d |> cutoff_fast(event.looks = d_PFS, tte.col = "e1_tte", event.col = "e1_event")
+  an <- function(e) {
+    d |> analysis_fast(control = 1, cutoff.looks = cut, side = 1,
+                       tte.col = paste0(e, "_tte"), event.col = paste0(e, "_event"))
+  }
+  pfs <- an("e1")
+  os <- an("e2")
+  z_pfs <- pfs$logrank.z[pfs$look == L]
+  z_os <- os$logrank.z[os$look == L]
+  gt <- graphtest_fast(list(PFS = pfs, OS = os), g_seq, alpha = alpha_total,
+                       sf.eff = "user", param.eff = list(prop_PFS, prop_OS),
+                       info.frac = list(t_PFS, t_OS),
+                       futility = list(hypothesis = "PFS", bound = c(-fut1, NA)))
+  p <- stats::setNames(gt$summary$probability, gt$summary$quantity)
+  c(cor_Z_final = stats::cor(z_pfs, z_os, use = "complete.obs"),
+    PFS_power = p[["PFS"]], OS_power_hierarchical = p[["OS"]])
+}
+oc_models <- t(vapply(seq_along(models), function(i) run_model(models[[i]], seed + i),
+                      numeric(3)))
+rownames(oc_models) <- names(models)
+round(oc_models, 3)
+```
+
+PFS and OS are exponential with the given medians in the Fleischer model and
+with the Gumbel copula, but OS is not exponential in the Markov model, in which
+the hazard of death changes at progression. The information fractions of OS
+are those of the Fleischer model above; the numbers of OS events at the looks
+of the Markov model differ from them slightly, which
+`graphtest_fast(info.type = "observed")` would take into account trial by
+trial.
+
 ## Remarks
 
 The cross-endpoint correlation at matching looks is moderate, around
@@ -441,7 +587,7 @@ The cross-endpoint correlation at matching looks is moderate, around
 first look, easing slightly as the trial matures. This cross-endpoint
 correlation is the input a sequential PFS-then-OS procedure needs to characterize its joint
 operating characteristics, and the simulation estimates it together with the power of the
-procedure. The within-endpoint correlations match the canonical group-sequential form to simulation error,
+procedure. The within-endpoint correlations match the canonical group sequential form to simulation error,
 which serves as a check on the event-driven timing and the shared-cutoff OS analysis.
 
 The simulation uses the validated Rcpp primitives behind `analysis_fast` for every log-rank
@@ -451,6 +597,9 @@ proportional cost.
 
 ### References
 
+Bretz, F., Maurer, W., Brannath, W., & Posch, M. (2009). A graphical approach to sequentially
+rejective multiple test procedures. *Statistics in Medicine*, 28, 586-604.
+
 Fleischer, F., Gaschler-Markefski, B., & Bluhmki, E. (2009). A statistical model for the
 dependence between progression-free survival and overall survival. *Statistics in Medicine*,
 28(21), 2669-2686.
@@ -458,8 +607,16 @@ dependence between progression-free survival and overall survival. *Statistics i
 Glimm, E., Maurer, W., & Bretz, F. (2010). Hierarchical testing of multiple endpoints in
 group-sequential trials. *Statistics in Medicine*, 29(2), 219-228.
 
+Hougaard, P. (1986). A class of multivariate failure time distributions. *Biometrika*, 73(3),
+671-678.
+
 Lan, K. K. G., & DeMets, D. L. (1983). Discrete sequential boundaries for clinical trials.
 *Biometrika*, 70(3), 659-663.
+
+Maurer, W., & Bretz, F. (2013). Multiple testing in group sequential trials using graphical
+approaches. *Statistics in Biopharmaceutical Research*, 5(4), 311-320.
+
+Nelsen, R. B. (2006). *An Introduction to Copulas* (2nd ed.). Springer.
 
 O'Brien, P. C., & Fleming, T. R. (1979). A multiple testing procedure for clinical trials.
 *Biometrics*, 35(3), 549-556.

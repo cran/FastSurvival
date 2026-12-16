@@ -314,3 +314,44 @@ data.frame(
   }), 4)
 )
 
+## ----validation-scripts, echo = FALSE-----------------------------------------
+res_dir <- system.file("validation", "results", package = "FastSurvival")
+first_table <- function(file) {
+  x <- readLines(file, encoding = "UTF-8")
+  i <- which(startsWith(x, "|"))
+  i <- i[seq_len(match(TRUE, c(diff(i) > 1, TRUE)))]
+  rows <- strsplit(gsub("^\\||\\|$", "", trimws(x[i])), "|", fixed = TRUE)
+  rows <- lapply(rows, trimws)
+  body <- do.call(rbind, rows[-(1:2)])
+  colnames(body) <- rows[[1]]
+  body
+}
+scripts <- c(
+  bounds     = "gsDesign, gsDesign2, rpact, lrstat, TrialSimulator, DesignComplexSurvival",
+  graph      = "graphicalMCP, gMCPLite, lrstat, DesignComplexSurvival, Python",
+  condpower  = "gsDesign, DesignComplexSurvival",
+  size       = "DesignComplexSurvival, direct evaluation",
+  adapt      = "rpact, independent integration, type I error rate",
+  generation = "DesignComplexSurvival, the two generation paths",
+  helpers    = "DesignComplexSurvival, TrialSimulator, simulation",
+  switching  = "DesignComplexSurvival, Python",
+  coxph      = "survival"
+)
+counts <- t(vapply(names(scripts), function(s) {
+  tab <- first_table(file.path(res_dir, paste0("validate_", s, "_summary.md")))
+  num <- function(col) {
+    if (col %in% colnames(tab)) sum(as.numeric(tab[, col])) else 0
+  }
+  c(num("PASS"), num("EXPLAINED"), num("FAIL"))
+}, numeric(3)))
+val_tab <- data.frame(
+  script    = paste0("validate_", names(scripts), ".R"),
+  reference = unname(scripts),
+  judged    = rowSums(counts),
+  PASS      = counts[, 1],
+  EXPLAINED = counts[, 2],
+  FAIL      = counts[, 3],
+  row.names = NULL
+)
+knitr::kable(val_tab, format.args = list(big.mark = ","))
+

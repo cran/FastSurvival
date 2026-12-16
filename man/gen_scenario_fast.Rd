@@ -40,7 +40,11 @@ per scenario. A hazard and a median are alternative specifications of the
 same quantity, so a scenario that gives one of them also replaces the other
 in \code{shared}: \code{e.median} in a scenario removes a shared
 \code{e.hazard}, and likewise for \code{d.*}, \code{h01.*}, \code{h02.*},
-\code{h12.*}, and \code{h12.switch.*}. The survival specification follows \code{\link{simdata_fast}}
+\code{h12.*}, and \code{h12.switch.*}. A dropout distribution of a
+scenario (\code{d.shape} and \code{d.scale} with \code{d.dist}) removes the
+shared dropout hazards, medians, and breakpoints, and dropout hazards or
+medians of a scenario remove a shared \code{d.dist}, \code{d.shape}, and
+\code{d.scale}. The survival specification follows \code{\link{simdata_fast}}
 exactly: \code{e.hazard} or \code{e.median} given as a two-element list
 (control first, treatment second) for the two groups, with \code{e.time}
 supplying the breakpoints of a piecewise-exponential hazard (last element

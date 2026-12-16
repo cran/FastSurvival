@@ -238,3 +238,39 @@ test_that("pairwise_fast: tte.col and event.col select the endpoint", {
   expect_error(pairwise_fast(alt, control = 1, time.looks = 30, tte.col = 1),
                "single character strings")
 })
+
+test_that("pairwise_fast: cutoff.by = 'each' analyzes each contrast at its own events", {
+  dfk <- simdata_fast(nsim = 30, n = c(100, 100, 100), a.time = c(0, 12),
+                      a.rate = 300 / 12, e.median = list(12, 16, 24),
+                      seed = 41)
+  pw <- pairwise_fast(dfk, control = 1, event.looks = c(80, 120),
+                      cutoff.by = "each", side = 1)
+  for (j in 2:3) {
+    sub <- dfk[dfk$group %in% c(1, j), ]
+    cut <- cutoff_fast(sub, event.looks = c(80, 120))
+    ref <- analysis_fast(sub, control = 1, cutoff.looks = cut, side = 1)
+    got <- pw[pw$arm == j, names(ref)]
+    expect_equal(as.list(got[order(got$look, got$sim), ]),
+                 as.list(ref[order(ref$look, ref$sim), ]))
+  }
+  # The contrast with the better arm reaches its events later.
+  first <- pw$look == 1
+  expect_gt(mean(pw$cutoff[first & pw$arm == 3]),
+            mean(pw$cutoff[first & pw$arm == 2]))
+  # The default is the shared cutoff of the primary contrast.
+  expect_identical(
+    pairwise_fast(dfk, control = 1, event.looks = 80, primary = 2, side = 1),
+    pairwise_fast(dfk, control = 1, event.looks = 80, primary = 2, side = 1,
+                  cutoff.by = "primary"))
+  expect_error(pairwise_fast(dfk, control = 1, time.looks = 24,
+                             cutoff.by = "each"),
+               "requires 'event.looks'")
+  expect_error(pairwise_fast(dfk, control = 1, event.looks = 80,
+                             cutoff.by = "first"))
+})
+
+test_that("pairwise_fast: cutoff.by follows '...'", {
+  # An abbreviated 'cutoff' then matches only 'cutoff.looks', as before 2.1.0
+  fm <- names(formals(pairwise_fast))
+  expect_gt(match("cutoff.by", fm), match("...", fm))
+})

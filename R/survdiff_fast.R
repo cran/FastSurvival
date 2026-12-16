@@ -212,7 +212,7 @@
 #'     survdiff_fast = survdiff_fast(ovarian$futime, ovarian$fustat,
 #'                                   ovarian$rx, 2, side = 2),
 #'     survdiff      = survdiff(Surv(futime, fustat) ~ rx, data = ovarian),
-#'     times = 1000
+#'     times = 100
 #'   )
 #' }
 #' }

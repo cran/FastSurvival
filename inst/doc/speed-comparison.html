@@ -355,7 +355,7 @@ repository, which writes its results to <code>tools/benchmarks/</code>;
 the table below is written from them by
 <code>tools/update_speed_table.R</code>.</p>
 <p>The reported figures are median times of 1,000 microbenchmark
-replicates, measured on 2026-11-15 with R 4.6.1 on Windows 11 (x86_64)
+replicates, measured on 2026-12-08 with R 4.6.1 on Windows 11 (x86_64)
 for the data set of 500 subjects below, all of whom have an event. The
 FastSurvival functions are timed on presorted input, so the single sort
 of the data is excluded from their times, whereas the reference
@@ -588,7 +588,7 @@ because nphsim was not installed when the table was produced.</p>
 <td><code>survfit_fast()</code></td>
 <td><code>survfit()</code> + <code>summary()</code> at one time
 point</td>
-<td>~30x</td>
+<td>~35x</td>
 </tr>
 <tr class="even">
 <td><code>survdiff_fast()</code></td>
@@ -603,7 +603,7 @@ point</td>
 <tr class="even">
 <td><code>rmst_fast()</code></td>
 <td><code>survRM2::rmst2()</code></td>
-<td>~30x</td>
+<td>~35x</td>
 </tr>
 <tr class="odd">
 <td><code>survdiff_fast(weight = &quot;fh&quot;)</code></td>
@@ -613,12 +613,12 @@ point</td>
 <tr class="even">
 <td><code>wmst_fast()</code></td>
 <td><code>survWMST::wmst()</code></td>
-<td>~750x</td>
+<td>~800x</td>
 </tr>
 <tr class="odd">
 <td><code>milestone_fast()</code></td>
 <td><code>survfit()</code> + <code>summary()</code> at a milestone</td>
-<td>~15x</td>
+<td>~20x</td>
 </tr>
 <tr class="even">
 <td><code>medsurv_fast()</code></td>
@@ -628,12 +628,12 @@ point</td>
 <tr class="odd">
 <td><code>maxcombo_fast()</code></td>
 <td><code>nph::logrank.maxtest()</code></td>
-<td>~300x</td>
+<td>~350x</td>
 </tr>
 <tr class="even">
 <td><code>rmw_fast()</code></td>
 <td><code>nphRCT::wlrt()</code> (two components)</td>
-<td>~80x</td>
+<td>~75x</td>
 </tr>
 <tr class="odd">
 <td><code>ahsw_fast()</code></td>
@@ -643,7 +643,7 @@ point</td>
 <tr class="even">
 <td><code>ahr_fast()</code></td>
 <td><code>AHR::ahrKM()</code></td>
-<td>~150x</td>
+<td>~200x</td>
 </tr>
 </tbody>
 </table>
@@ -666,7 +666,7 @@ simulation loop these savings accumulate across every iteration.</p>
 scripts in <code>tools/paper/</code> of the package’s GitHub repository
 run the same designs with FastSurvival and with other simulation
 packages and record the operating characteristics and the elapsed time.
-For a two-arm group-sequential design with 600 subjects and two
+For a two-arm group sequential design with 600 subjects and two
 event-driven log-rank analyses, the time per simulated trial was about
 two orders of magnitude longer with simtrial and with TrialSimulator
 than with FastSurvival, and for a crossover after a positive

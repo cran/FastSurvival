@@ -28,7 +28,7 @@ GitHub repository, which writes its results to `tools/benchmarks/`; the
 table below is written from them by `tools/update_speed_table.R`.
 
 The reported figures are median times of 1,000 microbenchmark replicates,
-measured on 2026-11-15 with R 4.6.1 on Windows 11 (x86_64) for the data set of
+measured on 2026-12-08 with R 4.6.1 on Windows 11 (x86_64) for the data set of
 500 subjects below, all of whom have an event. The FastSurvival functions are
 timed on presorted input, so the single sort of the data is excluded from
 their times, whereas the reference functions sort internally; in a simulation
@@ -274,18 +274,18 @@ nphsim was not installed when the table was produced.
 
 | Function | Replaces | Approximate speed gain |
 |----------|----------|------------------------|
-| `survfit_fast()` | `survfit()` + `summary()` at one time point | ~30x |
+| `survfit_fast()` | `survfit()` + `summary()` at one time point | ~35x |
 | `survdiff_fast()` | `survdiff()` | ~25x |
 | `coxph_fast()` | `coxph()` (point estimate + Wald CI) | ~25x |
-| `rmst_fast()` | `survRM2::rmst2()` | ~30x |
+| `rmst_fast()` | `survRM2::rmst2()` | ~35x |
 | `survdiff_fast(weight = "fh")` | `nph::logrank.test()` | ~250x |
-| `wmst_fast()` | `survWMST::wmst()` | ~750x |
-| `milestone_fast()` | `survfit()` + `summary()` at a milestone | ~15x |
+| `wmst_fast()` | `survWMST::wmst()` | ~800x |
+| `milestone_fast()` | `survfit()` + `summary()` at a milestone | ~20x |
 | `medsurv_fast()` | `nph::nphparams()` | ~35x |
-| `maxcombo_fast()` | `nph::logrank.maxtest()` | ~300x |
-| `rmw_fast()` | `nphRCT::wlrt()` (two components) | ~80x |
+| `maxcombo_fast()` | `nph::logrank.maxtest()` | ~350x |
+| `rmw_fast()` | `nphRCT::wlrt()` (two components) | ~75x |
 | `ahsw_fast()` | `survAH::ah2()` | ~400x |
-| `ahr_fast()` | `AHR::ahrKM()` | ~150x |
+| `ahr_fast()` | `AHR::ahrKM()` | ~200x |
 
 # Why it is faster
 
@@ -304,7 +304,7 @@ iteration.
 The per-call gains carry over to complete simulation studies. The scripts in
 `tools/paper/` of the package's GitHub repository run the same designs with
 FastSurvival and with other simulation packages and record the operating
-characteristics and the elapsed time. For a two-arm group-sequential design
+characteristics and the elapsed time. For a two-arm group sequential design
 with 600 subjects and two event-driven log-rank analyses, the time per
 simulated trial was about two orders of magnitude longer with simtrial and
 with TrialSimulator than with FastSurvival, and for a crossover after a

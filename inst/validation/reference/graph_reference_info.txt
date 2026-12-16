@@ -1,0 +1,9 @@
+Reference data of inst/validation/validate_graph.R, written by tools/graphtest/make_validation_reference.py of the development repository.
+Date: 2026-11-29
+Python 3.13.18, numpy 2.5.3, scipy 1.18.1
+Settings: alpha 0.025, grid of the recursion 2001 points, seeds 20261129 + design index (numpy default_rng)
+MD5 05e9ddc6c1a2992e7cabf9391bbe3353 graph_designs.csv
+MD5 a74a44e58331e8cb9fe002224bc83781 graph_transition.csv
+MD5 f34812f45be1dd4e962dba8520b03cbb graph_z.csv
+MD5 84acc16184a242018b8aa5a3a1c4fab5 graph_reference_decisions.csv
+MD5 e184ad0d7da6bb49cc1297fcb8bbe026 graph_reference_bounds.csv

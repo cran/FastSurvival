@@ -306,6 +306,9 @@ test_that("a single stratum gives the unstratified estimate", {
 
 test_that("stratified coxph_fast agrees with survival::coxph(strata())", {
   skip_if_not_installed("survival")
+  # strata() without survival:: in the formula, so that survival before
+  # 3.8-1 also recognizes it as a stratum
+  strata <- survival::strata
   set.seed(402)
   n_s  <- 150
   base <- c(0.05, 0.10, 0.20, 0.40)
@@ -319,7 +322,7 @@ test_that("stratified coxph_fast agrees with survival::coxph(strata())", {
   ctrl <- survival::coxph.control(timefix = FALSE)
   for (tie in c("efron", "breslow")) {
     fast <- coxph_fast(tt, ee, g, control = 0, strata = s, ties = tie)
-    ref  <- survival::coxph(survival::Surv(tt, ee) ~ g + survival::strata(s),
+    ref  <- survival::coxph(survival::Surv(tt, ee) ~ g + strata(s),
                             ties = tie, control = ctrl)
     expect_equal(unname(fast["coef"]), unname(stats::coef(ref)),
                  tolerance = 1e-10, label = tie)

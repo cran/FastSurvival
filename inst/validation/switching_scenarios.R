@@ -10,9 +10,9 @@
 # of DesignComplexSurvival, that is, a factor 1 / 0.6 on the remaining time),
 # switching before progression (V11), and the censoring of PFS at that switch
 # (V12); and Example 1 of Luo et al. (2019), treatment discontinuation with the
-# forward clock (V8). In V12 the Python simulation also has a censoring of PFS
-# only (dropout_pfs = 0.01), which simdata_fast() does not have. Under the
-# null hypothesis both groups follow the control model.
+# forward clock (V8). In V12 both groups also have a censoring of PFS only
+# (dropout_pfs = 0.01 of DesignComplexSurvival, d1.hazard of simdata_fast()).
+# Under the null hypothesis both groups follow the control model.
 #
 # Luo, X., Mao, X., Chen, X., Qiu, J., Bai, S., & Quan, H. (2019). Design and
 # monitoring of survival trials in complex scenarios. Statistics in Medicine,
@@ -84,12 +84,13 @@ sw_fs_args <- function(name, hyp) {
     args$h01.switch.time <- c(0, 4, Inf)
     args$h02.switch.hazard <- list(ctl$h02s, trt$h02s)
     args$e1.censor.switch <- name == "V12"
+    if (name == "V12") args$d1.hazard <- 0.01
   }
   args
 }
 
 # Models and scenario of DesignComplexSurvival (its functions ms_model(),
-# ms_accrual(), and ms_scenario() must be available); V12 without dropout_pfs
+# ms_accrual(), and ms_scenario() must be available)
 sw_dcs_scenario <- function(name, hyp) {
   stopifnot(name %in% sw_names, hyp %in% c("alternative", "null"))
   if (name == "V8") {
@@ -103,6 +104,7 @@ sw_dcs_scenario <- function(name, hyp) {
   } else {
     pre <- name %in% c("V11", "V12")
     clock <- if (name %in% c("V7", "V9")) "forward" else "reset"
+    dpfs <- if (name == "V12") 0.01 else 0
     ctl <- ms_model(time = c(0, 4), prog = c(0.10, 0.08), death = 0.01,
                     death_prog = c(0.05, 0.06), switch_prob = 0.3,
                     switch_rate = 0.04,
@@ -112,10 +114,10 @@ sw_dcs_scenario <- function(name, hyp) {
                     switch_af = if (name == "V10") 0.6,
                     switch_pre = if (pre) 0.02 else 0,
                     prog_switch = if (pre) c(0.07, 0.06),
-                    death_switch_pre = if (pre) 0.008)
+                    death_switch_pre = if (pre) 0.008, dropout_pfs = dpfs)
     trt <- ms_model(time = c(0, 4), prog = c(0.06, 0.05), death = 0.008,
                     death_prog = c(0.045, 0.05), dropout = 0.005,
-                    time_post = c(0, 3), clock = clock)
+                    time_post = c(0, 3), clock = clock, dropout_pfs = dpfs)
     acc <- ms_accrual(time = c(0, 6), prop = c(0.3, 0.7), duration = 18)
     pfs_switch <- if (name == "V12") "censor" else "event"
   }

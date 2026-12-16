@@ -1,7 +1,7 @@
 Package: FastSurvival
 Type: Package
 Title: Fast Survival Analysis and Simulation for Clinical Trials
-Version: 2.0.0
+Version: 2.1.0
 Authors@R: person(
     given   = "Gosuke",
     family  = "Homma",
@@ -24,15 +24,44 @@ Description: Provides fast alternatives to standard survival analysis functions
     Kalbfleisch-Prentice average hazard ratio (ahr_fast()). Besides vectors,
     these functions accept a model formula with a data frame, and their
     results can be returned as data frames. The simulation layer generates
-    individual patient data (simdata_fast()), determines the
+    individual patient data (simdata_fast()) with exponential, piecewise
+    exponential, Weibull, lognormal, log-logistic, or user-supplied survival
+    times, or with two correlated endpoints from an illness-death model with
+    treatment switching or a Gumbel copula, with parameters given by helper
+    functions from medians, survival probabilities, correlations, and
+    proportions of dropout (pfsos_fast(), pwexp_fast(), mixexp_fast(),
+    dropout_fast()), determines the
     calendar time of each analysis from combined event and calendar-time
-    rules (cutoff_fast()), performs interim or sequential analyses
+    rules (cutoff_fast()), changes the simulated trials after an interim
+    analysis by dropping or adding arms, changing the sample size, or
+    enriching subgroups (adapt_fast()), performs interim or sequential analyses
     (analysis_fast()), compares several experimental arms with a shared
     control (pairwise_fast()), applies treatment switching at progression or
     after an interim analysis (switch_fast()), and aggregates operating
-    characteristics (simsummary_fast()). A visualization layer assembles
-    design-stage scenarios (gen_scenario_fast()) and builds analysis-stage
-    Kaplan-Meier curves (kmcurve_fast()), each with plot and print methods.
+    characteristics (simsummary_fast()). Group sequential efficacy and
+    futility bounds are computed by alpha and beta spending
+    (gsspend_fast(), gsbound_fast()), at the planned or the observed
+    information, also from trials simulated under the null hypothesis
+    (simbound_fast()), together with their stopping probabilities
+    (gsprob_fast()). The conditional power of every simulated trial at an
+    interim look (condpower_fast()) is computed under the current trend, a
+    hazard ratio, the null hypothesis, or the moments of the statistics
+    estimated from simulated trials (zmoments_fast()). A graphical multiple
+    testing procedure with group sequential tests and non-binding or binding
+    futility bounds (graph_fast(), graphtest_fast()) is applied to every
+    simulated trial, for several endpoints, arms, or populations, and the
+    inverse normal or Fisher combination test with closed testing
+    (combtest_fast()) to trials changed at interim looks. The number of events, the
+    follow-up, the sample size, or the accrual duration that gives a target
+    power is solved by simulation with common random numbers (size_fast()),
+    also with futility bounds by beta spending, together with the calendar
+    times at which numbers of events are reached
+    (eventtime_fast()). A visualization layer assembles
+    design-stage scenarios (gen_scenario_fast()), describes the states and
+    transitions of the data generation (statediagram_fast()), and builds
+    analysis-stage Kaplan-Meier curves (kmcurve_fast()), each with plot and
+    print methods; the graphs of the multiple testing procedures also have
+    plot methods.
     All functions are designed for repeated
     evaluation inside large simulation loops, such as adaptive sample-size
     re-estimation, probability-of-success calculations, and regional consistency
@@ -47,16 +76,18 @@ Encoding: UTF-8
 Language: en-US
 Depends: R (>= 4.1.0)
 Imports: graphics, grDevices, stats, dqrng (>= 0.4.0), Rcpp, mvtnorm
+        (>= 1.2-5)
 LinkingTo: Rcpp, dqrng (>= 0.4.0)
-Suggests: survival, survRM2, survAH, simtrial, gsDesign, nph, nphRCT,
-        rpsftm, microbenchmark, testthat (>= 3.1.7), knitr, rmarkdown
+Suggests: DesignComplexSurvival (>= 0.4.0), survival, survRM2, survAH,
+        simtrial, gsDesign, nph, nphRCT, rpsftm, microbenchmark,
+        testthat (>= 3.1.7), knitr, rmarkdown
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.0.0
 VignetteBuilder: knitr
 NeedsCompilation: yes
-Packaged: 2026-11-16 02:40:26 UTC; i_lik
+Packaged: 2026-12-16 15:12:09 UTC; i_lik
 Author: Gosuke Homma [aut, cre] (ORCID:
     <https://orcid.org/0000-0002-6854-5627>)
 Maintainer: Gosuke Homma <my.name.is.gosuke@gmail.com>
 Repository: CRAN
-Date/Publication: 2026-11-16 04:20:02 UTC
+Date/Publication: 2026-12-16 15:50:21 UTC

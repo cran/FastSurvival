@@ -430,18 +430,18 @@ test_that("simdata_fast: stream gives reproducible and distinct batches", {
   expect_identical(b1b, b1)
   expect_false(isTRUE(all.equal(b1$surv_time, b2$surv_time)))
   # Without 'stream' the seeding of the versions before 'stream' existed is
-  # unchanged: the first rows below were printed by the mrct-regional-
-  # consistency vignette of FastSurvival 1.0.0 on CRAN (seed = 2; the accrual
-  # times are drawn for all simulated trials before the survival times, so
-  # nsim must be 10000).
+  # unchanged: the accrual times of the first group are the first uniform
+  # draws of dqrng after dqset.seed(seed), and its survival times are the
+  # exponential draws that follow (the accrual times are drawn for all
+  # simulated trials before the survival times). The values themselves are
+  # compared with FastSurvival 1.0.0 in the next test.
   old <- simdata_fast(nsim = 10000, n = c(25, 25), a.time = c(3, 12.5),
                       a.prop = 1, e.median = list(4.3, 5.811), seed = 2)
-  expect_equal(head(old$accrual_time, 6),
-               c(8.314255, 10.349985, 5.726526, 7.179403, 5.562820, 9.503599),
-               tolerance = 1e-6)
-  expect_equal(head(old$surv_time, 6),
-               c(1.589398, 1.604216, 3.582047, 3.952740, 1.644677, 15.446380),
-               tolerance = 1e-6)
+  dqrng::dqset.seed(2)
+  u <- dqrng::dqrunif(10000 * 25)
+  e <- dqrng::dqrexp(6)
+  expect_equal(head(old$accrual_time, 6), 3 + 9.5 * u[1:6], tolerance = 1e-12)
+  expect_equal(head(old$surv_time, 6), e * 4.3 / log(2), tolerance = 1e-12)
   # The illness-death and multi-arm modes use the same stream mechanism.
   id_args <- list(nsim = 3, n = c(40, 40), a.time = c(0, 6), a.rate = 80 / 6,
                   h01.hazard = list(0.10, 0.07), h02.hazard = list(0.05, 0.04),
@@ -461,6 +461,23 @@ test_that("simdata_fast: stream gives reproducible and distinct batches", {
                "non-negative whole number")
   expect_error(do.call(simdata_fast, c(args, list(stream = 1.5))),
                "non-negative whole number")
+})
+
+test_that("simdata_fast without stream gives the data of FastSurvival 1.0.0", {
+  # The first rows below were printed by the mrct-regional-consistency
+  # vignette of FastSurvival 1.0.0 on CRAN (seed = 2; nsim must be 10000, see
+  # the test above). The survival times depend on the exponential draws of
+  # the installed build of dqrng, which differed on the R-devel Windows
+  # machine of win-builder in December 2026, so they are compared off CRAN.
+  skip_on_cran()
+  old <- simdata_fast(nsim = 10000, n = c(25, 25), a.time = c(3, 12.5),
+                      a.prop = 1, e.median = list(4.3, 5.811), seed = 2)
+  expect_equal(head(old$accrual_time, 6),
+               c(8.314255, 10.349985, 5.726526, 7.179403, 5.562820, 9.503599),
+               tolerance = 1e-6)
+  expect_equal(head(old$surv_time, 6),
+               c(1.589398, 1.604216, 3.582047, 3.952740, 1.644677, 15.446380),
+               tolerance = 1e-6)
 })
 
 test_that("simdata_fast: a subject without a finite event or dropout time is censored", {
@@ -576,4 +593,510 @@ test_that("simdata_fast rounds nsim and stream within rounding error of a whole 
   s_28 <- do.call(simdata_fast, c(args, list(stream = 28)))
   expect_identical(s_f, s_29)
   expect_false(identical(s_f, s_28))
+})
+
+# ---- Arguments added in 2.1.0 ------------------------------------------------
+
+test_that("simdata_fast: d1.* censors the first endpoint only", {
+  base <- list(nsim = 40, n = c(150, 150), a.time = c(0, 12),
+               a.rate = 300 / 12, h01.median = list(8, 12),
+               h02.median = list(24, 30), d.hazard = 0.01, seed = 31)
+  d0 <- do.call(simdata_fast, base)
+  d1 <- do.call(simdata_fast, c(base, list(d1.hazard = 0.05)))
+  # The column follows dropout_time. The draws of d1.* come after the other
+  # draws of a group, so the control group (drawn first) has the latent
+  # process and the terminal endpoint of the call without d1.*.
+  expect_identical(names(d1), append(names(d0), "e1_dropout_time",
+                                     after = match("dropout_time", names(d0))))
+  same <- c("sim", "group", "accrual_time", "e1_surv_time", "e2_surv_time",
+            "dropout_time", "e2_tte", "e2_event", "e2_calendar_time",
+            "intermediate", "switched", "switch_time")
+  ctl <- d0$group == 1L
+  expect_identical(d1[ctl, same], d0[ctl, same])
+  cens <- pmin(d1$dropout_time, d1$e1_dropout_time)
+  expect_equal(d1$e1_tte, pmin(d1$e1_surv_time, cens))
+  expect_identical(d1$e1_event, as.integer(d1$e1_surv_time <= cens))
+  expect_equal(d1$e1_calendar_time, d1$accrual_time + d1$e1_tte)
+  expect_true(sum(d1$e1_event) < sum(d0$e1_event))
+  # Exponential with hazard 0.05: mean 20 (standard error about 0.12 here).
+  expect_equal(mean(d1$e1_dropout_time), 20, tolerance = 0.03)
+  # Per group, by median, and piecewise
+  d2 <- do.call(simdata_fast, c(base, list(d1.median = list(Inf, 10))))
+  expect_true(all(is.infinite(d2$e1_dropout_time[d2$group == 1])))
+  expect_equal(median(d2$e1_dropout_time[d2$group == 2]), 10,
+               tolerance = 0.08)
+  d3 <- do.call(simdata_fast, c(base, list(d1.hazard = c(0, 0.1),
+                                           d1.time = c(0, 6, Inf))))
+  expect_true(all(d3$e1_dropout_time >= 6))
+})
+
+test_that("simdata_fast: d1.* input validation", {
+  expect_error(simdata_fast(nsim = 2, n = c(10, 10), a.time = c(0, 1),
+                            a.prop = 1, e.median = list(12, 18),
+                            d1.hazard = 0.01),
+               "used only with the illness-death model")
+  expect_error(simdata_fast(nsim = 2, n = c(10, 10), a.time = c(0, 1),
+                            a.prop = 1, h01.median = 8, h02.median = 24,
+                            d1.hazard = 0.01, d1.median = 12),
+               "exactly one of 'd1.hazard' and 'd1.median'")
+  expect_error(simdata_fast(nsim = 2, n = c(10, 10), a.time = c(0, 1),
+                            a.prop = 1, h01.median = 8, h02.median = 24,
+                            d1.time = c(0, 6, Inf)),
+               "'d1.time' requires")
+})
+
+test_that("simdata_fast: switch.start delays switching after the intermediate event", {
+  base <- list(nsim = 40, n = c(150, 150), a.time = c(0, 12),
+               a.rate = 300 / 12, h01.median = list(8, 12),
+               h02.median = list(24, 30), switch.prop = list(0.5, 0),
+               h1s.hazard = list(0.05, 0), h12.switch.median = list(36, 36),
+               seed = 32)
+  d0 <- do.call(simdata_fast, base)
+  ds <- do.call(simdata_fast, c(base, list(switch.start = 18)))
+  sw <- ds$switched == 1
+  # Nobody switches before the calendar time 18.
+  expect_true(all(ds$accrual_time[sw] + ds$switch_time[sw] >= 18 - 1e-9))
+  expect_true(any(d0$switched == 1 &
+                    d0$accrual_time + d0$switch_time < 18))
+  expect_true(sum(ds$switched) < sum(d0$switched))
+  # The first endpoint is not affected, and no random numbers are added.
+  pfs <- c("sim", "group", "accrual_time", "e1_surv_time", "dropout_time",
+           "e1_tte", "e1_event", "intermediate")
+  expect_identical(ds[pfs], d0[pfs])
+  # Subjects whose intermediate event comes after the switching time of
+  # their enrollment are unchanged.
+  late <- ds$intermediate == 1 &
+    ds$e1_surv_time >= pmax(18 - ds$accrual_time, 0)
+  expect_identical(ds[late, ], d0[late, ])
+  # switch.start = 0 is the default
+  expect_identical(do.call(simdata_fast, c(base, list(switch.start = 0))), d0)
+})
+
+test_that("simdata_fast: switch.start input validation", {
+  expect_error(simdata_fast(nsim = 2, n = c(10, 10), a.time = c(0, 1),
+                            a.prop = 1, h01.median = 8, h02.median = 24,
+                            switch.start = -1),
+               "'switch.start' must be a single non-negative number")
+  expect_error(simdata_fast(nsim = 2, n = c(10, 10), a.time = c(0, 1),
+                            a.prop = 1, e.median = list(12, 18),
+                            switch.start = 6),
+               "used only with the illness-death model")
+  expect_error(simdata_fast(nsim = 2, n = c(10, 10), a.time = c(0, 1),
+                            a.prop = 1, h01.median = 8, h02.median = 24,
+                            h0s.hazard = 0.01, h12.switch.median = 36,
+                            switch.start = 6),
+               "cannot be combined with switching before")
+})
+
+test_that("simdata_fast: e.dist gives the distribution functions of R", {
+  base <- list(nsim = 20, n = c(100, 100), a.time = c(0, 12),
+               a.rate = 200 / 12, d.hazard = 0.01, seed = 33)
+  # The unit exponential draws E: the survival time with hazard 1
+  d_e <- do.call(simdata_fast, c(base, list(e.hazard = list(1, 1))))
+  e <- d_e$surv_time
+  shp <- list(0.8, 1.5)
+  scl <- list(12, 20)
+  a <- ifelse(d_e$group == 1, 0.8, 1.5)
+  b <- ifelse(d_e$group == 1, 12, 20)
+  for (dist in c("weibull", "lognormal", "loglogistic")) {
+    d <- do.call(simdata_fast, c(base, list(e.dist = dist, e.shape = shp,
+                                            e.scale = scl)))
+    s <- switch(dist,
+      weibull = stats::pweibull(d$surv_time, a, b, lower.tail = FALSE),
+      lognormal = stats::plnorm(d$surv_time, log(b), a, lower.tail = FALSE),
+      loglogistic = 1 / (1 + (d$surv_time / b)^a))
+    # S(T) = exp(-E), with the same random numbers as the exponential
+    expect_equal(s, exp(-e), tolerance = 1e-10)
+    keep <- c("sim", "group", "accrual_time", "dropout_time")
+    expect_identical(d[keep], d_e[keep])
+    expect_equal(d$tte, pmin(d$surv_time, d$dropout_time))
+  }
+  # A Weibull distribution with shape 1 is the exponential distribution.
+  d_w <- do.call(simdata_fast, c(base, list(e.dist = "weibull", e.shape = 1,
+                                            e.scale = list(10, 20))))
+  d_x <- do.call(simdata_fast, c(base, list(e.hazard = list(0.1, 0.05))))
+  expect_equal(d_w, d_x, tolerance = 1e-12)
+})
+
+test_that("simdata_fast: e.dist with subgroups and with more than two arms", {
+  d <- simdata_fast(nsim = 20, n = 200, a.time = c(0, 12), a.rate = 200 / 12,
+                    e.dist = "loglogistic", e.shape = 2,
+                    e.scale = list(10, 30), prevalence = c(0.5, 0.5),
+                    seed = 34)
+  med <- tapply(d$surv_time, d$subgroup, stats::median)
+  expect_equal(as.vector(med), c(10, 30), tolerance = 0.1)
+  dk <- simdata_fast(nsim = 20, n = c(100, 100, 100), a.time = c(0, 12),
+                     a.rate = 300 / 12, e.dist = "weibull", e.shape = 1.2,
+                     e.scale = list(10, 15, 20), seed = 35)
+  expect_equal(sort(unique(dk$group)), 1:3)
+  med_k <- tapply(dk$surv_time, dk$group, stats::median)
+  expect_equal(as.vector(med_k), c(10, 15, 20) * log(2)^(1 / 1.2),
+               tolerance = 0.1)
+})
+
+test_that("simdata_fast: e.dist input validation", {
+  base <- list(nsim = 2, n = c(10, 10), a.time = c(0, 1), a.prop = 1)
+  expect_error(do.call(simdata_fast, c(base, list(e.dist = "gamma",
+                                                  e.median = 12))),
+               "'e.dist' must be")
+  expect_error(do.call(simdata_fast, c(base, list(e.dist = "weibull",
+                                                  e.median = list(12, 18)))),
+               "give 'e.shape' and 'e.scale' instead")
+  expect_error(do.call(simdata_fast, c(base, list(e.dist = "weibull",
+                                                  e.shape = list(1, 1)))),
+               "'e.shape' and 'e.scale' must be supplied")
+  expect_error(do.call(simdata_fast, c(base, list(e.median = list(12, 18),
+                                                  e.shape = 1))),
+               "used with 'e.dist' other than")
+  expect_error(do.call(simdata_fast, c(base, list(e.dist = "weibull",
+                                                  e.shape = list(1, -1),
+                                                  e.scale = 10))),
+               "single positive number")
+  # More than two arms need a list with one element per arm, as e.hazard
+  expect_error(simdata_fast(nsim = 2, n = c(10, 10, 10), a.time = c(0, 1),
+                            a.prop = 1, e.dist = "weibull", e.shape = 1.2,
+                            e.scale = 10),
+               "an 'e.shape' or 'e.scale' list")
+})
+
+test_that("simdata_fast: d.dist gives the distribution functions of R", {
+  base <- list(nsim = 20, n = c(100, 100), a.time = c(0, 12),
+               a.rate = 200 / 12, e.median = list(12, 18), seed = 71)
+  # The unit exponential draws E of the dropout: the dropout times with
+  # hazard 1
+  d_e <- do.call(simdata_fast, c(base, list(d.hazard = 1)))
+  e <- d_e$dropout_time
+  a <- ifelse(d_e$group == 1, 0.8, 1.5)
+  b <- ifelse(d_e$group == 1, 30, 50)
+  keep <- c("sim", "group", "accrual_time", "surv_time")
+  for (dist in c("weibull", "lognormal", "loglogistic")) {
+    d <- do.call(simdata_fast, c(base, list(d.dist = dist,
+                                            d.shape = list(0.8, 1.5),
+                                            d.scale = list(30, 50))))
+    s <- switch(dist,
+      weibull = stats::pweibull(d$dropout_time, a, b, lower.tail = FALSE),
+      lognormal = stats::plnorm(d$dropout_time, log(b), a, lower.tail = FALSE),
+      loglogistic = 1 / (1 + (d$dropout_time / b)^a))
+    # S(D) = exp(-E), with the same random numbers as the exponential dropout
+    expect_equal(s, exp(-e), tolerance = 1e-10)
+    expect_identical(d[keep], d_e[keep])
+    expect_equal(d$tte, pmin(d$surv_time, d$dropout_time))
+    expect_true(all(d$event == as.integer(d$surv_time <= d$dropout_time)))
+  }
+  # A Weibull dropout with shape 1 and scale b is the exponential dropout
+  # with hazard 1 / b (b a power of 2, so that the two times are equal up to
+  # the rounding of pow())
+  d_w <- do.call(simdata_fast, c(base, list(d.dist = "weibull", d.shape = 1,
+                                            d.scale = list(16, 32))))
+  d_x <- do.call(simdata_fast, c(base, list(d.hazard = list(1 / 16, 1 / 32))))
+  expect_identical(d_w[keep], d_x[keep])
+  expect_equal(d_w, d_x, tolerance = 1e-14)
+})
+
+test_that("simdata_fast: d.dist with subgroups, more than two arms and e.fun", {
+  # One group with two subgroup cells: a shape per cell
+  sub <- list(nsim = 10, n = 300, a.time = c(0, 12), a.rate = 300 / 12,
+              e.median = 12, prevalence = c(0.4, 0.6), seed = 72)
+  ds_e <- do.call(simdata_fast, c(sub, list(d.hazard = 1)))
+  ds <- do.call(simdata_fast, c(sub, list(d.dist = "loglogistic",
+                                          d.shape = list(0.8, 1.5),
+                                          d.scale = 30)))
+  a <- c(0.8, 1.5)[ds$subgroup]
+  expect_equal(1 / (1 + (ds$dropout_time / 30)^a), exp(-ds_e$dropout_time),
+               tolerance = 1e-10)
+  keep <- c("sim", "group", "subgroup", "accrual_time", "surv_time")
+  expect_identical(ds[keep], ds_e[keep])
+  # Two groups with subgroups: per group, and per cell in the first group
+  sub2 <- list(nsim = 10, n = c(150, 150), a.time = c(0, 12),
+               a.rate = 300 / 12, e.median = list(12, 18),
+               prevalence = c(0.5, 0.5), seed = 73)
+  d2_e <- do.call(simdata_fast, c(sub2, list(d.hazard = 1)))
+  d2 <- do.call(simdata_fast, c(sub2, list(d.dist = "weibull",
+                                           d.shape = list(list(0.8, 1.2), 1.5),
+                                           d.scale = list(30, 50))))
+  a2 <- ifelse(d2$group == 1, c(0.8, 1.2)[d2$subgroup], 1.5)
+  b2 <- ifelse(d2$group == 1, 30, 50)
+  expect_equal(stats::pweibull(d2$dropout_time, a2, b2, lower.tail = FALSE),
+               exp(-d2_e$dropout_time), tolerance = 1e-10)
+  expect_identical(d2[keep], d2_e[keep])
+  # Three arms: a shape per arm, a shared scale
+  karm <- list(nsim = 10, n = c(50, 50, 50), a.time = c(0, 12),
+               a.rate = 150 / 12, e.median = list(10, 15, 20), seed = 74)
+  dk_e <- do.call(simdata_fast, c(karm, list(d.hazard = 1)))
+  dk <- do.call(simdata_fast, c(karm, list(d.dist = "lognormal",
+                                           d.shape = list(0.6, 0.9, 1.2),
+                                           d.scale = 40)))
+  ak <- c(0.6, 0.9, 1.2)[dk$group]
+  expect_equal(stats::plnorm(dk$dropout_time, log(40), ak, lower.tail = FALSE),
+               exp(-dk_e$dropout_time), tolerance = 1e-10)
+  expect_identical(dk[c("sim", "group", "accrual_time", "surv_time")],
+                   dk_e[c("sim", "group", "accrual_time", "surv_time")])
+  # e.fun: the dropout times are those of the call with hazards
+  f <- function(group, subgroup, n) ifelse(group == 1, 10, 20)
+  ef <- list(nsim = 5, n = c(20, 30), a.time = c(0, 12), a.rate = 50 / 12,
+             d.dist = "weibull", d.shape = 1.5, d.scale = 40, seed = 75)
+  d_f <- do.call(simdata_fast, c(ef, list(e.fun = f)))
+  d_1 <- do.call(simdata_fast, c(ef, list(e.hazard = list(1, 1))))
+  expect_identical(d_f$dropout_time, d_1$dropout_time)
+  expect_identical(d_f$surv_time, ifelse(d_f$group == 1, 10, 20))
+})
+
+test_that("simdata_fast: d.dist input validation", {
+  base <- list(nsim = 2, n = c(10, 10), a.time = c(0, 1), a.prop = 1,
+               e.median = list(12, 18))
+  err <- function(extra, msg, ...) {
+    expect_error(do.call(simdata_fast, c(base, extra)), msg, ...)
+  }
+  err(list(d.dist = "gamma", d.shape = 1, d.scale = 10), "'d.dist' must be")
+  err(list(d.dist = c("weibull", "lognormal"), d.shape = 1, d.scale = 10),
+      "'d.dist' must be")
+  err(list(d.dist = "weibull", d.shape = 1, d.scale = 10, d.hazard = 0.01),
+      "give 'd.shape' and 'd.scale' instead")
+  err(list(d.dist = "weibull", d.shape = 1, d.scale = 10, d.median = 60),
+      "give 'd.shape' and 'd.scale' instead")
+  err(list(d.dist = "weibull", d.shape = 1, d.scale = 10, d.time = c(0, 6, Inf)),
+      "give 'd.shape' and 'd.scale' instead")
+  err(list(d.dist = "lognormal", d.shape = 1),
+      "'d.shape' and 'd.scale' must be supplied")
+  err(list(d.hazard = 0.01, d.shape = 1.5),
+      "'d.shape' and 'd.scale' are used with 'd.dist' other than")
+  err(list(d.dist = "weibull", d.shape = list(1, -1), d.scale = 10),
+      "Each 'd.shape' value must be a single positive number")
+  err(list(d.dist = "weibull", d.shape = 1, d.scale = list(10, Inf)),
+      "Each 'd.scale' value must be a single positive number")
+  # A list is per group, or per subgroup cell of one group
+  err(list(d.dist = "weibull", d.shape = list(1, 2, 3), d.scale = 10),
+      "'d.shape' must be a single (shared) specification or a list of length 2",
+      fixed = TRUE)
+  expect_error(simdata_fast(nsim = 2, n = 20, a.time = c(0, 1), a.prop = 1,
+                            e.median = 12, prevalence = c(0.5, 0.5),
+                            d.dist = "weibull", d.shape = 1,
+                            d.scale = list(10, 20, 30)),
+               "A per-cell list for 'd.scale' must have one element per subgroup cell (2 here)",
+               fixed = TRUE)
+  # More than two arms need a list with one element per arm
+  expect_error(simdata_fast(nsim = 2, n = c(10, 10, 10), a.time = c(0, 1),
+                            a.prop = 1, e.median = list(12, 15, 18),
+                            d.dist = "weibull", d.shape = list(1, 2),
+                            d.scale = 10),
+               "a list 'd.shape' must have one element per arm")
+  # The illness-death model checks d.dist in the same way
+  expect_error(simdata_fast(nsim = 2, n = c(10, 10), a.time = c(0, 1),
+                            a.prop = 1, h01.median = 6, h02.median = 24,
+                            d.dist = "weibull", d.shape = 1, d.median = 60),
+               "give 'd.shape' and 'd.scale' instead")
+})
+
+test_that("simdata_fast: e.fun gives the survival times", {
+  calls <- 0L
+  f <- function(group, subgroup, n) {
+    calls <<- calls + 1L
+    expect_identical(n, length(group))
+    expect_null(subgroup)
+    ifelse(group == 1, 10, Inf)
+  }
+  base <- list(nsim = 5, n = c(20, 30), a.time = c(0, 12), a.rate = 50 / 12,
+               d.hazard = 0.02, seed = 36)
+  d <- do.call(simdata_fast, c(base, list(e.fun = f)))
+  expect_identical(calls, 1L)
+  d1 <- do.call(simdata_fast, c(base, list(e.hazard = list(1, 1))))
+  keep <- c("sim", "group", "accrual_time", "dropout_time")
+  expect_identical(d[keep], d1[keep])
+  expect_identical(d$surv_time, ifelse(d$group == 1, 10, Inf))
+  expect_equal(d$tte, pmin(d$surv_time, d$dropout_time))
+  expect_identical(d$event, as.integer(d$surv_time <= d$dropout_time &
+                                         is.finite(d$surv_time)))
+  expect_equal(d$calendar_time, d$accrual_time + d$tte)
+  # Subgroup cells numbered as the per-cell lists, the first factor fastest
+  g <- function(group, subgroup, n) as.numeric(subgroup)
+  ds <- simdata_fast(nsim = 5, n = 100, a.time = c(0, 12), a.rate = 100 / 12,
+                     prevalence = list(c(0.5, 0.5), c(0.3, 0.7)),
+                     e.fun = g, seed = 37)
+  expect_identical(ds$surv_time,
+                   as.numeric(ds$subgroup1 + 2L * (ds$subgroup2 - 1L)))
+})
+
+test_that("simdata_fast: e.fun input validation", {
+  base <- list(nsim = 2, n = c(10, 10), a.time = c(0, 1), a.prop = 1)
+  expect_error(do.call(simdata_fast, c(base, list(e.fun = 1))),
+               "must be a function")
+  expect_error(do.call(simdata_fast, c(base, list(
+    e.fun = function(group, subgroup, n) rep(1, n), e.median = 12))),
+    "replaces 'e.hazard'")
+  expect_error(do.call(simdata_fast, c(base, list(
+    e.fun = function(group, subgroup, n) rep(1, n), h01.median = 8,
+    h02.median = 24))), "used with a single endpoint")
+  expect_error(do.call(simdata_fast, c(base, list(
+    e.fun = function(group, subgroup, n) rep(1, n - 1)))),
+    "must return a numeric vector of 40")
+  expect_error(do.call(simdata_fast, c(base, list(
+    e.fun = function(group, subgroup, n) rep(-1, n)))),
+    "non-negative")
+})
+
+test_that("simdata_fast: adaptable data equal the independent Python reference", {
+  # Expected values: tools/generation/test_expected.py
+  d <- simdata_fast(nsim = 2, n = c(3, 2), a.time = c(0, 10), a.rate = 0.5,
+                    e.hazard = list(0.1, 0.05), d.hazard = 0.02, seed = 2026,
+                    adaptable = TRUE)
+  ref <- list(
+    sim = c(1L, 1L, 1L, 1L, 1L, 2L, 2L, 2L, 2L, 2L),
+    group = c(1L, 1L, 1L, 2L, 2L, 1L, 1L, 1L, 2L, 2L),
+    accrual_time = c(2.55514267604227, 5.5135805106673015, 7.927122707197832,
+      0.9331226162904767, 8.306837964551075, 4.14760413139688,
+      7.107918779361759, 9.972629762524813, 0.6289563155275399,
+      3.7067574828710343),
+    surv_time = c(21.09801178312396, 5.937202458211615, 8.625174668614255,
+      31.95572206774564, 25.724027156383286, 7.033489255172151,
+      15.435660183216422, 11.994122851085713, 55.31508767741942,
+      10.734656701060779),
+    dropout_time = c(26.05132171690295, 27.849937360092003, 210.1668255014049,
+      22.710424462803708, 48.16420192819301, 96.34617416080478,
+      105.07976418174385, 2.6864555572875544, 11.059552680951017,
+      4.080515950652124))
+  for (nm in names(ref)) expect_equal(d[[nm]], ref[[nm]], tolerance = 1e-12)
+  expect_equal(d$tte, pmin(d$surv_time, d$dropout_time))
+  expect_identical(names(d), c("sim", "group", "accrual_time", "surv_time",
+                               "dropout_time", "tte", "event",
+                               "calendar_time"))
+  g <- attr(d, "generator")
+  expect_identical(g$seed, 2026)
+  expect_identical(g$n, c(3L, 2L))
+
+  # Three groups, the illness-death model with switching, switching from a
+  # calendar time, the censoring of the first endpoint only, fixed subgroup
+  # counts, a negative seed and a stream
+  d2 <- simdata_fast(nsim = 2, n = c(4, 3, 3), a.time = c(0, 5), a.rate = 2,
+                     h01.hazard = list(0.1, 0.08, list(0.07, 0.05)),
+                     h02.hazard = 0.02, switch.prop = list(0.5, 0, 0),
+                     h12.switch.hazard = 0.03, h1s.hazard = list(0.05, 0, 0),
+                     d.hazard = 0.01, d1.hazard = 0.04, switch.start = 6,
+                     prevalence = c(0.4, 0.6), fixed.alloc = TRUE,
+                     seed = -7, stream = 3)
+  ref2 <- list(
+    sim = c(1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 2L, 2L, 2L, 2L, 2L, 2L, 2L,
+      2L, 2L, 2L),
+    group = c(1L, 1L, 1L, 1L, 2L, 2L, 2L, 3L, 3L, 3L, 1L, 1L, 1L, 1L, 2L, 2L,
+      2L, 3L, 3L, 3L),
+    subgroup = c(2L, 2L, 1L, 1L, 2L, 1L, 1L, 1L, 2L, 1L, 1L, 2L, 2L, 1L, 1L, 1L,
+      2L, 1L, 2L, 1L),
+    accrual_time = c(0.5476130075835715, 3.36888147861428, 3.923033531156462,
+      4.051787509452351, 0.3115132429267582, 2.2861490358045953,
+      4.610211990815381, 1.0371367160636509, 1.5494772103282184,
+      2.55611290950779, 1.5399664408055902, 2.9741359737350304,
+      3.1839828822895235, 4.56809218622078, 0.6348504493186173,
+      2.4531873770238413, 4.179281881758788, 0.40865112129227876,
+      1.2310133889880068, 3.6865090006051404),
+    e1_surv_time = c(7.3444480572845094, 24.49496959227217, 0.1596375691270963,
+      2.8755172114027903, 15.665668062226583, 2.897247875094081,
+      9.251218743243031, 6.783706746654551, 9.00093997263062,
+      17.652792291211778, 11.909673239972912, 6.229372192226508,
+      1.7862240844849675, 12.807799467555094, 10.66803485711966,
+      4.912797453281255, 9.976914952606325, 14.111773555113427,
+      17.592085525421677, 10.80462001256824),
+    e2_surv_time = c(7.9094256776569045, 73.35692930752293, 0.1596375691270963,
+      82.95206679985465, 244.63996410676378, 46.52353895979151,
+      9.251218743243031, 20.57250112454206, 87.8618308685491,
+      17.652792291211778, 14.478702169140329, 6.229372192226508,
+      65.27335785948272, 12.807799467555094, 73.39790190868186,
+      19.103322442803996, 9.976914952606325, 14.111773555113427,
+      53.10245690518816, 67.4691027965592),
+    dropout_time = c(37.470097062993645, 10.236923085026833, 30.37307043176276,
+      138.09857875997412, 60.22511865763478, 103.22166143439084,
+      73.04732498103861, 10.31123185099988, 137.93010566776243,
+      17.75353279397291, 123.44425617252305, 24.47808543317092,
+      194.46270492566592, 283.6208300886048, 143.82297362319875,
+      438.3372741284753, 325.79003906255696, 16.092045092278966,
+      250.3811373592427, 38.38943469931853),
+    e1_dropout_time = c(45.61657781890428, 31.796655850756927,
+      9.649335275866715, 16.946291756665016, 79.60699961464653,
+      1.3611444159763177, 38.11031739488212, 24.852769885517837,
+      35.195189254921, 2.521596451655544, 12.43730145218563, 5.294930953924909,
+      40.27879662390429, 3.9891228632417457, 1.823980814821187,
+      76.24137952075296, 132.7219316922748, 87.6237009199091, 42.1212652567578,
+      6.277795075351686),
+    switched = c(1L, 0L, 0L, 1L, 0L, 0L, 0L, 0L, 0L, 0L, 1L, 0L, 1L, 0L, 0L, 0L,
+      0L, 0L, 0L, 0L),
+    switch_time = c(7.3444480572845094, NA, NA, 29.640936900272973, NA, NA, NA,
+      NA, NA, NA, 11.909673239972912, NA, 8.450568456324964, NA, NA, NA, NA, NA,
+      NA, NA))
+  for (nm in names(ref2)) {
+    expect_equal(d2[[nm]], ref2[[nm]], tolerance = 1e-12)
+  }
+  expect_null(attr(d2, "generator"))
+})
+
+test_that("simdata_fast: adaptable data do not depend on nsim and use common random numbers", {
+  # An open last accrual interval, so that the total can change.
+  base <- list(n = c(30, 30), a.time = c(0, 6), a.rate = c(5, 5),
+               e.median = list(12, 18), d.hazard = 0.01, seed = 38,
+               adaptable = TRUE)
+  d5 <- do.call(simdata_fast, c(base, list(nsim = 5)))
+  d2 <- do.call(simdata_fast, c(base, list(nsim = 2)))
+  # The attribute "generator" holds the arguments, which differ in nsim.
+  attr(d5, "generator") <- NULL
+  attr(d2, "generator") <- NULL
+  expect_identical(as.list(d5[d5$sim <= 2, ]), as.list(d2))
+  # Permuted allocation: fixed group sizes
+  expect_true(all(table(d5$sim, d5$group) == 30L))
+  # Simple randomization: with accrual rates, more patients leave the entry
+  # times and the groups of the first patients unchanged.
+  s60 <- do.call(simdata_fast, c(base, list(nsim = 3, alloc.method = "simple")))
+  s90 <- do.call(simdata_fast, c(base[names(base) != "n"],
+                                 list(nsim = 3, n = c(45, 45),
+                                      alloc.method = "simple")))
+  first <- function(x) {
+    x <- x[order(x$sim, x$accrual_time), ]
+    x[ave(x$accrual_time, x$sim, FUN = seq_along) <= 60, ]
+  }
+  a <- first(s60)
+  b <- first(s90)
+  expect_equal(a$accrual_time, b$accrual_time, tolerance = 1e-12)
+  expect_identical(a$group, b$group)
+  expect_identical(a$surv_time, b$surv_time)
+  expect_false(all(table(s60$sim, s60$group) == 30L))
+  # Permuted allocation: the patients are ranked by keys of their own, so that
+  # one more patient in the second group changes the group of at most one of
+  # the first 60 patients of each trial.
+  p60 <- do.call(simdata_fast, c(base, list(nsim = 3)))
+  p61 <- do.call(simdata_fast, c(base[names(base) != "n"],
+                                 list(nsim = 3, n = c(30, 31))))
+  a <- first(p60)
+  b <- first(p61)
+  expect_equal(a$accrual_time, b$accrual_time, tolerance = 1e-12)
+  moved <- tapply(a$group != b$group, a$sim, sum)
+  expect_true(all(moved <= 1L))
+  expect_true(all(table(p61$sim, p61$group)[, 2] == 31L))
+  # Another stream gives other data; no seed takes it from dqrng.
+  d5s <- do.call(simdata_fast, c(base, list(nsim = 2, stream = 1)))
+  expect_false(isTRUE(all.equal(d5s$surv_time, d2$surv_time)))
+  dqrng::dqset.seed(39)
+  u1 <- simdata_fast(nsim = 2, n = c(5, 5), a.time = c(0, 2), a.rate = 5,
+                     e.median = list(12, 18), adaptable = TRUE)
+  dqrng::dqset.seed(39)
+  u2 <- simdata_fast(nsim = 2, n = c(5, 5), a.time = c(0, 2), a.rate = 5,
+                     e.median = list(12, 18), adaptable = TRUE)
+  expect_identical(u1, u2)
+})
+
+test_that("simdata_fast: adaptable data follow the model", {
+  d <- simdata_fast(nsim = 200, n = c(150, 150), a.time = c(0, 6, 12),
+                    a.rate = c(10, 40), e.median = list(12, 18),
+                    seed = 40, adaptable = TRUE)
+  # Expected numbers enrolled: 60 by month 6 and 300 by month 12
+  expect_equal(mean(table(d$sim[d$accrual_time <= 6])), 60, tolerance = 1e-8)
+  expect_true(all(d$accrual_time >= 0 & d$accrual_time <= 12))
+  med <- tapply(d$surv_time, d$group, stats::median)
+  expect_equal(as.vector(med), c(12, 18), tolerance = 0.04)
+})
+
+test_that("simdata_fast: adaptable and alloc.method input validation", {
+  base <- list(nsim = 2, n = c(10, 10), a.time = c(0, 1), a.prop = 1,
+               e.median = list(12, 18))
+  expect_error(do.call(simdata_fast, c(base, list(adaptable = NA))),
+               "'adaptable' must be TRUE or FALSE")
+  expect_error(do.call(simdata_fast, c(base, list(alloc.method = "block"))),
+               "'alloc.method' must be")
+  expect_error(do.call(simdata_fast, c(base, list(alloc.method = "simple"))),
+               "is used by the generation with 'adaptable = TRUE'")
 })

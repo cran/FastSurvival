@@ -4,10 +4,11 @@
 #' Aggregates the per-simulation, per-look output of \code{\link{analysis_fast}}
 #' into operating characteristics: the rejection rate, the futility-stopping
 #' rate, the distribution of the stopping look, and the expected analysis timing
-#' (events and calendar time at stopping). A group-sequential design is summarized
+#' (events and calendar time at stopping). A group sequential design is summarized
 #' by applying the supplied per-look boundaries in sequence, and a fixed design is
 #' the single-look (\code{K = 1}) degenerate case of the same logic. This function
-#' consumes boundaries computed elsewhere (for example by gsDesign or rpact) and
+#' consumes boundaries computed elsewhere (for example by
+#' \code{\link{gsbound_fast}}, gsDesign, or rpact) and
 #' does not compute or spend alpha itself; it estimates the stopping probabilities
 #' by Monte Carlo over the simulated trials rather than by the analytic numerical
 #' integration used by those packages, so the two agree only up to Monte Carlo
@@ -51,7 +52,7 @@
 #' Each look's \code{prob.stop.efficacy} is the marginal probability of stopping
 #' for efficacy for the first time at that look, that is the probability of not
 #' stopping at any earlier look and crossing the efficacy boundary at this one.
-#' This is the stage-wise rejection contribution of a group-sequential design; the
+#' This is the stage-wise rejection contribution of a group sequential design; the
 #' cumulative sum \code{cum.reject} is the cumulative power up to and including
 #' that look, and the total over all looks is \code{rejection.rate}. These are the
 #' same quantities that gsDesign and rpact report, estimated here by simulation.

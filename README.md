@@ -49,12 +49,53 @@ available at <https://gosukehommaEX.github.io/FastSurvival/>.
 
 | Function | Description |
 |----------|-------------|
-| `simdata_fast()` | Individual patient data simulator for one-, two-, or multi-arm trials, with piecewise-uniform accrual, piecewise-exponential survival and dropout, optional subgroups, and two correlated endpoints from an illness-death model, which can also be combined with subgroups. |
+| `simdata_fast()` | Individual patient data simulator for one-, two-, or multi-arm trials, with piecewise-uniform accrual, piecewise-exponential, Weibull, lognormal, log-logistic, or user-supplied survival times, piecewise-exponential, Weibull, lognormal, or log-logistic dropout, optional subgroups, and two correlated endpoints from an illness-death model with treatment switching before, at, or after the intermediate event or with a Gumbel copula of the latent times, which can also be combined with subgroups; with `adaptable = TRUE`, the trials can be changed after an interim analysis by `adapt_fast()`. |
 | `cutoff_fast()` | Per-simulation calendar cutoffs of the analysis looks from combined trigger rules (target events, planned and maximum calendar times, minimum time after the previous look, minimum follow-up after a number of enrolled subjects). |
+| `adapt_fast()` | Modification of the simulated trials after an interim analysis at per-simulation cutoffs (dropping or adding groups, sample size, allocation ratios, accrual rate, enrichment of subgroups, stopped follow-up, new hazards), with the same random numbers for every patient. |
 | `analysis_fast()` | Interim or sequential analysis of simulated data at one or more looks, defined by target event counts, calendar times, or per-simulation cutoffs from `cutoff_fast()`. |
 | `switch_fast()` | Treatment switching in simulated data: switching at an intermediate event (such as progression), at an opening time after an interim analysis, or at the later of the two, optionally only in the trials selected by an interim decision, with an accelerated-failure-time or new-hazard effect after the switch. |
 | `pairwise_fast()` | Pairwise comparison of each experimental arm against a shared control on multi-arm data, at fixed calendar looks, a primary contrast's event-driven cutoffs, or supplied per-simulation cutoffs, with an optional Bonferroni adjustment. |
 | `simsummary_fast()` | Operating-characteristic summary (rejection and futility rates, stopping-look distribution, expected timing) from `analysis_fast()` output and supplied boundaries, with `print()` and `plot()` methods. |
+
+### Group sequential bounds
+
+| Function | Description |
+|----------|-------------|
+| `gsspend_fast()` | Error spending functions: Lan-DeMets O'Brien-Fleming and Pocock type, Hwang-Shih-DeCani, Kim-DeMets power, and user-defined cumulative proportions. |
+| `gsbound_fast()` | Efficacy bounds by alpha spending and fixed (Z or hazard ratio scale) or beta-spending futility bounds (binding or non-binding), bounds of Haybittle-Peto type, and efficacy bounds at the observed information, with `print()` and `plot()` methods; the same computation as `gs_bounds()` of DesignComplexSurvival. |
+| `gsprob_fast()` | Probabilities of stopping for efficacy and for futility at each look for statistics with a multivariate normal distribution. |
+| `simbound_fast()` | Efficacy bounds by alpha spending determined from trials simulated under the null hypothesis, for statistics that are not jointly normal, such as the max-combo test. |
+
+### Conditional power
+
+| Function | Description |
+|----------|-------------|
+| `condpower_fast()` | Conditional power of every simulated trial at an interim look under the current trend, a hazard ratio, the null hypothesis, or a given mean and covariance, with and without the later futility bounds; the same definition as `gsCP()` of gsDesign and `ms_cond_power()` of DesignComplexSurvival. |
+| `zmoments_fast()` | Mean, standard deviation and correlations of the Z statistics of simulated trials across looks and hypotheses, with Monte Carlo standard errors. |
+
+### Design by simulation
+
+| Function | Description |
+|----------|-------------|
+| `size_fast()` | Final number of events, follow-up, sample size, or accrual duration for a target power (of one hypothesis, of each, of at least one, or of all), solved by simulation with common random numbers, with fixed futility bounds or futility bounds by beta spending (binding or non-binding), the Monte Carlo standard error of the power, and an interval for the solution, with `print()` and `plot()` methods; the counterpart of `ms_size()` of DesignComplexSurvival. |
+| `eventtime_fast()` | Calendar time at which the mean number of events of the simulated trials reaches a target, and the distribution of the times at which the trials reach it; the counterpart of `ms_event_time()` of DesignComplexSurvival. |
+
+### Model parameters
+
+| Function | Description |
+|----------|-------------|
+| `pfsos_fast()` | Constant transition hazards of the illness-death model of `simdata_fast()` from the medians of PFS and OS, for the model of Fleischer et al. (2009) or the Markov model with a given hazard of death after progression or a given Pearson correlation of PFS and OS, or the parameters of a Gumbel copula of PFS and OS with a given Kendall's tau; the counterparts of `ms_fleischer()` of DesignComplexSurvival and `solveThreeStateModel()` and `CorrelatedPfsAndOs2()` of TrialSimulator. |
+| `pwexp_fast()` | Piecewise exponential hazards from survival probabilities at given times, as arguments of `simdata_fast()` for the survival, the dropout, or a transition of the illness-death model. |
+| `mixexp_fast()` | Median of a mixture of exponential distributions, or the median of one component for a given median of the mixture, for the subgroup cells of `simdata_fast()`. |
+| `dropout_fast()` | Weibull, exponential, or piecewise exponential dropout of `simdata_fast()` from the cumulative proportions of dropout at given times; the Weibull distribution is that of `weibullDropout()` of TrialSimulator. |
+
+### Multiple testing
+
+| Function | Description |
+|----------|-------------|
+| `graph_fast()` | Initial weights and transition matrix of a Bonferroni-based graphical multiple testing procedure (Holm, fixed sequence, fallback, gatekeeping, and recycling between endpoints as special cases), with `print()` and `plot()` (the graph with its weights) methods. |
+| `graphtest_fast()` | The graphical procedure with group sequential tests of each hypothesis applied to every simulated trial (or to one observed trial): rejection probabilities of each hypothesis, of at least one, and of all, with hypothesis-specific statistics, spending functions, and analyses, a non-binding or binding futility rule, and bounds at the planned information fractions or at the observed information of each trial, with `print()` and `plot()` (the graph with the probabilities of rejection) methods. |
+| `combtest_fast()` | Closed combination test of every simulated trial with changes at the interim looks: inverse normal or Fisher combination of the stage-wise increments of the log-rank statistics with weights fixed in advance, intersection tests of Bonferroni, Simes, Sidak, or Dunnett type, and hypotheses dropped at interim looks; or the combined statistics of each hypothesis for `graphtest_fast()`. |
 
 ### Visualization
 
@@ -62,6 +103,7 @@ available at <https://gosukehommaEX.github.io/FastSurvival/>.
 |----------|-------------|
 | `gen_scenario_fast()` | Assemble one or more two-group scenarios into a `scenario_fast` object for design-stage exploration, with `plot()` (analytic survival curves and the piecewise hazard ratio) and `print()` methods. |
 | `kmcurve_fast()` | Build the Kaplan-Meier curves of a single trial realization into a `kmcurve_fast` object, with `plot()` (curves, confidence limits or band, restricted-mean shading, a smoothed time-varying hazard-ratio panel, and a number-at-risk table), `print()`, and `as.data.frame()` methods. |
+| `statediagram_fast()` | States and transitions by which `simdata_fast()` generates the data of each group (a single endpoint, or the illness-death model with its switching rules), with the arguments and values of each transition, from the arguments of `simdata_fast()`, a scenario of `gen_scenario_fast()`, or the data of `simdata_fast(adaptable = TRUE)` and each stage of `adapt_fast()`, with `print()` and `plot()` (a diagram of each group) methods. |
 
 The estimation and testing functions return S3-class objects with `print()`
 methods that display the results in a format similar to the corresponding
@@ -81,6 +123,12 @@ install.packages("FastSurvival")
 # install.packages("remotes")
 remotes::install_github("gosukehommaEX/FastSurvival")
 ```
+
+The version on GitHub is the development version, whose version number ends
+in `.9000` (for example 2.0.0.9000 while the next release is prepared), and
+the version on CRAN is the released version. The documentation site shows
+the released version at <https://gosukehommaEX.github.io/FastSurvival/> and
+the development version at <https://gosukehommaEX.github.io/FastSurvival/dev/>.
 
 ## Quick start
 
@@ -314,7 +362,24 @@ specification. It can also generate two correlated time-to-event
 endpoints, such as progression-free and overall survival, from an
 illness-death model with transition hazards for the intermediate event,
 the direct terminal event, and the post-event terminal event, and with
-optional treatment switching. The entire generation pipeline runs in a
+optional treatment switching. A subject can switch before, at, or after the
+intermediate event, with hazards of its own or an accelerated-failure-time
+effect after the switch, and switching after the intermediate event can be
+allowed only from a calendar time on (`switch.start`); the first endpoint
+can also be censored on its own (`d1.hazard`, for example at the end of
+tumor assessments). Instead of the hazard after the intermediate event, the
+latent times of the intermediate and the terminal event can be joined by a
+Gumbel copula (`gumbel.theta`), so that OS is the latent time of death and
+PFS is never longer than OS. For a single endpoint, Weibull, lognormal, and
+log-logistic survival times (`e.dist`) are made from the same random
+numbers as the exponential times, and `e.fun` takes the survival times from
+a function of the user. The dropout times can follow the same distributions
+(`d.dist`), also in the illness-death model. With `adaptable = TRUE`, the patients of each trial
+are enrolled in one stream and then allocated to the groups, and every
+patient receives the same random numbers whatever the sample size and the
+rules, so that `adapt_fast()` can change the trials after an interim
+analysis and `size_fast()` can compare designs with common random numbers.
+The entire generation pipeline runs in a
 single C++ kernel
 that materializes the output data frame once, avoiding intermediate R-level
 vector operations and copies, and random-number generation uses
@@ -375,7 +440,7 @@ analyze the interim, select the trials, switch, and analyze the later looks.
 **simsummary_fast** aggregates the per-simulation, per-look output of
 `analysis_fast()` into operating characteristics: the rejection rate, the
 futility-stopping rate, the distribution of the stopping look, and the
-expected analysis timing. It consumes group-sequential boundaries computed
+expected analysis timing. It consumes group sequential boundaries computed
 elsewhere (for example by gsDesign or rpact) and estimates the stopping
 probabilities by Monte Carlo over the simulated trials; it does not compute
 or spend alpha itself.
@@ -399,6 +464,118 @@ time-varying hazard ratio, a kernel-smoothed Nelson-Aalen estimate, together
 with the constant Cox proportional-hazards estimate. Its `print()` method
 reports the sample sizes, events, and medians, with the Cox hazard ratio in
 the two-group case.
+
+**adapt_fast** generates the simulated trials of `simdata_fast()` with
+`adaptable = TRUE` again, with changes after an interim analysis at a
+calendar time of each trial (for example the cutoffs of `cutoff_fast()`):
+groups dropped or added, the sample size, the allocation ratios, the accrual
+rate, the subgroup cells that are enrolled (enrichment), the follow-up of
+some groups stopped at the cutoff, and the specifications of the patients
+enrolled after it. The patients enrolled by the cutoff keep their data, and
+the others are generated again in C++ with the random numbers that they had
+in the original data. All the trials are changed in one call, with values
+per trial for the interim decisions, which can also be given as functions of
+the data and the cutoff in a chain with `|>`.
+
+**gsspend_fast**, **gsbound_fast**, **gsprob_fast**, and **simbound_fast**
+give group sequential bounds. `gsspend_fast()` gives the Lan-DeMets spending
+functions of O'Brien-Fleming and Pocock type, the Hwang-Shih-DeCani and
+Kim-DeMets power families, and user-defined cumulative proportions.
+`gsbound_fast()` computes efficacy bounds by alpha spending and fixed (on
+the Z or the hazard ratio scale) or beta-spending futility bounds, binding
+or non-binding, for standardized
+statistics with a multivariate normal distribution whose mean may take any
+value at each look, so that non-proportional hazards are allowed, and bounds
+of Haybittle-Peto type (`sf.eff = "HP"`). With `info` and `info.max` it
+computes the efficacy bounds at the information observed at the looks, with
+the rest of alpha spent at the final look, as in the boundary update of
+rpact. `gsprob_fast()` gives the
+probabilities of stopping for efficacy and for futility at each look. The
+computation is that of `gs_spend()`, `gs_bounds()`, and `gs_prob()` of the
+DesignComplexSurvival package, which has the same author. `simbound_fast()`
+determines efficacy bounds by alpha spending from the statistics of trials
+simulated under the null hypothesis instead, for statistics whose values at
+the looks are not jointly normal with the correlation of independent
+increments, such as the max-combo test.
+
+**condpower_fast** computes, for every simulated trial, the conditional
+power at an interim look, with and without the futility bounds of the later
+looks, under the current trend, a given hazard ratio, the null hypothesis,
+or a given mean and covariance of the statistics; this is the conditional
+power of `gsCP()` of gsDesign and of `ms_cond_power()` of
+DesignComplexSurvival, applied trial by trial, for example to re-estimate
+the number of events. **zmoments_fast** estimates the mean, the standard
+deviation, and the correlations of the Z statistics of simulated trials,
+with their Monte Carlo standard errors, for `condpower_fast()`.
+
+**size_fast** solves by simulation for the final number of events, the
+follow-up after the end of accrual, the sample size, or the accrual
+duration that gives a target power, with the other design parameters fixed,
+as `ms_size()` of DesignComplexSurvival does without simulation. The
+candidate designs are generated by `simdata_fast(adaptable = TRUE)`, so that
+the patient in a given place of the enrollment order gets the same random
+numbers in all of them (common random numbers), and the result has the
+Monte Carlo standard error of the power and an interval for the solution.
+Futility bounds by beta spending, binding or non-binding, are computed for
+each candidate design from the mean statistics of its simulated trials.
+**eventtime_fast** gives the calendar time at which the mean number of
+events of the simulated trials reaches a target, and the distribution of
+the times at which the trials reach it.
+
+**graph_fast**, **graphtest_fast**, and **combtest_fast** control the
+familywise error rate over several hypotheses. `graph_fast()` defines the
+initial weights and the transition matrix of a Bonferroni-based graphical
+procedure (Bretz et al., 2009), and `graphtest_fast()` applies the procedure
+with group sequential tests of each hypothesis (Maurer and Bretz, 2013) to
+every simulated trial: the analyses are taken in the order of their
+calendar times, the level of a rejected hypothesis is passed on along the
+graph, and the remaining hypotheses are tested again at the same analysis.
+The hypotheses can be endpoints, arms compared with a common control, or
+populations, each with its own statistic, spending function, and analyses,
+and the bounds of each level are computed once for all the trials or, with
+`info.type = "observed"`, at the numbers of events of each trial. A futility
+rule on one hypothesis can be non-binding or binding; binding futility
+bounds lower the efficacy bounds of that hypothesis at every level.
+`combtest_fast()` applies the inverse normal combination test with weights
+fixed in advance (Lehmacher and Wassmer, 1999; Wassmer, 2006) to the
+increments of the log-rank statistics, so that trials changed by
+`adapt_fast()` keep the type I error; with bounds, it tests the hypotheses
+by the closed testing principle with intersection tests of Bonferroni,
+Simes, Sidak, or Dunnett type, and without bounds it gives the combined
+statistics of each hypothesis for `graphtest_fast()`; with
+`combination = "fisher"` the closed test uses the Fisher combination test
+(Bauer and Köhne, 1994; Wassmer, 1999). The `plot()` methods of
+`graph_fast()` and `graphtest_fast()` draw the graph with its weights and
+the probabilities of rejection.
+
+**statediagram_fast** describes the states and transitions by which
+`simdata_fast()` generates the data of each group (a single endpoint, or the
+illness-death model with its switching rules), with the argument and the
+value that give each transition and notes on the censoring and the clocks,
+from the arguments of `simdata_fast()`, a scenario of `gen_scenario_fast()`,
+or the data of `simdata_fast(adaptable = TRUE)` and each stage of
+`adapt_fast()`. Its `plot()` method draws one diagram per group; nothing is
+simulated.
+
+**pfsos_fast**, **pwexp_fast**, **mixexp_fast**, and **dropout_fast** give
+the parameters of the simulation models from quantities that are easier to
+specify. With
+constant transition hazards, `pfsos_fast()` finds the hazards of the
+illness-death model from the medians of PFS and OS, either with the hazard
+of death unchanged at progression (Fleischer, Gaschler-Markefski, and
+Bluhmki, 2009) or with a given hazard of death after progression or a given
+Pearson correlation of PFS and OS, which has a closed form (OS is PFS plus
+an exponential time after a progression), so that the same input always
+gives the same hazards; it also gives the parameters of a Gumbel copula of
+PFS and OS from the medians and Kendall's tau of PFS and OS, which also has
+a closed form. `pwexp_fast()` turns survival probabilities at given
+times into piecewise exponential hazards, and `mixexp_fast()` relates the
+medians of subgroups to the median of the population. `dropout_fast()`
+turns the proportions of dropout at given times into a Weibull, exponential,
+or piecewise exponential dropout. `pfsos_fast()`, `pwexp_fast()`, and
+`dropout_fast()` return lists of arguments of `simdata_fast()`, for one or
+more groups and subgroup cells, to be combined with the other arguments by
+`c()`.
 
 ## Using the functions together
 
@@ -588,6 +765,26 @@ kernel functions. *The Annals of Statistics*, 11(2), 453-466.
  
 Collett, D. (2023). *Modelling Survival Data in Medical Research* (4th ed.).
 Chapman and Hall/CRC.
+
+Bretz, F., Maurer, W., Brannath, W., & Posch, M. (2009). A graphical approach
+to sequentially rejective multiple test procedures. *Statistics in
+Medicine*, 28, 586-604.
+
+Maurer, W., & Bretz, F. (2013). Multiple testing in group sequential trials
+using graphical approaches. *Statistics in Biopharmaceutical Research*,
+5(4), 311-320.
+
+Lehmacher, W., & Wassmer, G. (1999). Adaptive sample size calculations in
+group sequential trials. *Biometrics*, 55, 1286-1290.
+
+Wassmer, G. (2006). Planning and analyzing adaptive group sequential
+survival trials. *Biometrical Journal*, 48(4), 714-729.
+
+Bauer, P., & Köhne, K. (1994). Evaluation of experiments with adaptive
+interim analyses. *Biometrics*, 50(4), 1029-1041.
+
+Wassmer, G. (1999). Multistage adaptive test procedures based on Fisher's
+product criterion. *Biometrical Journal*, 41(3), 279-293.
 
 ## License
 

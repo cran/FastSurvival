@@ -1,3 +1,319 @@
+# FastSurvival 2.1.0
+
+## New features
+
+* Group sequential bounds. `gsspend_fast()` gives the cumulative error spent
+  by the Lan-DeMets O'Brien-Fleming and Pocock type, Hwang-Shih-DeCani,
+  Kim-DeMets power and user-defined spending functions. `gsbound_fast()`
+  computes efficacy bounds by alpha spending and fixed or beta-spending
+  futility bounds, binding or non-binding, for statistics with a multivariate
+  normal distribution, and bounds of Haybittle-Peto type
+  (`sf.eff = "HP"`). `gsprob_fast()` computes the probabilities of stopping
+  at each look. The bounds have `print()` and `plot()` methods (Z, nominal
+  p-value and hazard ratio scales). The computation is that of `gs_spend()`,
+  `gs_bounds()` and `gs_prob()` of the DesignComplexSurvival package, which
+  has the same author, so that the two packages give the same bounds;
+  `tools/dcs_port/check_port.py` in the development repository checks that
+  the code is the same.
+* `simbound_fast()` determines efficacy bounds by alpha spending from trials
+  simulated under the null hypothesis, for statistics whose values at the
+  looks are not jointly normal with the correlation of independent
+  increments, such as the max-combo test.
+* `inst/validation/validate_bounds.R` compares the bounds with
+  DesignComplexSurvival, gsDesign, rpact, lrstat and gsDesign2.
+* Conditional power. `condpower_fast()` computes, for every simulated trial,
+  the conditional power at an interim look, with and without the futility
+  bounds of the later looks, under the current trend, a given hazard ratio,
+  the null hypothesis, or a given mean and covariance of the statistics.
+  With independent increments the probabilities are computed in C++ by
+  numerical integration on the grid of `gsCP()` of gsDesign; for a given
+  mean and covariance the code is that of
+  `ms_cond_power()` of DesignComplexSurvival. `zmoments_fast()` estimates
+  the mean, the standard deviation and the correlations of the Z statistics
+  of simulated trials, with their Monte Carlo standard errors, for
+  `condpower_fast()`.
+* `inst/validation/validate_condpower.R` compares the conditional power with
+  `gsCP()` of gsDesign and `ms_cond_power()` of DesignComplexSurvival.
+* Graphical multiple testing in simulated group sequential trials.
+  `graph_fast()` defines the initial weights and the transition matrix of a
+  Bonferroni-based graphical procedure (Bretz et al. 2009), and
+  `graphtest_fast()` applies the procedure with group sequential tests of
+  each hypothesis (Maurer and Bretz 2013) to every simulated trial, with the
+  levels passed on after each rejection and the hypotheses tested again at
+  the same analysis, hypotheses that start with level 0, an optional look
+  back at earlier looks, and an optional futility stop. The hypotheses can
+  be endpoints, comparisons of arms with a common control, or populations,
+  each with its own statistic (a Z statistic or a one-sided p-value), its own
+  spending function and its own analyses, which are ordered by their calendar
+  times in each trial. A missing statistic is not tested, so that a group
+  dropped at an interim look is left out at the later looks. The bounds of
+  each level are computed once, and the
+  decisions are made in C++. The procedure with recycling between two
+  endpoints of DesignComplexSurvival is a special case, and the tests compare
+  the rejection probabilities with its `gs_prob_mtp()`.
+* `inst/validation/validate_graph.R` compares the decisions of
+  `graphtest_fast()` in every simulated trial with graphicalMCP, lrstat,
+  gMCPLite and an independent implementation in Python, compares the
+  rejection probabilities with `gs_prob_mtp()` of DesignComplexSurvival,
+  and checks the familywise error rate for every set of true null
+  hypotheses, also with binding futility bounds.
+* New arguments of `simdata_fast()` for the data generation. In the
+  illness-death model, `d1.hazard`, `d1.median` and `d1.time` add a censoring
+  of the first endpoint only (for example the end of tumor assessments,
+  `dropout_pfs` of DesignComplexSurvival), given in the new column
+  `e1_dropout_time`, and `switch.start` makes switching after the
+  intermediate event possible only from a calendar time on (`switch_start`
+  of DesignComplexSurvival). For a single endpoint, `e.dist`, `e.shape` and
+  `e.scale` give Weibull, lognormal and log-logistic survival times, made
+  from the same random numbers as the exponential times, and `e.fun` takes
+  the survival times of all subjects from a function of the user. Calls
+  without these arguments give the same data as before.
+  `inst/validation/validate_switching.R` adds `d1.hazard` to its
+  scenario in which a switch before the intermediate event censors
+  PFS, as `dropout_pfs` of DesignComplexSurvival and of its Python
+  simulation, so that the comparisons of PFS in that scenario,
+  reported for information before, are judged.
+* Generation in one enrollment stream per simulated trial. With
+  `adaptable = TRUE`, and for more than two groups with subgroups or the
+  illness-death model (an error before), the patients of a trial are
+  enrolled in one stream and then allocated to the groups, by fixed group
+  sizes in a random order or by simple randomization (`alloc.method`). The
+  random numbers come from generators of each simulated trial made from
+  `seed` and `stream`, and every patient receives the same random numbers
+  whatever the sample size and the rules, for the modification of trials
+  after an interim analysis and for designs solved with common random
+  numbers. The generation is checked against an independent implementation
+  in Python in `tools/generation/` of the development repository.
+* `adapt_fast()` changes the simulated trials of `simdata_fast()` with
+  `adaptable = TRUE` after an interim analysis at a calendar time of each
+  trial (for example the cutoffs of `cutoff_fast()`): groups dropped or
+  added, the sample size, the allocation ratios, the accrual rate, the
+  subgroup cells enrolled (enrichment), the follow-up of some groups stopped
+  at the cutoff, and the specifications of the patients enrolled after it.
+  The patients enrolled by the cutoff keep their data, and the others are
+  generated again from their own random numbers. The changes can be repeated
+  at later cutoffs, and the column `stage` gives the stage of enrollment of
+  each patient.
+* `combtest_fast()` applies the inverse normal combination test with weights
+  fixed in advance (Lehmacher and Wassmer 1999; Wassmer 2006) to the
+  increments of the log-rank statistics of every simulated trial, so that
+  the number of events, the groups, or the population can be changed at the
+  interim looks. With bounds, the hypotheses are tested by the closed
+  testing principle with intersection tests of Bonferroni, Simes, Sidak, or
+  Dunnett type, and hypotheses can be dropped at the interim looks, as in
+  `getClosedCombinationTestResults()` of rpact; without bounds, the combined
+  statistics of each hypothesis can be passed to `graphtest_fast()`. A
+  stage-wise statistic that cannot be computed (a missing statistic, or no
+  new events) gets the p-value 1, so that the stage adds no evidence against
+  the null hypothesis; without bounds, the combined statistic of that look
+  is `NA`, so that `graphtest_fast()` does not test it. The
+  decisions are checked against an independent implementation in Python in
+  `tools/combtest/` of the development repository. With
+  `combination = "fisher"`, the closed test uses the Fisher combination test
+  (Bauer and Koehne 1994; Wassmer 1999) with the exponents of rpact, and its
+  critical values are given or computed from the alpha spent at the looks.
+* `inst/validation/validate_adapt.R` compares trials with three arms and a
+  shared control in which the best arm is selected at an interim analysis,
+  simulated with `simdata_fast()`, `adapt_fast()`, `cutoff_fast()` and
+  `combtest_fast()`, with `getSimulationMultiArmSurvival()` of rpact;
+  compares the closed tests of `combtest_fast()`, with the inverse normal
+  and the Fisher combination tests, with
+  `getClosedCombinationTestResults()` of rpact; compares the critical values
+  of the Fisher combination test with rpact and with an independent
+  numerical integration; checks the type I error rate
+  of the combination tests after changes of the number of events and of the
+  sample size at an interim analysis and after the selection of an arm; and
+  checks the patients generated after the cutoff by `adapt_fast()`.
+* Design by simulation. `size_fast()` solves for the final number of events,
+  the follow-up after the end of accrual, the sample size, or the accrual
+  duration that gives a target power, with the other design parameters
+  fixed, as `ms_size()` of DesignComplexSurvival does without simulation.
+  The candidate designs are generated by `simdata_fast(adaptable = TRUE)`
+  with common random numbers, cut by `cutoff_fast()`, analyzed by a function
+  of the user (by default the log-rank test), and tested by
+  `graphtest_fast()`; with two or more hypotheses the target is the power of
+  one hypothesis, of each, of at least one, or of all. The result has the
+  Monte Carlo standard error of the power, an interval for the solution, and
+  the evaluated candidates, with `print()` and `plot()` methods (the plot
+  shows the power of the candidates with their intervals, the target power,
+  the solution and its interval). `eventtime_fast()` gives
+  the calendar time at which the mean number of events of the simulated
+  trials reaches a target, as `ms_event_time()` of DesignComplexSurvival
+  does for the expected number of events, and the distribution of the times
+  at which the trials reach it.
+* Binding futility bounds and beta spending. The futility rule of
+  `graphtest_fast()` takes `binding = TRUE`: the efficacy bounds of the
+  hypothesis with the futility rule are then computed at every level with the
+  futility bounds as binding bounds, the rule of `ms_test(binding = TRUE)` of
+  DesignComplexSurvival. Where the futility bounds leave no trial at a level
+  to continue past an interim look, or leave a probability of continuing to a
+  look that is not larger than the alpha to spend there (cases in which
+  `gsbound_fast()` stops with an error), the efficacy bounds of the level are
+  `-Inf` from there on, which spends at most the alpha of the level.
+  `size_fast()` takes futility bounds by beta spending (`test$futility` with
+  `sf.fut`, `param.fut` and `binding`): the bounds of each candidate design
+  are computed with beta equal to 1 minus the target power, from the mean
+  numbers of events and the mean Z statistics of its simulated trials, as
+  `ms_size()` with `ms_test(futility = "beta")` does. The futility bounds of
+  the solution are returned in `futility` and printed.
+* `inst/validation/validate_size.R` checks the solutions of `size_fast()` by
+  direct evaluations of the designs and compares them with `ms_size()` of
+  DesignComplexSurvival, also for designs with futility bounds by beta
+  spending, binding and non-binding.
+* `pairwise_fast()` has the argument `cutoff.by`: with `"each"` and
+  `event.looks`, every contrast is analyzed at the events of its own two
+  arms instead of at the cutoffs of the primary contrast.
+* Chains with the native pipe `|>` extend to the new functions.
+  `adapt_fast()` takes a function of the data in `cutoff`, and functions of
+  the data and the cutoff in `arms`, `n`, `alloc`, `a.rate`, `cells`, and
+  `stop.followup`; `graphtest_fast()` and `combtest_fast()` take the output
+  of `pairwise_fast()` as one hypothesis per experimental arm; and
+  `graphtest_fast()` tests the combined statistics of the output of
+  `combtest_fast()` without further arguments. A trial with the selection
+  of an arm is then one chain from `simdata_fast()` to `graphtest_fast()`.
+* Diagrams. `plot()` methods of `graph_fast()` and `graphtest_fast()` draw
+  the graph of the procedure (Bretz et al. 2009): the hypotheses with their
+  initial weights or local levels and, for `graphtest_fast()`, their
+  probabilities of rejection, and the transitions with their weights.
+  `statediagram_fast()` describes the states and transitions by which
+  `simdata_fast()` generates the data of each group (a single endpoint, or
+  the illness-death model with its switching rules), with the arguments and
+  values of each transition and notes on the censoring and the clocks, from
+  the arguments of `simdata_fast()`, a scenario of `gen_scenario_fast()`, or
+  the data of `simdata_fast(adaptable = TRUE)` and each stage of
+  `adapt_fast()`; it has `print()` and `plot()` methods. The diagrams are
+  drawn with base graphics, without new dependencies.
+* Parameters of the simulation models. `pfsos_fast()` gives the constant
+  transition hazards of the illness-death model of `simdata_fast()` from the
+  medians of PFS and OS: the model of Fleischer, Gaschler-Markefski and
+  Bluhmki (2009), in which the hazard of death does not change at
+  progression (`ms_fleischer()` of DesignComplexSurvival), or the Markov
+  model with a given hazard of death after progression or a given Pearson
+  correlation of PFS and OS, computed by a closed formula (the counterpart
+  of `solveThreeStateModel()` of TrialSimulator, which uses Monte Carlo
+  correlations). `pwexp_fast()` gives piecewise exponential hazards from
+  survival probabilities at given times (`solvePiecewiseConstantExponentialDistribution()`
+  of TrialSimulator), for the survival, the dropout or a transition of the
+  illness-death model, and `mixexp_fast()` gives the median of a mixture of
+  exponential distributions or the median of one component for a given
+  median of the mixture (`solveMixtureExponentialDistribution()` of
+  TrialSimulator, for two or more components). `pfsos_fast()` and
+  `pwexp_fast()` return arguments of `simdata_fast()` for one or more groups
+  and subgroup cells, with a `print()` method.
+  `inst/validation/validate_helpers.R` compares the helpers with
+  DesignComplexSurvival and TrialSimulator and checks them on simulated
+  data.
+* Futility bounds on the hazard ratio scale. `gsbound_fast()` gets
+  `fut.scale = "hr"`, `events` and `alloc`: fixed futility bounds given as
+  hazard ratios are converted with `z = -log(hr) sqrt(p0 p1 d)`
+  (`ms_test(fut_scale = "hr")` of DesignComplexSurvival), and with `events`
+  the result has the bounds as hazard ratios (`hr.upper`, `hr.lower`), which
+  `plot()` uses. The futility rule of `graphtest_fast()`, and of
+  `size_fast()`, takes `scale = "hr"` and `alloc`, and converts the hazard
+  ratio in each simulated trial with the observed number of events of the
+  hypothesis at the look. `inst/validation/validate_bounds.R` compares the
+  bounds with `ms_power()` of DesignComplexSurvival.
+* Weibull, lognormal and log-logistic dropout. `simdata_fast()` gets
+  `d.dist`, `d.shape` and `d.scale`, which give the dropout times by the
+  distributions of `e.dist`, made from the same random numbers as the
+  exponential dropout times, in all the paths (one, two or more groups,
+  subgroups, the illness-death model and the generation in one enrollment
+  stream) and in the stages of `adapt_fast()`. Calls without these
+  arguments give the same data as before. `dropout_fast()` gives the
+  dropout arguments of `simdata_fast()` from the cumulative proportions of
+  dropout at given times: a Weibull distribution through two times
+  (`weibullDropout()` of TrialSimulator), an exponential distribution
+  through one time, or piecewise exponential hazards through any number of
+  times. In `gen_scenario_fast()`, a dropout distribution of a scenario
+  replaces the shared dropout hazards, and the reverse.
+* Gumbel copula of PFS and OS. `simdata_fast()` gets `gumbel.theta`, which
+  joins the latent times of progression and death of the illness-death
+  model by a Gumbel copula: OS is the latent time of death whether or not
+  progression comes first, PFS is the earlier of the two times, and
+  `h01.*` and `h02.*` (piecewise exponential) are the marginal hazards of
+  the latent times (the model of `CorrelatedPfsAndOs2()` of TrialSimulator,
+  which has exponential latent times). The copula uses random numbers that
+  every patient of the illness-death model already draws, and it can be
+  combined with the dropout, subgroups, more than two groups,
+  `adaptable = TRUE` and `adapt_fast()`, but not with `h12.*` and the
+  switching rules. `pfsos_fast(model = "gumbel")` gives `h01.hazard`,
+  `h02.hazard` and `gumbel.theta` from the medians of PFS and OS and
+  Kendall's tau of PFS and OS, which has a closed form.
+  `statediagram_fast()` shows the copula.
+* Bounds at the observed information. `gsbound_fast()` gets `info` and
+  `info.max`: the efficacy bounds at the information observed at the looks,
+  with the spending function at `min(info / info.max, 1)` and the rest of
+  alpha at the final look, whether the final information is below or above
+  the plan (the boundary update of rpact with `typeOfDesign = "asUser"`, and
+  `GroupSequentialTest` of TrialSimulator); with `final = FALSE` all the
+  looks are interim looks. `graphtest_fast(info.type = "observed")` computes
+  the bounds of every simulated trial at its own numbers of events (or
+  another column, `info.col`) for every level of the graph, in C++ by the
+  recursive numerical integration of Armitage, McPherson and Rowe (1969) on
+  the grid of gsDesign, which `gsbound_fast(info = )` also uses (unless
+  binding futility bounds enter the computation) and which stays accurate
+  when two looks are close, and `size_fast()` passes the setting on.
+  `inst/validation/validate_bounds.R` compares the bounds with rpact,
+  gsDesign, lrstat and TrialSimulator, and `inst/validation/validate_graph.R`
+  compares the decisions with `fseqbon()` of lrstat given the information of
+  each trial and checks the familywise error rate. The C++ code is checked
+  against an independent implementation in Python in `tools/gsbound/` of the
+  development repository.
+
+## Documentation
+
+* New vignettes. "Graphical multiple testing" tests PFS and OS in a
+  two-group trial and in a trial with two experimental groups with
+  `graph_fast()` and `graphtest_fast()`, compares the probabilities of
+  rejection with DesignComplexSurvival, and checks the familywise error rate
+  under null hypotheses, with non-binding and binding futility bounds.
+  "Adaptive designs" re-estimates the number of events
+  in the promising zone, selects the best of three experimental groups, and
+  enriches a subgroup at an interim analysis with `adapt_fast()`, tests the
+  trials with `combtest_fast()`, and checks the type I error rates by
+  simulation. "Design calculations" covers the spending functions and the
+  bounds, bounds of the max-combo test from simulated trials, the moments of
+  the statistics and the conditional power, the calendar times of the
+  analyses, and `size_fast()`, also with futility bounds by beta spending,
+  with the values of DesignComplexSurvival alongside.
+* The group sequential design vignette computes the bounds with
+  `gsbound_fast()` and the crossing probabilities of the closed form with
+  `gsprob_fast()`, and plots the bounds on the hazard ratio scale. The
+  correlated PFS and OS vignette computes the bounds with `gsbound_fast()`,
+  tests the fixed sequence with `graph_fast()` and `graphtest_fast()`, which
+  give the decisions of the hand-written rule in every simulated trial, and
+  draws the graph and the states of the model. The multi-arm vignette
+  simulates three groups with the illness-death model and compares the
+  analyses at the cutoffs of the primary contrast and of each contrast
+  (`cutoff.by`). The treatment-switching vignette shows `switch.start` and
+  `d1.hazard` and draws the states of the model. The introduction describes
+  the design and testing functions and the `plot()` methods, and the
+  validation vignette tabulates the verdicts of the scripts of
+  `inst/validation/`.
+* "Design calculations" shows futility bounds on the hazard ratio scale, the
+  bounds at the observed information (under- and over-running, with the
+  example of Wassmer and Brannath (2025) reproduced), and
+  `pwexp_fast()`, `dropout_fast()` and `mixexp_fast()`, checked with a
+  simulated trial. The help of `simdata_fast()`, `gsbound_fast()`,
+  `graphtest_fast()` and `condpower_fast()` cites the sources of the Gumbel
+  copula, of its generation, of the bounds at the observed information, and
+  of the numerical integration. "Graphical multiple testing" computes the bounds at the
+  numbers of events of each trial and their familywise error rates. The
+  correlated PFS and OS vignette simulates the design again with the Markov
+  illness-death model and the Gumbel copula from `pfsos_fast()`.
+* The articles of the website are grouped into five sections (Basics,
+  Design and testing, Trial settings, Comparing methods, Validation and
+  speed), and three vignettes have shorter titles: "Multi-arm trials with a
+  shared control", "Correlated PFS and OS in a group sequential design" and
+  "Regional consistency in multiregional trials".
+
+## Other changes
+
+* DesignComplexSurvival is now on CRAN. It is a suggested package (the tests
+  of `gsbound_fast()` compare the bounds with it), and the links to it in
+  `?simdata_fast`, the treatment-switching vignette and `inst/validation/`
+  point to CRAN.
+
 # FastSurvival 2.0.0
 
 ## Breaking changes
@@ -106,7 +422,7 @@
   (`switch.aft.factor`). The data of a call without these arguments are
   unchanged. The rules follow the multistate model of the
   DesignComplexSurvival package
-  (<https://github.com/gosukehommaEX/DesignComplexSurvival>), and
+  (<https://CRAN.R-project.org/package=DesignComplexSurvival>), and
   `inst/validation/validate_switching.R` checks the simulated data against its
   analytic values and against independent simulations in Python.
 

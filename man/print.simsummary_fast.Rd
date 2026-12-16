@@ -20,7 +20,7 @@ The object \code{x}, invisibly.
 }
 \description{
 Formats an object returned by \code{\link{simsummary_fast}} in the style of a
-group-sequential design report. After a header with the simulation count and
+group sequential design report. After a header with the simulation count and
 the boundary settings, two look-by-look tables are shown: a stopping-boundary
 table (information fraction, events, sample size, the efficacy and futility
 boundaries, and the cumulative efficacy crossing probability) and an
@@ -30,7 +30,7 @@ block reports the rejection rate and the expected counts and timing at the
 stopping look.
 }
 \details{
-Column labels follow the convention of group-sequential design software:
+Column labels follow the convention of group sequential design software:
 \code{Events (s)}, \code{Sample (n)}, \code{Dropouts (d)}, \code{Pipeline}
 (the enrolled count minus events minus dropouts), \code{Analysis Time} (mean
 calendar time), and \code{Info. Frac.} (the information fraction, computed as

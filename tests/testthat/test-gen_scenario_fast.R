@@ -112,3 +112,39 @@ test_that("gen_scenario_fast: a scenario median replaces a shared hazard", {
   expect_null(sc2$scenarios[[1]]$args$d.median)
   expect_equal(sc2$scenarios[[1]]$args$d.hazard, 0.01)
 })
+
+test_that("gen_scenario_fast: a dropout distribution replaces shared dropout hazards", {
+  sc <- gen_scenario_fast(
+    scenarios = list(
+      W = list(e.median = list(12, 18), d.dist = "weibull", d.shape = 1.5,
+               d.scale = 40),
+      E = list(e.median = list(12, 18), d.hazard = 0.02),
+      S = list(e.median = list(12, 18))),
+    shared = list(d.hazard = c(0.01, 0.03), d.time = c(0, 6, Inf))
+  )
+  w <- sc$scenarios$W$args
+  expect_null(w$d.hazard)
+  expect_null(w$d.time)
+  expect_identical(w[c("d.dist", "d.shape", "d.scale")],
+                   list(d.dist = "weibull", d.shape = 1.5, d.scale = 40))
+  # A hazard of a scenario keeps the shared breakpoints, as before
+  expect_identical(sc$scenarios$E$args$d.time, c(0, 6, Inf))
+  expect_identical(sc$scenarios$S$args$d.hazard, c(0.01, 0.03))
+  d <- do.call(simdata_fast, c(list(nsim = 1, n = c(10, 10), a.time = c(0, 1),
+                                    a.prop = 1, seed = 1), w))
+  expect_equal(nrow(d), 20L)
+  # Dropout hazards or medians of a scenario replace a shared distribution
+  sc2 <- gen_scenario_fast(
+    scenarios = list(list(e.median = list(12, 18), d.median = 60),
+                     list(e.median = list(12, 18), d.scale = 50)),
+    shared = list(d.dist = "loglogistic", d.shape = 2, d.scale = 40)
+  )
+  a1 <- sc2$scenarios[[1]]$args
+  expect_null(a1$d.dist)
+  expect_null(a1$d.shape)
+  expect_null(a1$d.scale)
+  expect_identical(a1$d.median, 60)
+  a2 <- sc2$scenarios[[2]]$args
+  expect_identical(a2[c("d.dist", "d.shape", "d.scale")],
+                   list(d.dist = "loglogistic", d.shape = 2, d.scale = 50))
+})

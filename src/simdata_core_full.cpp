@@ -50,12 +50,32 @@ static void draw_accrual_det(double* out, int nsim, int n,
 // supplied by the caller.
 // A zero hazard in the last piece (or a zero single hazard) gives an infinite
 // time when the target exceeds the cumulative hazard reached before it.
+//
+// With dist > 0 (e.dist, added in 2.1.0) the time is made from the same unit
+// exponential draw E by the inverse of the cumulative hazard of the Weibull
+// (1), lognormal (2), or log-logistic (3) distribution with the given shape
+// and scale, so that the survival function at the time is exp(-E) and the
+// random numbers are used as with the exponential distribution. The dropout
+// times of d.dist (added in 2.1.0) are made in the same way from the unit
+// exponential draws of the dropout.
+static inline double dist_time(double e, int dist, double shape,
+                               double scale) {
+  if (dist == 1) return scale * std::pow(e, 1.0 / shape);
+  if (dist == 2) return scale * std::exp(shape * R::qnorm(-e, 0.0, 1.0, 0, 1));
+  return scale * std::pow(std::expm1(e), 1.0 / shape);
+}
+
 static void draw_exp(double* out, int n,
                      const std::vector<double>& hazard,
                      const std::vector<double>& fin_time,
-                     const std::vector<double>& cum_haz) {
+                     const std::vector<double>& cum_haz,
+                     int dist = 0, double shape = 1.0, double scale = 1.0) {
   const int n_int = (int) hazard.size();
   NumericVector target = dqrng::dqrexp(n, 1.0);
+  if (dist != 0) {
+    for (int i = 0; i < n; ++i) out[i] = dist_time(target[i], dist, shape, scale);
+    return;
+  }
   if (n_int == 1) {
     const double rate = hazard[0];
     for (int i = 0; i < n; ++i) out[i] = (rate > 0.0) ? target[i] / rate : R_PosInf;
@@ -140,6 +160,10 @@ static void simulate_group_into(
     const IntegerMatrix& level_table,   // n_cell x n_fac (0 cols if no subgroup)
     bool fixed_alloc,
     const std::vector<int>& fixed_counts,
+    int e_dist,                         // 0 exponential (see draw_exp)
+    const std::vector<std::vector<double>>& e_par,  // shape, scale per cell
+    int d_dist,                         // dropout (d.dist), coded as e_dist
+    const std::vector<std::vector<double>>& d_par,  // shape, scale per cell
     int*    sim_col, int* grp_col,
     double* acc_col, double* srv_col, double* dro_col,
     double* tte_col, int* evt_col, double* cal_col,
@@ -158,9 +182,11 @@ static void simulate_group_into(
 
   if (n_cell == 1) {
     // No subgroups: survival then dropout over the whole block.
-    draw_exp(srv_col + base, total_n, e_haz[0], e_fin[0], e_cum[0]);
+    draw_exp(srv_col + base, total_n, e_haz[0], e_fin[0], e_cum[0],
+             e_dist, e_par[0][0], e_par[0][1]);
     if (has_dropout) {
-      draw_exp(dro_col + base, total_n, d_haz[0], d_fin[0], d_cum[0]);
+      draw_exp(dro_col + base, total_n, d_haz[0], d_fin[0], d_cum[0],
+               d_dist, d_par[0][0], d_par[0][1]);
     } else {
       for (int i = 0; i < total_n; ++i) dro_col[base + i] = R_PosInf;
     }
@@ -236,12 +262,14 @@ static void simulate_group_into(
     if (m == 0) continue;
 
     buf.assign(m, 0.0);
-    draw_exp(buf.data(), m, e_haz[c - 1], e_fin[c - 1], e_cum[c - 1]);
+    draw_exp(buf.data(), m, e_haz[c - 1], e_fin[c - 1], e_cum[c - 1],
+             e_dist, e_par[c - 1][0], e_par[c - 1][1]);
     for (int r = 0; r < m; ++r) srv_col[base + idx[r]] = buf[r];
 
     if (has_dropout) {
       buf.assign(m, 0.0);
-      draw_exp(buf.data(), m, d_haz[c - 1], d_fin[c - 1], d_cum[c - 1]);
+      draw_exp(buf.data(), m, d_haz[c - 1], d_fin[c - 1], d_cum[c - 1],
+               d_dist, d_par[c - 1][0], d_par[c - 1][1]);
       for (int r = 0; r < m; ++r) dro_col[base + idx[r]] = buf[r];
     }
   }
@@ -303,7 +331,13 @@ DataFrame simdata_core_full(
     const IntegerMatrix& level_table_c, const IntegerMatrix& level_table_t,
     const CharacterVector& sub_names,
     bool fixed_alloc,
-    const IntegerVector& fixed_counts_c, const IntegerVector& fixed_counts_t
+    const IntegerVector& fixed_counts_c, const IntegerVector& fixed_counts_t,
+    int e_dist,                          // 0 exponential (see draw_exp())
+    const List& e_par_c,                 // c(shape, scale) per cell, control
+    const List& e_par_t,
+    int d_dist,                          // dropout (d.dist), coded as e_dist
+    const List& d_par_c,                 // c(shape, scale) per cell, control
+    const List& d_par_t
 ) {
   const int n_groups = n_grp.size();
   const std::vector<double> at(a_time.begin(), a_time.end());
@@ -319,6 +353,8 @@ DataFrame simdata_core_full(
   const std::vector<double> cpt(cum_prev_t.begin(), cum_prev_t.end());
   const std::vector<int> fcc(fixed_counts_c.begin(), fixed_counts_c.end());
   const std::vector<int> fct(fixed_counts_t.begin(), fixed_counts_t.end());
+  const auto epc = to_vv(e_par_c); const auto ept = to_vv(e_par_t);
+  const auto dpc = to_vv(d_par_c); const auto dpt = to_vv(d_par_t);
 
   // Subgroup columns are produced whenever a prevalence is supplied (the R
   // wrapper passes a zero-column table otherwise), also for a single cell.
@@ -341,7 +377,7 @@ DataFrame simdata_core_full(
     simulate_group_into(
       0, nsim, n0, 1, at, acc_c, n_cell,
       ehc, efc, ecc, has_dropout, dhc, dfc, dcc,
-      cpc, level_table_c, fixed_alloc, fcc,
+      cpc, level_table_c, fixed_alloc, fcc, e_dist, epc, d_dist, dpc,
       INTEGER(sim_col), INTEGER(grp_col),
       REAL(acc_col), REAL(srv_col), REAL(dro_col),
       REAL(tte_col), INTEGER(evt_col), REAL(cal_col), sub_ptr);
@@ -382,14 +418,14 @@ DataFrame simdata_core_full(
   simulate_group_into(
     0, nsim, nc, 1, at, acc_c, n_cell,
     ehc, efc, ecc, has_dropout, dhc, dfc, dcc,
-    cpc, level_table_c, fixed_alloc, fcc,
+    cpc, level_table_c, fixed_alloc, fcc, e_dist, epc, d_dist, dpc,
     INTEGER(simC), INTEGER(grpC), REAL(accC), REAL(srvC), REAL(droC),
     REAL(tteC), INTEGER(evtC), REAL(calC), subCptr);
 
   simulate_group_into(
     0, nsim, nt, 2, at, acc_t, n_cell,
     eht, eft, ect, has_dropout, dht, dft, dct,
-    cpt, level_table_t, fixed_alloc, fct,
+    cpt, level_table_t, fixed_alloc, fct, e_dist, ept, d_dist, dpt,
     INTEGER(simT), INTEGER(grpT), REAL(accT), REAL(srvT), REAL(droT),
     REAL(tteT), INTEGER(evtT), REAL(calT), subTptr);
 

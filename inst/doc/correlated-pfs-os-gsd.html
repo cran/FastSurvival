@@ -12,7 +12,7 @@
 
 
 
-<title>Group-sequential design with correlated PFS and OS under the Fleischer model</title>
+<title>Correlated PFS and OS in a group sequential design</title>
 
 <script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
 // be compatible with the behavior of Pandoc < 2.8).
@@ -337,8 +337,8 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 
 
-<h1 class="title toc-ignore">Group-sequential design with correlated PFS
-and OS under the Fleischer model</h1>
+<h1 class="title toc-ignore">Correlated PFS and OS in a group sequential
+design</h1>
 
 
 
@@ -357,13 +357,15 @@ procedure.</p>
 <code>simdata_fast</code>, <code>analysis_fast</code>, and
 <code>simsummary_fast</code>. It generates correlated PFS and OS times
 from the Fleischer maximal-independence model, runs an event-driven
-group-sequential design with one futility analysis followed by two
+group sequential design with one futility analysis followed by two
 efficacy analyses, evaluates the power of each endpoint under the
 alternative, and estimates the correlation of the standardized log-rank
 statistics <code>Corr(Z_PFS, Z_OS)</code>. This correlation is the input
 that a closed-form evaluation of the sequential procedure would need,
 and the simulation gives the operating characteristics of the procedure
-directly.</p>
+directly. At the end, the design is simulated again with two other
+models of PFS and OS with the same medians, from
+<code>pfsos_fast()</code>.</p>
 <div id="the-fleischer-model" class="section level3">
 <h3>The Fleischer model</h3>
 <p>For a subject in group <code>g</code> the Fleischer
@@ -476,6 +478,20 @@ both PFS and OS at the same time.</p>
 <span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a>  <span class="at">d.hazard   =</span> eta,</span>
 <span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a>  <span class="at">seed       =</span> seed</span>
 <span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a>)</span></code></pre></div>
+<p><code>statediagram_fast()</code> draws the states and transitions
+that these arguments define in each group, with the hazard of each
+transition, and <code>labels</code> names the states. Death after
+progression has the hazard of death without progression, since
+<code>h12.hazard</code> is not given, which is the maximal-independence
+model.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>op <span class="ot">&lt;-</span> <span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>))</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="fu">statediagram_fast</span>(<span class="fu">list</span>(<span class="at">n =</span> <span class="fu">c</span>(n_control, n_treat),</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>                       <span class="at">h01.hazard =</span> <span class="fu">list</span>(lam_TTP_C, lam_TTP_T),</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>                       <span class="at">h02.hazard =</span> <span class="fu">list</span>(lam_OS_C, lam_OS_T),</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>                       <span class="at">d.hazard =</span> eta)) <span class="sc">|&gt;</span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>  <span class="fu">plot</span>(<span class="at">labels =</span> <span class="fu">c</span>(<span class="st">&quot;0&quot;</span> <span class="ot">=</span> <span class="st">&quot;Progression-free&quot;</span>, <span class="st">&quot;1&quot;</span> <span class="ot">=</span> <span class="st">&quot;Progressed&quot;</span>, <span class="st">&quot;2&quot;</span> <span class="ot">=</span> <span class="st">&quot;Death&quot;</span>))</span></code></pre></div>
+<p><img role="img" aria-label src="data:image/png;base64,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" alt style="display: block; margin: auto;" /></p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">par</span>(op)</span></code></pre></div>
 </div>
 <div id="primary-endpoint-analysis-pfs" class="section level2">
 <h2>Primary endpoint analysis (PFS)</h2>
@@ -489,29 +505,29 @@ design, and both endpoints are analyzed at them through the
 <code>cutoff.looks</code> argument of <code>analysis_fast</code>, whose
 <code>tte.col</code> and <code>event.col</code> name the columns of the
 endpoint analyzed.</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="co"># Per-simulation calendar cutoffs A_l (rows = simulation, columns = look),</span></span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="co"># triggered by the PFS events.</span></span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>A_mat <span class="ot">&lt;-</span> df <span class="sc">|&gt;</span></span>
-<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  <span class="fu">cutoff_fast</span>(<span class="at">event.looks =</span> d_PFS, <span class="at">tte.col =</span> <span class="st">&quot;e1_tte&quot;</span>, <span class="at">event.col =</span> <span class="st">&quot;e1_event&quot;</span>)</span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a></span>
-<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>pfs_res <span class="ot">&lt;-</span> df <span class="sc">|&gt;</span></span>
-<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>  <span class="fu">analysis_fast</span>(</span>
-<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>    <span class="at">control      =</span> <span class="dv">1</span>,</span>
-<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a>    <span class="at">cutoff.looks =</span> A_mat,</span>
-<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a>    <span class="at">stat         =</span> <span class="st">&quot;logrank&quot;</span>,</span>
-<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a>    <span class="at">side         =</span> <span class="dv">1</span>,</span>
-<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a>    <span class="at">tte.col      =</span> <span class="st">&quot;e1_tte&quot;</span>,</span>
-<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a>    <span class="at">event.col    =</span> <span class="st">&quot;e1_event&quot;</span></span>
-<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a>  )</span>
-<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a></span>
-<span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a><span class="co"># With this sample size and these event targets the looks are reached in</span></span>
-<span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a><span class="co"># essentially every simulation; warn if any target is not reached.</span></span>
-<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">all</span>(pfs_res<span class="sc">$</span>reached)) {</span>
-<span id="cb4-19"><a href="#cb4-19" tabindex="-1"></a>  <span class="fu">warning</span>(<span class="st">&quot;Some PFS event targets were not reached; increase n or lower d_PFS.&quot;</span>)</span>
-<span id="cb4-20"><a href="#cb4-20" tabindex="-1"></a>}</span>
-<span id="cb4-21"><a href="#cb4-21" tabindex="-1"></a></span>
-<span id="cb4-22"><a href="#cb4-22" tabindex="-1"></a><span class="co"># Standardized PFS log-rank statistics (natural sign: benefit is negative)</span></span>
-<span id="cb4-23"><a href="#cb4-23" tabindex="-1"></a>Z_PFS <span class="ot">&lt;-</span> <span class="fu">matrix</span>(pfs_res<span class="sc">$</span>logrank.z, <span class="at">nrow =</span> nsim, <span class="at">ncol =</span> L, <span class="at">byrow =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="co"># Per-simulation calendar cutoffs A_l (rows = simulation, columns = look),</span></span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="co"># triggered by the PFS events.</span></span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>A_mat <span class="ot">&lt;-</span> df <span class="sc">|&gt;</span></span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>  <span class="fu">cutoff_fast</span>(<span class="at">event.looks =</span> d_PFS, <span class="at">tte.col =</span> <span class="st">&quot;e1_tte&quot;</span>, <span class="at">event.col =</span> <span class="st">&quot;e1_event&quot;</span>)</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a></span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>pfs_res <span class="ot">&lt;-</span> df <span class="sc">|&gt;</span></span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>  <span class="fu">analysis_fast</span>(</span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>    <span class="at">control      =</span> <span class="dv">1</span>,</span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>    <span class="at">cutoff.looks =</span> A_mat,</span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a>    <span class="at">stat         =</span> <span class="st">&quot;logrank&quot;</span>,</span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a>    <span class="at">side         =</span> <span class="dv">1</span>,</span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a>    <span class="at">tte.col      =</span> <span class="st">&quot;e1_tte&quot;</span>,</span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a>    <span class="at">event.col    =</span> <span class="st">&quot;e1_event&quot;</span></span>
+<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a>  )</span>
+<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a></span>
+<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a><span class="co"># With this sample size and these event targets the looks are reached in</span></span>
+<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a><span class="co"># essentially every simulation; warn if any target is not reached.</span></span>
+<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">all</span>(pfs_res<span class="sc">$</span>reached)) {</span>
+<span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a>  <span class="fu">warning</span>(<span class="st">&quot;Some PFS event targets were not reached; increase n or lower d_PFS.&quot;</span>)</span>
+<span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a>}</span>
+<span id="cb6-21"><a href="#cb6-21" tabindex="-1"></a></span>
+<span id="cb6-22"><a href="#cb6-22" tabindex="-1"></a><span class="co"># Standardized PFS log-rank statistics (natural sign: benefit is negative)</span></span>
+<span id="cb6-23"><a href="#cb6-23" tabindex="-1"></a>Z_PFS <span class="ot">&lt;-</span> <span class="fu">matrix</span>(pfs_res<span class="sc">$</span>logrank.z, <span class="at">nrow =</span> nsim, <span class="at">ncol =</span> L, <span class="at">byrow =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
 <p>The same analysis is obtained with <code>event.looks = d_PFS</code>,
 which determines the cutoffs and analyzes PFS in one call; computing the
 cutoffs separately lets the OS analysis reuse them.</p>
@@ -522,47 +538,55 @@ cutoffs separately lets the OS analysis reuse them.</p>
 At each look the OS times are administratively censored at
 <code>A_l</code>, which reproduces the design rule that the OS analysis
 at a look uses the PFS-driven analysis time.</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>os_res <span class="ot">&lt;-</span> df <span class="sc">|&gt;</span></span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  <span class="fu">analysis_fast</span>(</span>
-<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>    <span class="at">control      =</span> <span class="dv">1</span>,</span>
-<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>    <span class="at">cutoff.looks =</span> A_mat,</span>
-<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>    <span class="at">stat         =</span> <span class="st">&quot;logrank&quot;</span>,</span>
-<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>    <span class="at">side         =</span> <span class="dv">1</span>,</span>
-<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>    <span class="at">tte.col      =</span> <span class="st">&quot;e2_tte&quot;</span>,</span>
-<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>    <span class="at">event.col    =</span> <span class="st">&quot;e2_event&quot;</span></span>
-<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a>  )</span>
-<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a></span>
-<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a><span class="co"># Standardized OS log-rank statistics</span></span>
-<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a>Z_OS <span class="ot">&lt;-</span> <span class="fu">matrix</span>(os_res<span class="sc">$</span>logrank.z, <span class="at">nrow =</span> nsim, <span class="at">ncol =</span> L, <span class="at">byrow =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>os_res <span class="ot">&lt;-</span> df <span class="sc">|&gt;</span></span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>  <span class="fu">analysis_fast</span>(</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>    <span class="at">control      =</span> <span class="dv">1</span>,</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>    <span class="at">cutoff.looks =</span> A_mat,</span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>    <span class="at">stat         =</span> <span class="st">&quot;logrank&quot;</span>,</span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>    <span class="at">side         =</span> <span class="dv">1</span>,</span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>    <span class="at">tte.col      =</span> <span class="st">&quot;e2_tte&quot;</span>,</span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a>    <span class="at">event.col    =</span> <span class="st">&quot;e2_event&quot;</span></span>
+<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a>  )</span>
+<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a></span>
+<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a><span class="co"># Standardized OS log-rank statistics</span></span>
+<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a>Z_OS <span class="ot">&lt;-</span> <span class="fu">matrix</span>(os_res<span class="sc">$</span>logrank.z, <span class="at">nrow =</span> nsim, <span class="at">ncol =</span> L, <span class="at">byrow =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
 <p>The mean PFS and OS event counts at each look summarize the
 information available to each endpoint. PFS reaches its event targets by
 construction, while OS, being the slower endpoint, accrues far fewer
 events at the same analysis times.</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>d_PFS_emp <span class="ot">&lt;-</span> <span class="fu">colMeans</span>(<span class="fu">matrix</span>(pfs_res<span class="sc">$</span>n.event, <span class="at">nrow =</span> nsim, <span class="at">ncol =</span> L, <span class="at">byrow =</span> <span class="cn">TRUE</span>))</span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>d_OS_emp  <span class="ot">&lt;-</span> <span class="fu">colMeans</span>(<span class="fu">matrix</span>(os_res<span class="sc">$</span>n.event,  <span class="at">nrow =</span> nsim, <span class="at">ncol =</span> L, <span class="at">byrow =</span> <span class="cn">TRUE</span>))</span>
-<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>A_mean    <span class="ot">&lt;-</span> <span class="fu">unname</span>(<span class="fu">colMeans</span>(A_mat))</span>
-<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a></span>
-<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
-<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>  <span class="at">look          =</span> <span class="fu">seq_len</span>(L),</span>
-<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>  <span class="at">d_PFS_target  =</span> d_PFS,</span>
-<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>  <span class="at">d_PFS_mean    =</span> <span class="fu">round</span>(d_PFS_emp),</span>
-<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>  <span class="at">d_OS_mean     =</span> <span class="fu">round</span>(d_OS_emp),</span>
-<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a>  <span class="at">cutoff_months =</span> <span class="fu">round</span>(A_mean, <span class="dv">1</span>)</span>
-<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a>)</span>
-<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a><span class="co">#&gt;   look d_PFS_target d_PFS_mean d_OS_mean cutoff_months</span></span>
-<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a><span class="co">#&gt; 1    1          200        200       112          15.3</span></span>
-<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a><span class="co">#&gt; 2    2          300        300       175          19.0</span></span>
-<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a><span class="co">#&gt; 3    3          400        400       250          24.0</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>d_PFS_emp <span class="ot">&lt;-</span> <span class="fu">colMeans</span>(<span class="fu">matrix</span>(pfs_res<span class="sc">$</span>n.event, <span class="at">nrow =</span> nsim, <span class="at">ncol =</span> L, <span class="at">byrow =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>d_OS_emp  <span class="ot">&lt;-</span> <span class="fu">colMeans</span>(<span class="fu">matrix</span>(os_res<span class="sc">$</span>n.event,  <span class="at">nrow =</span> nsim, <span class="at">ncol =</span> L, <span class="at">byrow =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>A_mean    <span class="ot">&lt;-</span> <span class="fu">unname</span>(<span class="fu">colMeans</span>(A_mat))</span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>  <span class="at">look          =</span> <span class="fu">seq_len</span>(L),</span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a>  <span class="at">d_PFS_target  =</span> d_PFS,</span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a>  <span class="at">d_PFS_mean    =</span> <span class="fu">round</span>(d_PFS_emp),</span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a>  <span class="at">d_OS_mean     =</span> <span class="fu">round</span>(d_OS_emp),</span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a>  <span class="at">cutoff_months =</span> <span class="fu">round</span>(A_mean, <span class="dv">1</span>)</span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a>)</span>
+<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a><span class="co">#&gt;   look d_PFS_target d_PFS_mean d_OS_mean cutoff_months</span></span>
+<span id="cb8-13"><a href="#cb8-13" tabindex="-1"></a><span class="co">#&gt; 1    1          200        200       112          15.3</span></span>
+<span id="cb8-14"><a href="#cb8-14" tabindex="-1"></a><span class="co">#&gt; 2    2          300        300       175          19.0</span></span>
+<span id="cb8-15"><a href="#cb8-15" tabindex="-1"></a><span class="co">#&gt; 3    3          400        400       250          24.0</span></span></code></pre></div>
 </div>
 <div id="efficacy-and-futility-boundaries" class="section level2">
 <h2>Efficacy and futility boundaries</h2>
-<p>Efficacy is assessed at the two later looks only. Two-look Lan-DeMets
-alpha-spending boundaries are computed with <code>gsDesign</code> at the
-information fractions implied by the event counts: the PFS information
-fractions are the exact event-target ratios, and the OS information
-fractions use the mean OS event counts. <code>gsDesign</code> reports
-its boundaries on the convention that a positive Z favors the treatment,
-so they are negated to match the natural sign of <code>logrank.z</code>,
+<p>Efficacy is assessed at the two later looks only.
+<code>gsbound_fast()</code> computes Lan-DeMets alpha-spending
+boundaries at the information fractions of the three looks implied by
+the event counts: the PFS information fractions are the exact
+event-target ratios, and the OS information fractions use the mean OS
+event counts. The spending function is given by the cumulative
+proportions of alpha spent at the looks (<code>sf.eff = &quot;user&quot;</code>):
+none at the futility-only first look, whose efficacy boundary is then
+infinite, and at the second look the proportion spent by the
+O’Brien-Fleming type function (PFS) or the Pocock type function (OS) at
+the information fraction of that look. The boundaries of the two
+efficacy looks are therefore those of a two-look design, as the last
+lines of the chunk confirm. <code>gsbound_fast()</code> reports its
+boundaries on the convention that a positive Z favors the treatment, so
+they are negated to match the natural sign of <code>logrank.z</code>,
 where treatment benefit is a negative value. The first look carries a
 non-binding futility rule on PFS, expressed as a threshold on the
 standardized statistic.</p>
@@ -572,43 +596,54 @@ a trial would use the observed counts at each analysis. This vignette
 evaluates power under the alternative only; the family-wise error rate
 of the hierarchical procedure would be checked by a further simulation
 under the null hypothesis for both endpoints (equal transition hazards
-in the two groups).</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>timing_PFS_eff <span class="ot">&lt;-</span> <span class="fu">c</span>(d_PFS[<span class="dv">2</span>] <span class="sc">/</span> d_PFS[<span class="dv">3</span>], <span class="dv">1</span>)</span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>timing_OS_eff  <span class="ot">&lt;-</span> <span class="fu">c</span>(d_OS_emp[<span class="dv">2</span>] <span class="sc">/</span> d_OS_emp[<span class="dv">3</span>], <span class="dv">1</span>)</span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a></span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>gs_PFS <span class="ot">&lt;-</span> gsDesign<span class="sc">::</span><span class="fu">gsDesign</span>(</span>
-<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">2</span>, <span class="at">test.type =</span> <span class="dv">1</span>, <span class="at">alpha =</span> alpha_total,</span>
-<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>  <span class="at">timing =</span> timing_PFS_eff, <span class="at">sfu =</span> gsDesign<span class="sc">::</span>sfLDOF</span>
-<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>)</span>
-<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a>gs_OS <span class="ot">&lt;-</span> gsDesign<span class="sc">::</span><span class="fu">gsDesign</span>(</span>
-<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">2</span>, <span class="at">test.type =</span> <span class="dv">1</span>, <span class="at">alpha =</span> alpha_total,</span>
-<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a>  <span class="at">timing =</span> timing_OS_eff, <span class="at">sfu =</span> gsDesign<span class="sc">::</span>sfLDPocock</span>
-<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a>)</span>
-<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a></span>
-<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a>b_PFS <span class="ot">&lt;-</span> gs_PFS<span class="sc">$</span>upper<span class="sc">$</span>bound      <span class="co"># positive z-boundaries (interim, final)</span></span>
-<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a>b_OS  <span class="ot">&lt;-</span> gs_OS<span class="sc">$</span>upper<span class="sc">$</span>bound</span>
-<span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a></span>
-<span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a><span class="co"># Efficacy boundaries on the natural-sign scale; NA at the futility-only look 1.</span></span>
-<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a>eff_PFS <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="sc">-</span>b_PFS[<span class="dv">1</span>], <span class="sc">-</span>b_PFS[<span class="dv">2</span>])</span>
-<span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a>eff_OS  <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="sc">-</span>b_OS[<span class="dv">1</span>],  <span class="sc">-</span>b_OS[<span class="dv">2</span>])</span>
-<span id="cb7-19"><a href="#cb7-19" tabindex="-1"></a></span>
-<span id="cb7-20"><a href="#cb7-20" tabindex="-1"></a><span class="co"># Non-binding PFS futility at look 1: stop if the observed PFS hazard ratio is at</span></span>
-<span id="cb7-21"><a href="#cb7-21" tabindex="-1"></a><span class="co"># or above futility_HR. On the natural-sign scale this is logrank.z at or above</span></span>
-<span id="cb7-22"><a href="#cb7-22" tabindex="-1"></a><span class="co"># log(futility_HR) * sqrt(r * d) / (1 + r).</span></span>
-<span id="cb7-23"><a href="#cb7-23" tabindex="-1"></a>futility_HR <span class="ot">&lt;-</span> <span class="fl">1.0</span></span>
-<span id="cb7-24"><a href="#cb7-24" tabindex="-1"></a>fut1 <span class="ot">&lt;-</span> <span class="fu">log</span>(futility_HR) <span class="sc">*</span> <span class="fu">sqrt</span>(r_alloc <span class="sc">*</span> d_PFS[<span class="dv">1</span>]) <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">+</span> r_alloc)</span>
-<span id="cb7-25"><a href="#cb7-25" tabindex="-1"></a>fut_PFS <span class="ot">&lt;-</span> <span class="fu">c</span>(fut1, <span class="cn">NA</span>, <span class="cn">NA</span>)</span>
-<span id="cb7-26"><a href="#cb7-26" tabindex="-1"></a></span>
-<span id="cb7-27"><a href="#cb7-27" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
-<span id="cb7-28"><a href="#cb7-28" tabindex="-1"></a>  <span class="at">look        =</span> <span class="fu">seq_len</span>(L),</span>
-<span id="cb7-29"><a href="#cb7-29" tabindex="-1"></a>  <span class="at">PFS_efficacy =</span> <span class="fu">round</span>(eff_PFS, <span class="dv">3</span>),</span>
-<span id="cb7-30"><a href="#cb7-30" tabindex="-1"></a>  <span class="at">PFS_futility =</span> <span class="fu">round</span>(fut_PFS, <span class="dv">3</span>),</span>
-<span id="cb7-31"><a href="#cb7-31" tabindex="-1"></a>  <span class="at">OS_efficacy  =</span> <span class="fu">round</span>(eff_OS, <span class="dv">3</span>)</span>
-<span id="cb7-32"><a href="#cb7-32" tabindex="-1"></a>)</span>
-<span id="cb7-33"><a href="#cb7-33" tabindex="-1"></a><span class="co">#&gt;   look PFS_efficacy PFS_futility OS_efficacy</span></span>
-<span id="cb7-34"><a href="#cb7-34" tabindex="-1"></a><span class="co">#&gt; 1    1           NA            0          NA</span></span>
-<span id="cb7-35"><a href="#cb7-35" tabindex="-1"></a><span class="co">#&gt; 2    2       -2.340           NA      -2.060</span></span>
-<span id="cb7-36"><a href="#cb7-36" tabindex="-1"></a><span class="co">#&gt; 3    3       -2.012           NA      -2.252</span></span></code></pre></div>
+in the two groups), as in the vignette <em>Graphical multiple
+testing</em>.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>t_PFS <span class="ot">&lt;-</span> d_PFS <span class="sc">/</span> d_PFS[L]</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>t_OS  <span class="ot">&lt;-</span> d_OS_emp <span class="sc">/</span> d_OS_emp[L]</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="co"># Cumulative proportions of alpha spent at the three looks: none at the</span></span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a><span class="co"># futility-only look 1, then the spending function at the second look.</span></span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>prop_PFS <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fu">gsspend_fast</span>(t_PFS[<span class="dv">2</span>], <span class="at">alpha =</span> alpha_total, <span class="at">type =</span> <span class="st">&quot;OF&quot;</span>),</span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a>              alpha_total) <span class="sc">/</span> alpha_total</span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>prop_OS  <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fu">gsspend_fast</span>(t_OS[<span class="dv">2</span>], <span class="at">alpha =</span> alpha_total, <span class="at">type =</span> <span class="st">&quot;Pocock&quot;</span>),</span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a>              alpha_total) <span class="sc">/</span> alpha_total</span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a></span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a>bnd_PFS <span class="ot">&lt;-</span> <span class="fu">gsbound_fast</span>(t_PFS, <span class="at">alpha =</span> alpha_total, <span class="at">sf.eff =</span> <span class="st">&quot;user&quot;</span>,</span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a>                        <span class="at">param.eff =</span> prop_PFS)</span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a>bnd_OS  <span class="ot">&lt;-</span> <span class="fu">gsbound_fast</span>(t_OS, <span class="at">alpha =</span> alpha_total, <span class="at">sf.eff =</span> <span class="st">&quot;user&quot;</span>,</span>
+<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a>                        <span class="at">param.eff =</span> prop_OS)</span>
+<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a></span>
+<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a><span class="co"># Efficacy boundaries on the natural-sign scale; NA at the futility-only look 1.</span></span>
+<span id="cb9-17"><a href="#cb9-17" tabindex="-1"></a>eff_PFS <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(<span class="fu">is.finite</span>(bnd_PFS<span class="sc">$</span>upper), <span class="sc">-</span>bnd_PFS<span class="sc">$</span>upper, <span class="cn">NA</span>)</span>
+<span id="cb9-18"><a href="#cb9-18" tabindex="-1"></a>eff_OS  <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(<span class="fu">is.finite</span>(bnd_OS<span class="sc">$</span>upper), <span class="sc">-</span>bnd_OS<span class="sc">$</span>upper, <span class="cn">NA</span>)</span>
+<span id="cb9-19"><a href="#cb9-19" tabindex="-1"></a></span>
+<span id="cb9-20"><a href="#cb9-20" tabindex="-1"></a><span class="co"># Non-binding PFS futility at look 1: stop if the observed PFS hazard ratio is at</span></span>
+<span id="cb9-21"><a href="#cb9-21" tabindex="-1"></a><span class="co"># or above futility_HR. On the natural-sign scale this is logrank.z at or above</span></span>
+<span id="cb9-22"><a href="#cb9-22" tabindex="-1"></a><span class="co"># log(futility_HR) * sqrt(r * d) / (1 + r).</span></span>
+<span id="cb9-23"><a href="#cb9-23" tabindex="-1"></a>futility_HR <span class="ot">&lt;-</span> <span class="fl">1.0</span></span>
+<span id="cb9-24"><a href="#cb9-24" tabindex="-1"></a>fut1 <span class="ot">&lt;-</span> <span class="fu">log</span>(futility_HR) <span class="sc">*</span> <span class="fu">sqrt</span>(r_alloc <span class="sc">*</span> d_PFS[<span class="dv">1</span>]) <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">+</span> r_alloc)</span>
+<span id="cb9-25"><a href="#cb9-25" tabindex="-1"></a>fut_PFS <span class="ot">&lt;-</span> <span class="fu">c</span>(fut1, <span class="cn">NA</span>, <span class="cn">NA</span>)</span>
+<span id="cb9-26"><a href="#cb9-26" tabindex="-1"></a></span>
+<span id="cb9-27"><a href="#cb9-27" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="cb9-28"><a href="#cb9-28" tabindex="-1"></a>  <span class="at">look        =</span> <span class="fu">seq_len</span>(L),</span>
+<span id="cb9-29"><a href="#cb9-29" tabindex="-1"></a>  <span class="at">PFS_efficacy =</span> <span class="fu">round</span>(eff_PFS, <span class="dv">3</span>),</span>
+<span id="cb9-30"><a href="#cb9-30" tabindex="-1"></a>  <span class="at">PFS_futility =</span> <span class="fu">round</span>(fut_PFS, <span class="dv">3</span>),</span>
+<span id="cb9-31"><a href="#cb9-31" tabindex="-1"></a>  <span class="at">OS_efficacy  =</span> <span class="fu">round</span>(eff_OS, <span class="dv">3</span>)</span>
+<span id="cb9-32"><a href="#cb9-32" tabindex="-1"></a>)</span>
+<span id="cb9-33"><a href="#cb9-33" tabindex="-1"></a><span class="co">#&gt;   look PFS_efficacy PFS_futility OS_efficacy</span></span>
+<span id="cb9-34"><a href="#cb9-34" tabindex="-1"></a><span class="co">#&gt; 1    1           NA            0          NA</span></span>
+<span id="cb9-35"><a href="#cb9-35" tabindex="-1"></a><span class="co">#&gt; 2    2       -2.340           NA      -2.060</span></span>
+<span id="cb9-36"><a href="#cb9-36" tabindex="-1"></a><span class="co">#&gt; 3    3       -2.012           NA      -2.252</span></span>
+<span id="cb9-37"><a href="#cb9-37" tabindex="-1"></a></span>
+<span id="cb9-38"><a href="#cb9-38" tabindex="-1"></a><span class="co"># The efficacy boundaries of looks 2 and 3 are those of two-look designs</span></span>
+<span id="cb9-39"><a href="#cb9-39" tabindex="-1"></a><span class="fu">c</span>(<span class="at">PFS =</span> <span class="fu">max</span>(<span class="fu">abs</span>(bnd_PFS<span class="sc">$</span>upper[<span class="dv">2</span><span class="sc">:</span><span class="dv">3</span>] <span class="sc">-</span></span>
+<span id="cb9-40"><a href="#cb9-40" tabindex="-1"></a>                <span class="fu">gsbound_fast</span>(<span class="fu">c</span>(t_PFS[<span class="dv">2</span>], <span class="dv">1</span>), <span class="at">alpha =</span> alpha_total,</span>
+<span id="cb9-41"><a href="#cb9-41" tabindex="-1"></a>                             <span class="at">sf.eff =</span> <span class="st">&quot;OF&quot;</span>)<span class="sc">$</span>upper)),</span>
+<span id="cb9-42"><a href="#cb9-42" tabindex="-1"></a>  <span class="at">OS  =</span> <span class="fu">max</span>(<span class="fu">abs</span>(bnd_OS<span class="sc">$</span>upper[<span class="dv">2</span><span class="sc">:</span><span class="dv">3</span>] <span class="sc">-</span></span>
+<span id="cb9-43"><a href="#cb9-43" tabindex="-1"></a>                <span class="fu">gsbound_fast</span>(<span class="fu">c</span>(t_OS[<span class="dv">2</span>], <span class="dv">1</span>), <span class="at">alpha =</span> alpha_total,</span>
+<span id="cb9-44"><a href="#cb9-44" tabindex="-1"></a>                             <span class="at">sf.eff =</span> <span class="st">&quot;Pocock&quot;</span>)<span class="sc">$</span>upper)))</span>
+<span id="cb9-45"><a href="#cb9-45" tabindex="-1"></a><span class="co">#&gt;          PFS           OS </span></span>
+<span id="cb9-46"><a href="#cb9-46" tabindex="-1"></a><span class="co">#&gt; 1.776357e-15 0.000000e+00</span></span></code></pre></div>
 </div>
 <div id="operating-characteristics" class="section level2">
 <h2>Operating characteristics</h2>
@@ -620,74 +655,74 @@ when the statistic is at or below the efficacy boundary and for futility
 when it is at or above the futility boundary. For OS the efficacy
 boundary is applied alone. The <code>cum.reject</code> value on the
 overall row is the power of that endpoint considered on its own.</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>oc_PFS <span class="ot">&lt;-</span> pfs_res <span class="sc">|&gt;</span></span>
-<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>  <span class="fu">simsummary_fast</span>(</span>
-<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>    <span class="at">eff.col  =</span> <span class="st">&quot;logrank.z&quot;</span>, <span class="at">efficacy =</span> eff_PFS,</span>
-<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>    <span class="at">fut.col  =</span> <span class="st">&quot;logrank.z&quot;</span>, <span class="at">futility =</span> fut_PFS,</span>
-<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>    <span class="at">direction =</span> <span class="st">&quot;lower&quot;</span></span>
-<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>  )</span>
-<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a>oc_PFS</span>
-<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a><span class="co">#&gt; Group-Sequential Operating Characteristics (simsummary_fast)</span></span>
-<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a><span class="co">#&gt;   Simulations: 5000</span></span>
-<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a><span class="co">#&gt;   Boundaries: efficacy on &#39;logrank.z&#39; (direction = lower), futility on &#39;logrank.z&#39;</span></span>
-<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a><span class="co">#&gt; Stopping Boundaries: Look by Look</span></span>
-<span id="cb8-13"><a href="#cb8-13" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Events (s) Sample (n) Efficacy Bound Futility Bound</span></span>
-<span id="cb8-14"><a href="#cb8-14" tabindex="-1"></a><span class="co">#&gt;     1        0.50      200.0      490.9             NA         0.0000</span></span>
-<span id="cb8-15"><a href="#cb8-15" tabindex="-1"></a><span class="co">#&gt;     2        0.75      300.0      599.9        -2.3397             NA</span></span>
-<span id="cb8-16"><a href="#cb8-16" tabindex="-1"></a><span class="co">#&gt;     3        1.00      400.0      600.0        -2.0118             NA</span></span>
-<span id="cb8-17"><a href="#cb8-17" tabindex="-1"></a><span class="co">#&gt;  Cum. Cross. Eff.</span></span>
-<span id="cb8-18"><a href="#cb8-18" tabindex="-1"></a><span class="co">#&gt;            0.0000</span></span>
-<span id="cb8-19"><a href="#cb8-19" tabindex="-1"></a><span class="co">#&gt;            0.8668</span></span>
-<span id="cb8-20"><a href="#cb8-20" tabindex="-1"></a><span class="co">#&gt;            0.9766</span></span>
-<span id="cb8-21"><a href="#cb8-21" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb8-22"><a href="#cb8-22" tabindex="-1"></a><span class="co">#&gt; Events, Sample Size, Dropouts, Pipeline and Analysis Times: Look by Look</span></span>
-<span id="cb8-23"><a href="#cb8-23" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Sample (n) Events (s) Dropouts (d) Pipeline Analysis Time</span></span>
-<span id="cb8-24"><a href="#cb8-24" tabindex="-1"></a><span class="co">#&gt;     1        0.50      490.9      200.0         18.4    272.4         15.26</span></span>
-<span id="cb8-25"><a href="#cb8-25" tabindex="-1"></a><span class="co">#&gt;     2        0.75      599.9      300.0         27.8    272.1         18.97</span></span>
-<span id="cb8-26"><a href="#cb8-26" tabindex="-1"></a><span class="co">#&gt;     3        1.00      600.0      400.0         37.3    162.7         24.01</span></span>
-<span id="cb8-27"><a href="#cb8-27" tabindex="-1"></a><span class="co">#&gt;  Cross. Eff. Cross. Fut.</span></span>
-<span id="cb8-28"><a href="#cb8-28" tabindex="-1"></a><span class="co">#&gt;       0.0000      0.0030</span></span>
-<span id="cb8-29"><a href="#cb8-29" tabindex="-1"></a><span class="co">#&gt;       0.8668      0.0000</span></span>
-<span id="cb8-30"><a href="#cb8-30" tabindex="-1"></a><span class="co">#&gt;       0.1098      0.0000</span></span>
-<span id="cb8-31"><a href="#cb8-31" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb8-32"><a href="#cb8-32" tabindex="-1"></a><span class="co">#&gt; Overall</span></span>
-<span id="cb8-33"><a href="#cb8-33" tabindex="-1"></a><span class="co">#&gt;   Rejection rate (efficacy):      0.9766</span></span>
-<span id="cb8-34"><a href="#cb8-34" tabindex="-1"></a><span class="co">#&gt;   Futility-stop rate:             0.0030</span></span>
-<span id="cb8-35"><a href="#cb8-35" tabindex="-1"></a><span class="co">#&gt;   Expected events at stop:        312.7</span></span>
-<span id="cb8-36"><a href="#cb8-36" tabindex="-1"></a><span class="co">#&gt;   Expected sample size at stop:   599.6</span></span>
-<span id="cb8-37"><a href="#cb8-37" tabindex="-1"></a><span class="co">#&gt;   Expected analysis time at stop: 19.60</span></span></code></pre></div>
-<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>oc_OS <span class="ot">&lt;-</span> os_res <span class="sc">|&gt;</span></span>
-<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>  <span class="fu">simsummary_fast</span>(</span>
-<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>    <span class="at">eff.col =</span> <span class="st">&quot;logrank.z&quot;</span>, <span class="at">efficacy =</span> eff_OS,</span>
-<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>    <span class="at">direction =</span> <span class="st">&quot;lower&quot;</span></span>
-<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>  )</span>
-<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>oc_OS</span>
-<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a><span class="co">#&gt; Group-Sequential Operating Characteristics (simsummary_fast)</span></span>
-<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a><span class="co">#&gt;   Simulations: 5000</span></span>
-<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a><span class="co">#&gt;   Boundaries: efficacy on &#39;logrank.z&#39; (direction = lower)</span></span>
-<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a><span class="co">#&gt; Stopping Boundaries: Look by Look</span></span>
-<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Events (s) Sample (n) Efficacy Bound Cum. Cross. Eff.</span></span>
-<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a><span class="co">#&gt;     1        0.45      111.7      490.9             NA           0.0000</span></span>
-<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a><span class="co">#&gt;     2        0.70      174.7      599.9        -2.0599           0.3376</span></span>
-<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a><span class="co">#&gt;     3        1.00      250.4      600.0        -2.2516           0.4604</span></span>
-<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb9-17"><a href="#cb9-17" tabindex="-1"></a><span class="co">#&gt; Events, Sample Size, Dropouts, Pipeline and Analysis Times: Look by Look</span></span>
-<span id="cb9-18"><a href="#cb9-18" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Sample (n) Events (s) Dropouts (d) Pipeline Analysis Time</span></span>
-<span id="cb9-19"><a href="#cb9-19" tabindex="-1"></a><span class="co">#&gt;     1        0.45      490.9      111.7         22.4    356.8         15.26</span></span>
-<span id="cb9-20"><a href="#cb9-20" tabindex="-1"></a><span class="co">#&gt;     2        0.70      599.9      174.7         35.1    390.1         18.97</span></span>
-<span id="cb9-21"><a href="#cb9-21" tabindex="-1"></a><span class="co">#&gt;     3        1.00      600.0      250.4         50.2    299.4         24.01</span></span>
-<span id="cb9-22"><a href="#cb9-22" tabindex="-1"></a><span class="co">#&gt;  Cross. Eff.</span></span>
-<span id="cb9-23"><a href="#cb9-23" tabindex="-1"></a><span class="co">#&gt;       0.0000</span></span>
-<span id="cb9-24"><a href="#cb9-24" tabindex="-1"></a><span class="co">#&gt;       0.3376</span></span>
-<span id="cb9-25"><a href="#cb9-25" tabindex="-1"></a><span class="co">#&gt;       0.1228</span></span>
-<span id="cb9-26"><a href="#cb9-26" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb9-27"><a href="#cb9-27" tabindex="-1"></a><span class="co">#&gt; Overall</span></span>
-<span id="cb9-28"><a href="#cb9-28" tabindex="-1"></a><span class="co">#&gt;   Rejection rate (efficacy):      0.4604</span></span>
-<span id="cb9-29"><a href="#cb9-29" tabindex="-1"></a><span class="co">#&gt;   Expected events at stop:        224.7</span></span>
-<span id="cb9-30"><a href="#cb9-30" tabindex="-1"></a><span class="co">#&gt;   Expected sample size at stop:   600.0</span></span>
-<span id="cb9-31"><a href="#cb9-31" tabindex="-1"></a><span class="co">#&gt;   Expected analysis time at stop: 22.29</span></span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>oc_PFS <span class="ot">&lt;-</span> pfs_res <span class="sc">|&gt;</span></span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>  <span class="fu">simsummary_fast</span>(</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>    <span class="at">eff.col  =</span> <span class="st">&quot;logrank.z&quot;</span>, <span class="at">efficacy =</span> eff_PFS,</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>    <span class="at">fut.col  =</span> <span class="st">&quot;logrank.z&quot;</span>, <span class="at">futility =</span> fut_PFS,</span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>    <span class="at">direction =</span> <span class="st">&quot;lower&quot;</span></span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>  )</span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>oc_PFS</span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a><span class="co">#&gt; Group-Sequential Operating Characteristics (simsummary_fast)</span></span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a><span class="co">#&gt;   Simulations: 5000</span></span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a><span class="co">#&gt;   Boundaries: efficacy on &#39;logrank.z&#39; (direction = lower), futility on &#39;logrank.z&#39;</span></span>
+<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a><span class="co">#&gt; Stopping Boundaries: Look by Look</span></span>
+<span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Events (s) Sample (n) Efficacy Bound Futility Bound</span></span>
+<span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a><span class="co">#&gt;     1        0.50      200.0      490.9             NA         0.0000</span></span>
+<span id="cb10-15"><a href="#cb10-15" tabindex="-1"></a><span class="co">#&gt;     2        0.75      300.0      599.9        -2.3397             NA</span></span>
+<span id="cb10-16"><a href="#cb10-16" tabindex="-1"></a><span class="co">#&gt;     3        1.00      400.0      600.0        -2.0118             NA</span></span>
+<span id="cb10-17"><a href="#cb10-17" tabindex="-1"></a><span class="co">#&gt;  Cum. Cross. Eff.</span></span>
+<span id="cb10-18"><a href="#cb10-18" tabindex="-1"></a><span class="co">#&gt;            0.0000</span></span>
+<span id="cb10-19"><a href="#cb10-19" tabindex="-1"></a><span class="co">#&gt;            0.8668</span></span>
+<span id="cb10-20"><a href="#cb10-20" tabindex="-1"></a><span class="co">#&gt;            0.9766</span></span>
+<span id="cb10-21"><a href="#cb10-21" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb10-22"><a href="#cb10-22" tabindex="-1"></a><span class="co">#&gt; Events, Sample Size, Dropouts, Pipeline and Analysis Times: Look by Look</span></span>
+<span id="cb10-23"><a href="#cb10-23" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Sample (n) Events (s) Dropouts (d) Pipeline Analysis Time</span></span>
+<span id="cb10-24"><a href="#cb10-24" tabindex="-1"></a><span class="co">#&gt;     1        0.50      490.9      200.0         18.4    272.4         15.26</span></span>
+<span id="cb10-25"><a href="#cb10-25" tabindex="-1"></a><span class="co">#&gt;     2        0.75      599.9      300.0         27.8    272.1         18.97</span></span>
+<span id="cb10-26"><a href="#cb10-26" tabindex="-1"></a><span class="co">#&gt;     3        1.00      600.0      400.0         37.3    162.7         24.01</span></span>
+<span id="cb10-27"><a href="#cb10-27" tabindex="-1"></a><span class="co">#&gt;  Cross. Eff. Cross. Fut.</span></span>
+<span id="cb10-28"><a href="#cb10-28" tabindex="-1"></a><span class="co">#&gt;       0.0000      0.0030</span></span>
+<span id="cb10-29"><a href="#cb10-29" tabindex="-1"></a><span class="co">#&gt;       0.8668      0.0000</span></span>
+<span id="cb10-30"><a href="#cb10-30" tabindex="-1"></a><span class="co">#&gt;       0.1098      0.0000</span></span>
+<span id="cb10-31"><a href="#cb10-31" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb10-32"><a href="#cb10-32" tabindex="-1"></a><span class="co">#&gt; Overall</span></span>
+<span id="cb10-33"><a href="#cb10-33" tabindex="-1"></a><span class="co">#&gt;   Rejection rate (efficacy):      0.9766</span></span>
+<span id="cb10-34"><a href="#cb10-34" tabindex="-1"></a><span class="co">#&gt;   Futility-stop rate:             0.0030</span></span>
+<span id="cb10-35"><a href="#cb10-35" tabindex="-1"></a><span class="co">#&gt;   Expected events at stop:        312.7</span></span>
+<span id="cb10-36"><a href="#cb10-36" tabindex="-1"></a><span class="co">#&gt;   Expected sample size at stop:   599.6</span></span>
+<span id="cb10-37"><a href="#cb10-37" tabindex="-1"></a><span class="co">#&gt;   Expected analysis time at stop: 19.60</span></span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>oc_OS <span class="ot">&lt;-</span> os_res <span class="sc">|&gt;</span></span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>  <span class="fu">simsummary_fast</span>(</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>    <span class="at">eff.col =</span> <span class="st">&quot;logrank.z&quot;</span>, <span class="at">efficacy =</span> eff_OS,</span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>    <span class="at">direction =</span> <span class="st">&quot;lower&quot;</span></span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a>  )</span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a>oc_OS</span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a><span class="co">#&gt; Group-Sequential Operating Characteristics (simsummary_fast)</span></span>
+<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a><span class="co">#&gt;   Simulations: 5000</span></span>
+<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a><span class="co">#&gt;   Boundaries: efficacy on &#39;logrank.z&#39; (direction = lower)</span></span>
+<span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a><span class="co">#&gt; Stopping Boundaries: Look by Look</span></span>
+<span id="cb11-12"><a href="#cb11-12" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Events (s) Sample (n) Efficacy Bound Cum. Cross. Eff.</span></span>
+<span id="cb11-13"><a href="#cb11-13" tabindex="-1"></a><span class="co">#&gt;     1        0.45      111.7      490.9             NA           0.0000</span></span>
+<span id="cb11-14"><a href="#cb11-14" tabindex="-1"></a><span class="co">#&gt;     2        0.70      174.7      599.9        -2.0599           0.3376</span></span>
+<span id="cb11-15"><a href="#cb11-15" tabindex="-1"></a><span class="co">#&gt;     3        1.00      250.4      600.0        -2.2516           0.4604</span></span>
+<span id="cb11-16"><a href="#cb11-16" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb11-17"><a href="#cb11-17" tabindex="-1"></a><span class="co">#&gt; Events, Sample Size, Dropouts, Pipeline and Analysis Times: Look by Look</span></span>
+<span id="cb11-18"><a href="#cb11-18" tabindex="-1"></a><span class="co">#&gt;  Look Info. Frac. Sample (n) Events (s) Dropouts (d) Pipeline Analysis Time</span></span>
+<span id="cb11-19"><a href="#cb11-19" tabindex="-1"></a><span class="co">#&gt;     1        0.45      490.9      111.7         22.4    356.8         15.26</span></span>
+<span id="cb11-20"><a href="#cb11-20" tabindex="-1"></a><span class="co">#&gt;     2        0.70      599.9      174.7         35.1    390.1         18.97</span></span>
+<span id="cb11-21"><a href="#cb11-21" tabindex="-1"></a><span class="co">#&gt;     3        1.00      600.0      250.4         50.2    299.4         24.01</span></span>
+<span id="cb11-22"><a href="#cb11-22" tabindex="-1"></a><span class="co">#&gt;  Cross. Eff.</span></span>
+<span id="cb11-23"><a href="#cb11-23" tabindex="-1"></a><span class="co">#&gt;       0.0000</span></span>
+<span id="cb11-24"><a href="#cb11-24" tabindex="-1"></a><span class="co">#&gt;       0.3376</span></span>
+<span id="cb11-25"><a href="#cb11-25" tabindex="-1"></a><span class="co">#&gt;       0.1228</span></span>
+<span id="cb11-26"><a href="#cb11-26" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb11-27"><a href="#cb11-27" tabindex="-1"></a><span class="co">#&gt; Overall</span></span>
+<span id="cb11-28"><a href="#cb11-28" tabindex="-1"></a><span class="co">#&gt;   Rejection rate (efficacy):      0.4604</span></span>
+<span id="cb11-29"><a href="#cb11-29" tabindex="-1"></a><span class="co">#&gt;   Expected events at stop:        224.7</span></span>
+<span id="cb11-30"><a href="#cb11-30" tabindex="-1"></a><span class="co">#&gt;   Expected sample size at stop:   600.0</span></span>
+<span id="cb11-31"><a href="#cb11-31" tabindex="-1"></a><span class="co">#&gt;   Expected analysis time at stop: 22.29</span></span></code></pre></div>
 <p>Under the alternative the PFS futility rule rarely stops the trial,
 which is the intended behavior: a futility look is meant to protect
 against continuing an ineffective treatment, not to interrupt a
@@ -698,65 +733,112 @@ genuinely effective one.</p>
 and OS may be claimed only at the same look as, or a later look than,
 the PFS claim. After a PFS claim the trial continues to the later looks
 for OS, and OS is claimed at the first look, from the PFS claim onward,
-at which its statistic crosses the OS boundary of that look (Glimm,
-Maurer, and Bretz, 2010). An OS crossing before the PFS claim therefore
-does not prevent an OS claim at a later look. The per-simulation PFS
-rejection looks are recovered from the boundary-crossing logic, and the
-power of the hierarchical procedure for OS, which is also the
-probability of declaring both endpoints, follows from the OS crossings
-at the looks after the PFS claim.</p>
-<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="co"># First efficacy-crossing look for a matrix of statistics, honouring an optional</span></span>
-<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a><span class="co"># futility rule that stops the trial without a rejection.</span></span>
-<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>reject_look <span class="ot">&lt;-</span> <span class="cf">function</span>(Z, efficacy, <span class="at">futility =</span> <span class="cn">NULL</span>) {</span>
-<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>  nl   <span class="ot">&lt;-</span> <span class="fu">ncol</span>(Z)</span>
-<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>  ns   <span class="ot">&lt;-</span> <span class="fu">nrow</span>(Z)</span>
-<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>  stop_flag <span class="ot">&lt;-</span> <span class="fu">logical</span>(ns)</span>
-<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>  out  <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="cn">NA_integer_</span>, ns)</span>
-<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>  <span class="cf">for</span> (l <span class="cf">in</span> <span class="fu">seq_len</span>(nl)) {</span>
-<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a>    active <span class="ot">&lt;-</span> <span class="sc">!</span>stop_flag</span>
-<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a>    <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.na</span>(efficacy[l])) {</span>
-<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a>      hit <span class="ot">&lt;-</span> active <span class="sc">&amp;</span> <span class="sc">!</span><span class="fu">is.na</span>(Z[, l]) <span class="sc">&amp;</span> Z[, l] <span class="sc">&lt;=</span> efficacy[l]</span>
-<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a>      out[hit] <span class="ot">&lt;-</span> l</span>
-<span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a>      stop_flag[hit] <span class="ot">&lt;-</span> <span class="cn">TRUE</span></span>
-<span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a>    }</span>
-<span id="cb10-15"><a href="#cb10-15" tabindex="-1"></a>    <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.null</span>(futility) <span class="sc">&amp;&amp;</span> <span class="sc">!</span><span class="fu">is.na</span>(futility[l])) {</span>
-<span id="cb10-16"><a href="#cb10-16" tabindex="-1"></a>      fut_hit <span class="ot">&lt;-</span> <span class="sc">!</span>stop_flag <span class="sc">&amp;</span> active <span class="sc">&amp;</span> <span class="sc">!</span><span class="fu">is.na</span>(Z[, l]) <span class="sc">&amp;</span> Z[, l] <span class="sc">&gt;=</span> futility[l]</span>
-<span id="cb10-17"><a href="#cb10-17" tabindex="-1"></a>      stop_flag[fut_hit] <span class="ot">&lt;-</span> <span class="cn">TRUE</span></span>
-<span id="cb10-18"><a href="#cb10-18" tabindex="-1"></a>    }</span>
-<span id="cb10-19"><a href="#cb10-19" tabindex="-1"></a>  }</span>
-<span id="cb10-20"><a href="#cb10-20" tabindex="-1"></a>  out</span>
-<span id="cb10-21"><a href="#cb10-21" tabindex="-1"></a>}</span>
-<span id="cb10-22"><a href="#cb10-22" tabindex="-1"></a></span>
-<span id="cb10-23"><a href="#cb10-23" tabindex="-1"></a>pfs_look <span class="ot">&lt;-</span> <span class="fu">reject_look</span>(Z_PFS, eff_PFS, fut_PFS)</span>
-<span id="cb10-24"><a href="#cb10-24" tabindex="-1"></a>os_look  <span class="ot">&lt;-</span> <span class="fu">reject_look</span>(Z_OS,  eff_OS)</span>
-<span id="cb10-25"><a href="#cb10-25" tabindex="-1"></a></span>
-<span id="cb10-26"><a href="#cb10-26" tabindex="-1"></a>pfs_reject <span class="ot">&lt;-</span> <span class="sc">!</span><span class="fu">is.na</span>(pfs_look)</span>
-<span id="cb10-27"><a href="#cb10-27" tabindex="-1"></a>os_reject  <span class="ot">&lt;-</span> <span class="sc">!</span><span class="fu">is.na</span>(os_look)</span>
-<span id="cb10-28"><a href="#cb10-28" tabindex="-1"></a></span>
-<span id="cb10-29"><a href="#cb10-29" tabindex="-1"></a><span class="co"># Hierarchical testing: OS is claimed at look l when PFS has been claimed at</span></span>
-<span id="cb10-30"><a href="#cb10-30" tabindex="-1"></a><span class="co"># look l or earlier and the OS statistic crosses its look-l boundary.</span></span>
-<span id="cb10-31"><a href="#cb10-31" tabindex="-1"></a>os_cross <span class="ot">&lt;-</span> Z_OS <span class="sc">&lt;=</span> <span class="fu">matrix</span>(eff_OS, <span class="at">nrow =</span> nsim, <span class="at">ncol =</span> L, <span class="at">byrow =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb10-32"><a href="#cb10-32" tabindex="-1"></a>os_cross[<span class="fu">is.na</span>(os_cross)] <span class="ot">&lt;-</span> <span class="cn">FALSE</span></span>
-<span id="cb10-33"><a href="#cb10-33" tabindex="-1"></a>hier_reject <span class="ot">&lt;-</span> <span class="fu">Reduce</span>(<span class="st">`</span><span class="at">|</span><span class="st">`</span>, <span class="fu">lapply</span>(<span class="fu">seq_len</span>(L), <span class="cf">function</span>(l) {</span>
-<span id="cb10-34"><a href="#cb10-34" tabindex="-1"></a>  pfs_reject <span class="sc">&amp;</span> pfs_look <span class="sc">&lt;=</span> l <span class="sc">&amp;</span> os_cross[, l]</span>
-<span id="cb10-35"><a href="#cb10-35" tabindex="-1"></a>}))</span>
-<span id="cb10-36"><a href="#cb10-36" tabindex="-1"></a></span>
-<span id="cb10-37"><a href="#cb10-37" tabindex="-1"></a>power_table <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb10-38"><a href="#cb10-38" tabindex="-1"></a>  <span class="at">quantity =</span> <span class="fu">c</span>(<span class="st">&quot;PFS power (marginal)&quot;</span>,</span>
-<span id="cb10-39"><a href="#cb10-39" tabindex="-1"></a>               <span class="st">&quot;OS power (marginal)&quot;</span>,</span>
-<span id="cb10-40"><a href="#cb10-40" tabindex="-1"></a>               <span class="st">&quot;OS power within the hierarchical procedure&quot;</span>),</span>
-<span id="cb10-41"><a href="#cb10-41" tabindex="-1"></a>  <span class="at">value =</span> <span class="fu">round</span>(<span class="fu">c</span>(<span class="fu">mean</span>(pfs_reject), <span class="fu">mean</span>(os_reject), <span class="fu">mean</span>(hier_reject)), <span class="dv">3</span>)</span>
-<span id="cb10-42"><a href="#cb10-42" tabindex="-1"></a>)</span>
-<span id="cb10-43"><a href="#cb10-43" tabindex="-1"></a>power_table</span>
-<span id="cb10-44"><a href="#cb10-44" tabindex="-1"></a><span class="co">#&gt;                                     quantity value</span></span>
-<span id="cb10-45"><a href="#cb10-45" tabindex="-1"></a><span class="co">#&gt; 1                       PFS power (marginal) 0.977</span></span>
-<span id="cb10-46"><a href="#cb10-46" tabindex="-1"></a><span class="co">#&gt; 2                        OS power (marginal) 0.460</span></span>
-<span id="cb10-47"><a href="#cb10-47" tabindex="-1"></a><span class="co">#&gt; 3 OS power within the hierarchical procedure 0.458</span></span></code></pre></div>
+at which its statistic crosses the OS boundary of that look, which is
+the overall hierarchical strategy of Glimm, Maurer, and Bretz (2010). An
+OS crossing before the PFS claim therefore does not prevent an OS claim
+at a later look. The per-simulation PFS rejection looks are recovered
+from the boundary-crossing logic, and the power of the hierarchical
+procedure for OS, which is also the probability of declaring both
+endpoints, follows from the OS crossings at the looks after the PFS
+claim.</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="co"># First efficacy-crossing look for a matrix of statistics, honouring an optional</span></span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a><span class="co"># futility rule that stops the trial without a rejection.</span></span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>reject_look <span class="ot">&lt;-</span> <span class="cf">function</span>(Z, efficacy, <span class="at">futility =</span> <span class="cn">NULL</span>) {</span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>  nl   <span class="ot">&lt;-</span> <span class="fu">ncol</span>(Z)</span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>  ns   <span class="ot">&lt;-</span> <span class="fu">nrow</span>(Z)</span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a>  stop_flag <span class="ot">&lt;-</span> <span class="fu">logical</span>(ns)</span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a>  out  <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="cn">NA_integer_</span>, ns)</span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a>  <span class="cf">for</span> (l <span class="cf">in</span> <span class="fu">seq_len</span>(nl)) {</span>
+<span id="cb12-9"><a href="#cb12-9" tabindex="-1"></a>    active <span class="ot">&lt;-</span> <span class="sc">!</span>stop_flag</span>
+<span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a>    <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.na</span>(efficacy[l])) {</span>
+<span id="cb12-11"><a href="#cb12-11" tabindex="-1"></a>      hit <span class="ot">&lt;-</span> active <span class="sc">&amp;</span> <span class="sc">!</span><span class="fu">is.na</span>(Z[, l]) <span class="sc">&amp;</span> Z[, l] <span class="sc">&lt;=</span> efficacy[l]</span>
+<span id="cb12-12"><a href="#cb12-12" tabindex="-1"></a>      out[hit] <span class="ot">&lt;-</span> l</span>
+<span id="cb12-13"><a href="#cb12-13" tabindex="-1"></a>      stop_flag[hit] <span class="ot">&lt;-</span> <span class="cn">TRUE</span></span>
+<span id="cb12-14"><a href="#cb12-14" tabindex="-1"></a>    }</span>
+<span id="cb12-15"><a href="#cb12-15" tabindex="-1"></a>    <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.null</span>(futility) <span class="sc">&amp;&amp;</span> <span class="sc">!</span><span class="fu">is.na</span>(futility[l])) {</span>
+<span id="cb12-16"><a href="#cb12-16" tabindex="-1"></a>      fut_hit <span class="ot">&lt;-</span> <span class="sc">!</span>stop_flag <span class="sc">&amp;</span> active <span class="sc">&amp;</span> <span class="sc">!</span><span class="fu">is.na</span>(Z[, l]) <span class="sc">&amp;</span> Z[, l] <span class="sc">&gt;=</span> futility[l]</span>
+<span id="cb12-17"><a href="#cb12-17" tabindex="-1"></a>      stop_flag[fut_hit] <span class="ot">&lt;-</span> <span class="cn">TRUE</span></span>
+<span id="cb12-18"><a href="#cb12-18" tabindex="-1"></a>    }</span>
+<span id="cb12-19"><a href="#cb12-19" tabindex="-1"></a>  }</span>
+<span id="cb12-20"><a href="#cb12-20" tabindex="-1"></a>  out</span>
+<span id="cb12-21"><a href="#cb12-21" tabindex="-1"></a>}</span>
+<span id="cb12-22"><a href="#cb12-22" tabindex="-1"></a></span>
+<span id="cb12-23"><a href="#cb12-23" tabindex="-1"></a>pfs_look <span class="ot">&lt;-</span> <span class="fu">reject_look</span>(Z_PFS, eff_PFS, fut_PFS)</span>
+<span id="cb12-24"><a href="#cb12-24" tabindex="-1"></a>os_look  <span class="ot">&lt;-</span> <span class="fu">reject_look</span>(Z_OS,  eff_OS)</span>
+<span id="cb12-25"><a href="#cb12-25" tabindex="-1"></a></span>
+<span id="cb12-26"><a href="#cb12-26" tabindex="-1"></a>pfs_reject <span class="ot">&lt;-</span> <span class="sc">!</span><span class="fu">is.na</span>(pfs_look)</span>
+<span id="cb12-27"><a href="#cb12-27" tabindex="-1"></a>os_reject  <span class="ot">&lt;-</span> <span class="sc">!</span><span class="fu">is.na</span>(os_look)</span>
+<span id="cb12-28"><a href="#cb12-28" tabindex="-1"></a></span>
+<span id="cb12-29"><a href="#cb12-29" tabindex="-1"></a><span class="co"># Hierarchical testing: OS is claimed at look l when PFS has been claimed at</span></span>
+<span id="cb12-30"><a href="#cb12-30" tabindex="-1"></a><span class="co"># look l or earlier and the OS statistic crosses its look-l boundary.</span></span>
+<span id="cb12-31"><a href="#cb12-31" tabindex="-1"></a>os_cross <span class="ot">&lt;-</span> Z_OS <span class="sc">&lt;=</span> <span class="fu">matrix</span>(eff_OS, <span class="at">nrow =</span> nsim, <span class="at">ncol =</span> L, <span class="at">byrow =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb12-32"><a href="#cb12-32" tabindex="-1"></a>os_cross[<span class="fu">is.na</span>(os_cross)] <span class="ot">&lt;-</span> <span class="cn">FALSE</span></span>
+<span id="cb12-33"><a href="#cb12-33" tabindex="-1"></a>hier_reject <span class="ot">&lt;-</span> <span class="fu">Reduce</span>(<span class="st">`</span><span class="at">|</span><span class="st">`</span>, <span class="fu">lapply</span>(<span class="fu">seq_len</span>(L), <span class="cf">function</span>(l) {</span>
+<span id="cb12-34"><a href="#cb12-34" tabindex="-1"></a>  pfs_reject <span class="sc">&amp;</span> pfs_look <span class="sc">&lt;=</span> l <span class="sc">&amp;</span> os_cross[, l]</span>
+<span id="cb12-35"><a href="#cb12-35" tabindex="-1"></a>}))</span>
+<span id="cb12-36"><a href="#cb12-36" tabindex="-1"></a></span>
+<span id="cb12-37"><a href="#cb12-37" tabindex="-1"></a>power_table <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb12-38"><a href="#cb12-38" tabindex="-1"></a>  <span class="at">quantity =</span> <span class="fu">c</span>(<span class="st">&quot;PFS power (marginal)&quot;</span>,</span>
+<span id="cb12-39"><a href="#cb12-39" tabindex="-1"></a>               <span class="st">&quot;OS power (marginal)&quot;</span>,</span>
+<span id="cb12-40"><a href="#cb12-40" tabindex="-1"></a>               <span class="st">&quot;OS power within the hierarchical procedure&quot;</span>),</span>
+<span id="cb12-41"><a href="#cb12-41" tabindex="-1"></a>  <span class="at">value =</span> <span class="fu">round</span>(<span class="fu">c</span>(<span class="fu">mean</span>(pfs_reject), <span class="fu">mean</span>(os_reject), <span class="fu">mean</span>(hier_reject)), <span class="dv">3</span>)</span>
+<span id="cb12-42"><a href="#cb12-42" tabindex="-1"></a>)</span>
+<span id="cb12-43"><a href="#cb12-43" tabindex="-1"></a>power_table</span>
+<span id="cb12-44"><a href="#cb12-44" tabindex="-1"></a><span class="co">#&gt;                                     quantity value</span></span>
+<span id="cb12-45"><a href="#cb12-45" tabindex="-1"></a><span class="co">#&gt; 1                       PFS power (marginal) 0.977</span></span>
+<span id="cb12-46"><a href="#cb12-46" tabindex="-1"></a><span class="co">#&gt; 2                        OS power (marginal) 0.460</span></span>
+<span id="cb12-47"><a href="#cb12-47" tabindex="-1"></a><span class="co">#&gt; 3 OS power within the hierarchical procedure 0.458</span></span></code></pre></div>
 <p>The marginal OS power is the probability of crossing the OS efficacy
 boundary ignoring the gatekeeping, and the hierarchical OS power is the
 probability of claiming OS within the procedure, which is also the
 probability of claiming both endpoints. The latter cannot exceed the PFS
 power, since OS is reachable only through a PFS rejection.</p>
+</div>
+<div id="the-procedure-as-a-graph" class="section level3">
+<h3>The procedure as a graph</h3>
+<p>The fixed sequence is the graphical procedure of Bretz et al. (2009)
+in which PFS has the whole level and passes it on to OS when it is
+rejected. <code>graph_fast()</code> defines the graph, and
+<code>plot()</code> draws it with the local levels of the
+hypotheses.</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>g_seq <span class="ot">&lt;-</span> <span class="fu">graph_fast</span>(<span class="fu">c</span>(<span class="at">PFS =</span> <span class="dv">1</span>, <span class="at">OS =</span> <span class="dv">0</span>), <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">0</span>), <span class="dv">2</span>))</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>g_seq <span class="sc">|&gt;</span> <span class="fu">plot</span>(<span class="at">alpha =</span> alpha_total)</span></code></pre></div>
+<p><img role="img" aria-label src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAkAAAAGACAMAAAByRC0tAAAAn1BMVEUAAAAAADoAAGYAOjoAOmYAOpAAZrY6AAA6ADo6AGY6OgA6Ojo6OmY6OpA6ZrY6kLY6kNtAQEBmAABmADpmOgBmZgBmZmZmkJBmkLZmkNtmtrZmtttmtv+QOgCQkGaQtpCQ27aQ2/+2ZgC2kDq2kGa225C229u22/+2/7a2///bkDrbkJDbtmbb/7bb////tmb/25D/27b//7b//9v///825+vLAAAACXBIWXMAAA7DAAAOwwHHb6hkAAAMxElEQVR4nO2dDXvbthVGmWS203VpZafrukVeZ3Vf0VpLtfX/f9sAfkikRdkiXxDApc55nkYSS+ECLw9BUFLaYgcgUKTuANgGgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUACgUDCgkDFEal7lJDjMNKmkfexOBVQBsHF5+Sgk6aR81F4K5SLUujNwSZKI9djcN45dSHz0JnDTJJGnvkPCWL2Cg0aYPQwckx/qBKzVij3MPLLfkwCs1Uo/zCyS35kh+apkIEwMstdGPr8FDIRRlapi8Oel0JGwsgo8wBDzmg0ImbCyCfyID2ZyyRkJ4xsAg/VkVkoZCiMXOIO149cRiRgKYxM4g7ZjUyGNB5TYWSRduCZ1vZVzFgYOWQdvg85jGok1sLIIOopupDBsMZhLoz0SU8zx6Yf1yjshZE86Kk6kHxgYzAYRuqcJ6ufemBjmK7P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" alt style="display: block; margin: auto;" /></p>
+<p><code>graphtest_fast()</code> applies the graph to every simulated
+trial, with group sequential tests of each hypothesis at its current
+level (Maurer and Bretz, 2013). The spending functions, the information
+fractions, and the futility rule are those above; the futility bound is
+given on the scale on which a large value favors the treatment.</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>gt_seq <span class="ot">&lt;-</span> <span class="fu">graphtest_fast</span>(</span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">PFS =</span> pfs_res, <span class="at">OS =</span> os_res), g_seq, <span class="at">alpha =</span> alpha_total,</span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a>  <span class="at">sf.eff =</span> <span class="st">&quot;user&quot;</span>, <span class="at">param.eff =</span> <span class="fu">list</span>(prop_PFS, prop_OS),</span>
+<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a>  <span class="at">info.frac =</span> <span class="fu">list</span>(t_PFS, t_OS),</span>
+<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a>  <span class="at">futility =</span> <span class="fu">list</span>(<span class="at">hypothesis =</span> <span class="st">&quot;PFS&quot;</span>, <span class="at">bound =</span> <span class="fu">c</span>(<span class="sc">-</span>fut1, <span class="cn">NA</span>))</span>
+<span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a>)</span>
+<span id="cb14-7"><a href="#cb14-7" tabindex="-1"></a>gt_seq<span class="sc">$</span>summary</span>
+<span id="cb14-8"><a href="#cb14-8" tabindex="-1"></a><span class="co">#&gt;   quantity probability           se</span></span>
+<span id="cb14-9"><a href="#cb14-9" tabindex="-1"></a><span class="co">#&gt; 1      PFS      0.9766 0.0021378700</span></span>
+<span id="cb14-10"><a href="#cb14-10" tabindex="-1"></a><span class="co">#&gt; 2       OS      0.4584 0.0070465515</span></span>
+<span id="cb14-11"><a href="#cb14-11" tabindex="-1"></a><span class="co">#&gt; 3      any      0.9766 0.0021378700</span></span>
+<span id="cb14-12"><a href="#cb14-12" tabindex="-1"></a><span class="co">#&gt; 4      all      0.4584 0.0070465515</span></span>
+<span id="cb14-13"><a href="#cb14-13" tabindex="-1"></a><span class="co">#&gt; 5 futility      0.0030 0.0007734339</span></span>
+<span id="cb14-14"><a href="#cb14-14" tabindex="-1"></a></span>
+<span id="cb14-15"><a href="#cb14-15" tabindex="-1"></a><span class="co"># Trial-by-trial agreement with the hand-written rule above</span></span>
+<span id="cb14-16"><a href="#cb14-16" tabindex="-1"></a>dec <span class="ot">&lt;-</span> gt_seq<span class="sc">$</span>decisions[<span class="fu">order</span>(gt_seq<span class="sc">$</span>decisions<span class="sc">$</span>sim), ]</span>
+<span id="cb14-17"><a href="#cb14-17" tabindex="-1"></a>gt_pfs <span class="ot">&lt;-</span> dec<span class="sc">$</span>rejected[dec<span class="sc">$</span>hypothesis <span class="sc">==</span> <span class="st">&quot;PFS&quot;</span>] <span class="sc">%in%</span> <span class="cn">TRUE</span></span>
+<span id="cb14-18"><a href="#cb14-18" tabindex="-1"></a>gt_os  <span class="ot">&lt;-</span> dec<span class="sc">$</span>rejected[dec<span class="sc">$</span>hypothesis <span class="sc">==</span> <span class="st">&quot;OS&quot;</span>] <span class="sc">%in%</span> <span class="cn">TRUE</span></span>
+<span id="cb14-19"><a href="#cb14-19" tabindex="-1"></a>gt_pfs_look <span class="ot">&lt;-</span> dec<span class="sc">$</span>look[dec<span class="sc">$</span>hypothesis <span class="sc">==</span> <span class="st">&quot;PFS&quot;</span>]</span>
+<span id="cb14-20"><a href="#cb14-20" tabindex="-1"></a>n_differ <span class="ot">&lt;-</span> <span class="fu">sum</span>(gt_pfs <span class="sc">!=</span> pfs_reject <span class="sc">|</span> gt_os <span class="sc">!=</span> hier_reject)</span>
+<span id="cb14-21"><a href="#cb14-21" tabindex="-1"></a>n_look_differ <span class="ot">&lt;-</span> <span class="fu">sum</span>(gt_pfs <span class="sc">&amp;</span> pfs_reject <span class="sc">&amp;</span> gt_pfs_look <span class="sc">!=</span> pfs_look, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb14-22"><a href="#cb14-22" tabindex="-1"></a><span class="fu">c</span>(<span class="at">trials_differing =</span> n_differ, <span class="at">PFS_looks_differing =</span> n_look_differ)</span>
+<span id="cb14-23"><a href="#cb14-23" tabindex="-1"></a><span class="co">#&gt;    trials_differing PFS_looks_differing </span></span>
+<span id="cb14-24"><a href="#cb14-24" tabindex="-1"></a><span class="co">#&gt;                   0                   0</span></span></code></pre></div>
+<p>The rejections of <code>graphtest_fast()</code> differ from those of
+the hand-written rule in 0 of the 5,000 simulated trials, and the looks
+of the PFS rejections in 0. <code>plot()</code> of the result draws the
+graph with the probability of rejecting each hypothesis.</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="fu">plot</span>(gt_seq)</span></code></pre></div>
+<p><img role="img" aria-label src="data:image/png;base64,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" alt style="display: block; margin: auto;" /></p>
 </div>
 </div>
 <div id="correlation-of-the-log-rank-statistics" class="section level2">
@@ -768,79 +850,164 @@ full empirical correlation matrix of
 <code>Z = (Z_PFS_1, Z_PFS_2, Z_PFS_3, Z_OS_1, Z_OS_2, Z_OS_3)</code>
 summarizes both the within-endpoint correlation across looks and the
 cross-endpoint correlation.</p>
-<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>Zc <span class="ot">&lt;-</span> <span class="fu">cbind</span>(Z_PFS, Z_OS)</span>
-<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="fu">colnames</span>(Zc) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fu">paste0</span>(<span class="st">&quot;PFS_&quot;</span>, <span class="fu">seq_len</span>(L)), <span class="fu">paste0</span>(<span class="st">&quot;OS_&quot;</span>, <span class="fu">seq_len</span>(L)))</span>
-<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>cor_mat <span class="ot">&lt;-</span> <span class="fu">cor</span>(Zc, <span class="at">use =</span> <span class="st">&quot;pairwise.complete.obs&quot;</span>)</span>
-<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a><span class="fu">round</span>(cor_mat, <span class="dv">3</span>)</span>
-<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a><span class="co">#&gt;       PFS_1 PFS_2 PFS_3  OS_1  OS_2  OS_3</span></span>
-<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a><span class="co">#&gt; PFS_1 1.000 0.815 0.708 0.614 0.486 0.411</span></span>
-<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a><span class="co">#&gt; PFS_2 0.815 1.000 0.866 0.505 0.601 0.500</span></span>
-<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a><span class="co">#&gt; PFS_3 0.708 0.866 1.000 0.429 0.511 0.572</span></span>
-<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a><span class="co">#&gt; OS_1  0.614 0.505 0.429 1.000 0.803 0.677</span></span>
-<span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a><span class="co">#&gt; OS_2  0.486 0.601 0.511 0.803 1.000 0.835</span></span>
-<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a><span class="co">#&gt; OS_3  0.411 0.500 0.572 0.677 0.835 1.000</span></span></code></pre></div>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a>Zc <span class="ot">&lt;-</span> <span class="fu">cbind</span>(Z_PFS, Z_OS)</span>
+<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a><span class="fu">colnames</span>(Zc) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fu">paste0</span>(<span class="st">&quot;PFS_&quot;</span>, <span class="fu">seq_len</span>(L)), <span class="fu">paste0</span>(<span class="st">&quot;OS_&quot;</span>, <span class="fu">seq_len</span>(L)))</span>
+<span id="cb16-3"><a href="#cb16-3" tabindex="-1"></a>cor_mat <span class="ot">&lt;-</span> <span class="fu">cor</span>(Zc, <span class="at">use =</span> <span class="st">&quot;pairwise.complete.obs&quot;</span>)</span>
+<span id="cb16-4"><a href="#cb16-4" tabindex="-1"></a><span class="fu">round</span>(cor_mat, <span class="dv">3</span>)</span>
+<span id="cb16-5"><a href="#cb16-5" tabindex="-1"></a><span class="co">#&gt;       PFS_1 PFS_2 PFS_3  OS_1  OS_2  OS_3</span></span>
+<span id="cb16-6"><a href="#cb16-6" tabindex="-1"></a><span class="co">#&gt; PFS_1 1.000 0.815 0.708 0.614 0.486 0.411</span></span>
+<span id="cb16-7"><a href="#cb16-7" tabindex="-1"></a><span class="co">#&gt; PFS_2 0.815 1.000 0.866 0.505 0.601 0.500</span></span>
+<span id="cb16-8"><a href="#cb16-8" tabindex="-1"></a><span class="co">#&gt; PFS_3 0.708 0.866 1.000 0.429 0.511 0.572</span></span>
+<span id="cb16-9"><a href="#cb16-9" tabindex="-1"></a><span class="co">#&gt; OS_1  0.614 0.505 0.429 1.000 0.803 0.677</span></span>
+<span id="cb16-10"><a href="#cb16-10" tabindex="-1"></a><span class="co">#&gt; OS_2  0.486 0.601 0.511 0.803 1.000 0.835</span></span>
+<span id="cb16-11"><a href="#cb16-11" tabindex="-1"></a><span class="co">#&gt; OS_3  0.411 0.500 0.572 0.677 0.835 1.000</span></span></code></pre></div>
 <p>The cross-endpoint correlation at matching looks is the diagonal of
 the PFS-by-OS block.</p>
-<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>cross_block <span class="ot">&lt;-</span> cor_mat[<span class="fu">paste0</span>(<span class="st">&quot;PFS_&quot;</span>, <span class="fu">seq_len</span>(L)), <span class="fu">paste0</span>(<span class="st">&quot;OS_&quot;</span>, <span class="fu">seq_len</span>(L)),</span>
-<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>                       drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
-<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
-<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>  <span class="at">look =</span> <span class="fu">seq_len</span>(L),</span>
-<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>  <span class="at">cor_PFS_OS =</span> <span class="fu">round</span>(<span class="fu">diag</span>(cross_block), <span class="dv">3</span>)</span>
-<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a>)</span>
-<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a><span class="co">#&gt;   look cor_PFS_OS</span></span>
-<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a><span class="co">#&gt; 1    1      0.614</span></span>
-<span id="cb12-9"><a href="#cb12-9" tabindex="-1"></a><span class="co">#&gt; 2    2      0.601</span></span>
-<span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a><span class="co">#&gt; 3    3      0.572</span></span></code></pre></div>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a>cross_block <span class="ot">&lt;-</span> cor_mat[<span class="fu">paste0</span>(<span class="st">&quot;PFS_&quot;</span>, <span class="fu">seq_len</span>(L)), <span class="fu">paste0</span>(<span class="st">&quot;OS_&quot;</span>, <span class="fu">seq_len</span>(L)),</span>
+<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a>                       drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
+<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a>  <span class="at">look =</span> <span class="fu">seq_len</span>(L),</span>
+<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a>  <span class="at">cor_PFS_OS =</span> <span class="fu">round</span>(<span class="fu">diag</span>(cross_block), <span class="dv">3</span>)</span>
+<span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a>)</span>
+<span id="cb17-7"><a href="#cb17-7" tabindex="-1"></a><span class="co">#&gt;   look cor_PFS_OS</span></span>
+<span id="cb17-8"><a href="#cb17-8" tabindex="-1"></a><span class="co">#&gt; 1    1      0.614</span></span>
+<span id="cb17-9"><a href="#cb17-9" tabindex="-1"></a><span class="co">#&gt; 2    2      0.601</span></span>
+<span id="cb17-10"><a href="#cb17-10" tabindex="-1"></a><span class="co">#&gt; 3    3      0.572</span></span></code></pre></div>
 <p>The within-endpoint correlation across looks follows the canonical
-group-sequential form, in which the correlation between two looks of the
+group sequential form, in which the correlation between two looks of the
 same endpoint is the square root of the ratio of their event counts,
 <code>sqrt(d_min / d_max)</code>. The empirical values reproduce this
 closed form, with the PFS event counts equal to the exact targets and
 the OS event counts taken from the simulation.</p>
-<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>pairs_idx <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>), <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">3</span>), <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">3</span>))</span>
-<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a></span>
-<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>within_tab <span class="ot">&lt;-</span> <span class="cf">function</span>(Zmat, d_counts, tag) {</span>
-<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>  emp <span class="ot">&lt;-</span> <span class="fu">apply</span>(pairs_idx, <span class="dv">1</span>, <span class="cf">function</span>(p) {</span>
-<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a>    stats<span class="sc">::</span><span class="fu">cor</span>(Zmat[, p[<span class="dv">1</span>]], Zmat[, p[<span class="dv">2</span>]], <span class="at">use =</span> <span class="st">&quot;complete.obs&quot;</span>)</span>
-<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a>  })</span>
-<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a>  theo <span class="ot">&lt;-</span> <span class="fu">apply</span>(pairs_idx, <span class="dv">1</span>, <span class="cf">function</span>(p) {</span>
-<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a>    <span class="fu">sqrt</span>(<span class="fu">min</span>(d_counts[p]) <span class="sc">/</span> <span class="fu">max</span>(d_counts[p]))</span>
-<span id="cb13-9"><a href="#cb13-9" tabindex="-1"></a>  })</span>
-<span id="cb13-10"><a href="#cb13-10" tabindex="-1"></a>  <span class="fu">data.frame</span>(</span>
-<span id="cb13-11"><a href="#cb13-11" tabindex="-1"></a>    <span class="at">endpoint   =</span> tag,</span>
-<span id="cb13-12"><a href="#cb13-12" tabindex="-1"></a>    <span class="at">look_pair  =</span> <span class="fu">paste0</span>(pairs_idx[, <span class="dv">1</span>], <span class="st">&quot;-&quot;</span>, pairs_idx[, <span class="dv">2</span>]),</span>
-<span id="cb13-13"><a href="#cb13-13" tabindex="-1"></a>    <span class="at">empirical  =</span> <span class="fu">round</span>(emp, <span class="dv">3</span>),</span>
-<span id="cb13-14"><a href="#cb13-14" tabindex="-1"></a>    <span class="at">closed_form =</span> <span class="fu">round</span>(theo, <span class="dv">3</span>)</span>
-<span id="cb13-15"><a href="#cb13-15" tabindex="-1"></a>  )</span>
-<span id="cb13-16"><a href="#cb13-16" tabindex="-1"></a>}</span>
-<span id="cb13-17"><a href="#cb13-17" tabindex="-1"></a></span>
-<span id="cb13-18"><a href="#cb13-18" tabindex="-1"></a><span class="fu">rbind</span>(</span>
-<span id="cb13-19"><a href="#cb13-19" tabindex="-1"></a>  <span class="fu">within_tab</span>(Z_PFS, d_PFS,    <span class="st">&quot;PFS&quot;</span>),</span>
-<span id="cb13-20"><a href="#cb13-20" tabindex="-1"></a>  <span class="fu">within_tab</span>(Z_OS,  d_OS_emp, <span class="st">&quot;OS&quot;</span>)</span>
-<span id="cb13-21"><a href="#cb13-21" tabindex="-1"></a>)</span>
-<span id="cb13-22"><a href="#cb13-22" tabindex="-1"></a><span class="co">#&gt;   endpoint look_pair empirical closed_form</span></span>
-<span id="cb13-23"><a href="#cb13-23" tabindex="-1"></a><span class="co">#&gt; 1      PFS       1-2     0.815       0.816</span></span>
-<span id="cb13-24"><a href="#cb13-24" tabindex="-1"></a><span class="co">#&gt; 2      PFS       1-3     0.708       0.707</span></span>
-<span id="cb13-25"><a href="#cb13-25" tabindex="-1"></a><span class="co">#&gt; 3      PFS       2-3     0.866       0.866</span></span>
-<span id="cb13-26"><a href="#cb13-26" tabindex="-1"></a><span class="co">#&gt; 4       OS       1-2     0.803       0.800</span></span>
-<span id="cb13-27"><a href="#cb13-27" tabindex="-1"></a><span class="co">#&gt; 5       OS       1-3     0.677       0.668</span></span>
-<span id="cb13-28"><a href="#cb13-28" tabindex="-1"></a><span class="co">#&gt; 6       OS       2-3     0.835       0.835</span></span></code></pre></div>
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a>pairs_idx <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>), <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">3</span>), <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">3</span>))</span>
+<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a></span>
+<span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a>within_tab <span class="ot">&lt;-</span> <span class="cf">function</span>(Zmat, d_counts, tag) {</span>
+<span id="cb18-4"><a href="#cb18-4" tabindex="-1"></a>  emp <span class="ot">&lt;-</span> <span class="fu">apply</span>(pairs_idx, <span class="dv">1</span>, <span class="cf">function</span>(p) {</span>
+<span id="cb18-5"><a href="#cb18-5" tabindex="-1"></a>    stats<span class="sc">::</span><span class="fu">cor</span>(Zmat[, p[<span class="dv">1</span>]], Zmat[, p[<span class="dv">2</span>]], <span class="at">use =</span> <span class="st">&quot;complete.obs&quot;</span>)</span>
+<span id="cb18-6"><a href="#cb18-6" tabindex="-1"></a>  })</span>
+<span id="cb18-7"><a href="#cb18-7" tabindex="-1"></a>  theo <span class="ot">&lt;-</span> <span class="fu">apply</span>(pairs_idx, <span class="dv">1</span>, <span class="cf">function</span>(p) {</span>
+<span id="cb18-8"><a href="#cb18-8" tabindex="-1"></a>    <span class="fu">sqrt</span>(<span class="fu">min</span>(d_counts[p]) <span class="sc">/</span> <span class="fu">max</span>(d_counts[p]))</span>
+<span id="cb18-9"><a href="#cb18-9" tabindex="-1"></a>  })</span>
+<span id="cb18-10"><a href="#cb18-10" tabindex="-1"></a>  <span class="fu">data.frame</span>(</span>
+<span id="cb18-11"><a href="#cb18-11" tabindex="-1"></a>    <span class="at">endpoint   =</span> tag,</span>
+<span id="cb18-12"><a href="#cb18-12" tabindex="-1"></a>    <span class="at">look_pair  =</span> <span class="fu">paste0</span>(pairs_idx[, <span class="dv">1</span>], <span class="st">&quot;-&quot;</span>, pairs_idx[, <span class="dv">2</span>]),</span>
+<span id="cb18-13"><a href="#cb18-13" tabindex="-1"></a>    <span class="at">empirical  =</span> <span class="fu">round</span>(emp, <span class="dv">3</span>),</span>
+<span id="cb18-14"><a href="#cb18-14" tabindex="-1"></a>    <span class="at">closed_form =</span> <span class="fu">round</span>(theo, <span class="dv">3</span>)</span>
+<span id="cb18-15"><a href="#cb18-15" tabindex="-1"></a>  )</span>
+<span id="cb18-16"><a href="#cb18-16" tabindex="-1"></a>}</span>
+<span id="cb18-17"><a href="#cb18-17" tabindex="-1"></a></span>
+<span id="cb18-18"><a href="#cb18-18" tabindex="-1"></a><span class="fu">rbind</span>(</span>
+<span id="cb18-19"><a href="#cb18-19" tabindex="-1"></a>  <span class="fu">within_tab</span>(Z_PFS, d_PFS,    <span class="st">&quot;PFS&quot;</span>),</span>
+<span id="cb18-20"><a href="#cb18-20" tabindex="-1"></a>  <span class="fu">within_tab</span>(Z_OS,  d_OS_emp, <span class="st">&quot;OS&quot;</span>)</span>
+<span id="cb18-21"><a href="#cb18-21" tabindex="-1"></a>)</span>
+<span id="cb18-22"><a href="#cb18-22" tabindex="-1"></a><span class="co">#&gt;   endpoint look_pair empirical closed_form</span></span>
+<span id="cb18-23"><a href="#cb18-23" tabindex="-1"></a><span class="co">#&gt; 1      PFS       1-2     0.815       0.816</span></span>
+<span id="cb18-24"><a href="#cb18-24" tabindex="-1"></a><span class="co">#&gt; 2      PFS       1-3     0.708       0.707</span></span>
+<span id="cb18-25"><a href="#cb18-25" tabindex="-1"></a><span class="co">#&gt; 3      PFS       2-3     0.866       0.866</span></span>
+<span id="cb18-26"><a href="#cb18-26" tabindex="-1"></a><span class="co">#&gt; 4       OS       1-2     0.803       0.800</span></span>
+<span id="cb18-27"><a href="#cb18-27" tabindex="-1"></a><span class="co">#&gt; 5       OS       1-3     0.677       0.668</span></span>
+<span id="cb18-28"><a href="#cb18-28" tabindex="-1"></a><span class="co">#&gt; 6       OS       2-3     0.835       0.835</span></span></code></pre></div>
 <p>A scatter of the two final-look statistics shows the positive
 association directly. Each point is one simulated trial; the cloud is
 tilted, reflecting the shared OS component.</p>
-<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a><span class="fu">plot</span>(</span>
-<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>  Z_PFS[, L], Z_OS[, L],</span>
-<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a>  <span class="at">pch =</span> <span class="dv">16</span>, <span class="at">col =</span> grDevices<span class="sc">::</span><span class="fu">adjustcolor</span>(<span class="st">&quot;steelblue&quot;</span>, <span class="at">alpha.f =</span> <span class="fl">0.25</span>),</span>
-<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a>  <span class="at">xlab =</span> <span class="fu">expression</span>(Z[PFS]), <span class="at">ylab =</span> <span class="fu">expression</span>(Z[OS]),</span>
-<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a>  <span class="at">main =</span> <span class="st">&quot;Final-look log-rank statistics&quot;</span></span>
-<span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a>)</span>
-<span id="cb14-7"><a href="#cb14-7" tabindex="-1"></a><span class="fu">abline</span>(<span class="at">h =</span> <span class="dv">0</span>, <span class="at">v =</span> <span class="dv">0</span>, <span class="at">col =</span> <span class="st">&quot;grey70&quot;</span>, <span class="at">lty =</span> <span class="dv">3</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a><span class="fu">plot</span>(</span>
+<span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a>  Z_PFS[, L], Z_OS[, L],</span>
+<span id="cb19-3"><a href="#cb19-3" tabindex="-1"></a>  <span class="at">pch =</span> <span class="dv">16</span>, <span class="at">col =</span> grDevices<span class="sc">::</span><span class="fu">adjustcolor</span>(<span class="st">&quot;steelblue&quot;</span>, <span class="at">alpha.f =</span> <span class="fl">0.25</span>),</span>
+<span id="cb19-4"><a href="#cb19-4" tabindex="-1"></a>  <span class="at">xlab =</span> <span class="fu">expression</span>(Z[PFS]), <span class="at">ylab =</span> <span class="fu">expression</span>(Z[OS]),</span>
+<span id="cb19-5"><a href="#cb19-5" tabindex="-1"></a>  <span class="at">main =</span> <span class="st">&quot;Final-look log-rank statistics&quot;</span></span>
+<span id="cb19-6"><a href="#cb19-6" tabindex="-1"></a>)</span>
+<span id="cb19-7"><a href="#cb19-7" tabindex="-1"></a><span class="fu">abline</span>(<span class="at">h =</span> <span class="dv">0</span>, <span class="at">v =</span> <span class="dv">0</span>, <span class="at">col =</span> <span class="st">&quot;grey70&quot;</span>, <span class="at">lty =</span> <span class="dv">3</span>)</span></code></pre></div>
 <div class="figure" style="text-align: center">
 <img role="img" aria-label="Standardized log-rank statistics at the final look." src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAnAAAAGTCAMAAACf9d8gAAAA+VBMVEUAAAAAADoAAGYAOjoAOmYAOpAAZpAAZrY6AAA6ADo6AGY6OgA6OmY6OpA6ZpA6ZrY6kLY6kNtHg7VIg7VJhLVKhbVLhrZNh7dQibhTi7lYjrtekr5mAABmADpmAGZmOgBmOjpmZgBmkJBmkLZmkNtmmMFmtttmtv9xn8WAqcuQOgCQOjqQZgCQZjqQkGaQkLaQtpCQttuQtv+Q29uQ2/+UttOuyN6zs7O2ZgC2Zjq2ZpC2kDq2kGa2tma229u22/+2/7a2/9u2///R4OzbkDrbkGbbtmbbtpDb25Db27bb29vb/9vb////tmb/25D/27b//7b//9v////cXj6NAAAACXBIWXMAAA7DAAAOwwHHb6hkAAAgAElEQVR4nO19i4LjVnJda72KFNtrR028Mck6iREBivNwIkDjPFaOMLHjRDM7w///mNQ5VffiAgT7yQbJ7nukmekGARAEDutddW/2EREb4ubcFxDxthAJF7EpIuEiNkUkXMSmiISL2BSRcBGbIhIuYlNEwkVsiki4iE0RCRexKSLhIjZFJFzEpoiEi9gUkXARmyISLmJTRMJFbIpIuIhNEQkXsSki4SI2RSRcxKaIhIvYFJFwEZsiEi5iU0TCRWyKSLiITREJF7EpIuEiNkUkXMSmiISL2BSRcBGbIhIuYlNEwkVsitdDuA83ht/88uWHm69/PbJb8Npdu+337+VE68c9FYszzi/rv/1yuOHwPde3XhMi4Y5hU8L98feLl7jh4D3Xt14VXiXh7trtMgl38NL6vnfJyCvBayLcVz/aj0oO2fBf/+7m5rfc+o+/Fyr++Y+rhPvHv7q5+ZN/qxunn/lwP7+7+c3Px3b+wrMHJJB3/M+/xwH+3WYXsTjjfv+//+zm5qu/+Bmv6BfFH6cb/pe+52I327r/B9n8J/9udp4rwKsmnAKbP/ofDwln+3Fr8PN71c3upIc7yxac8s9Cwulr07vNLmJxRveaHG6Em44LqbXczQj3Xjd/F57nCvCaCGf4fiLcb3/G399hwz/7df/pW/1xTjjZqjvLowt/fs9HK2c7trPQ45tfv7y/mRHu65/3/zd4t/AilmcUWffNr/t/cC/9El6l3/D1r2u7yTXIu/+LX/8o4vKXcIfLx+sm3Pfk0Dd8/Z/+hyiebw4JZyrxvYqQ2c//OniIx3aGigwI59hk7za7iMUZZeNv/2A/e73sjpuodbBbeCUf/uIPs/NcPl414aC88P0XuvwHfe0bLzVEGP0//OgIiL3Dn1VlefWnx63t/F6FDFSp0+rTu80u4vCMNzODMTxuotbBbrMrWZzn8vGaCHfoNLhnjWfy2//0T+9WCKdcoIL8PvzZbCTvmX45tvMh4YJ3OyRc4Ov+8fdqsv2XiUn+uECWrexGwn2zcp7Lx9sgnNpFn9cId5eE+/q/L2y4h0m44N2WhAvPKPjjf/wzpSCZFB4XEG6521LChTtcPt4G4T46S2rFabjDhgOR7tt5bsPxEoJ3WxBudkY779/4c4XHzQg33y28ko9//rez81w+3gbh6Fz+8YdVp+EOL9VxYH3nNS/VSTj3bgeEC85IPxP60F3rwXF8z4PdvJf6l7Tvvg93uHy8DcKpXX2zSri74nDB3g+Lw3kbbt1pmEutv5tCdB8twOaPcxtk35XdgjjcN7PzXD7eBuHo//32bz/M86yz5MFf67bpZ9VZquDWd0am4Xc/vz8gXPBuh4Sbzqi5gps//9lO9dufg+O44Q/6novd/hBmGv56fp7Lx+sh3Lnw/jpU2aUgEu7JEJ32l0FgOeJBiIR7MizzeSW206UgEu7p+ONffXs9VRqXgki4iE0RCRexKSLhIjZFJFzEpoiEi9gUkXARmyISLmJTRMJFbIpIuIhNEQkXsSki4SI2RSRcxKaIhIvYFJFwEZsiEi5iU0TCRWyKSLiITREJF7EpIuEiNkUkXMSmiISL2BSRcBGbIhIuYlNEwkVsiki4iE0RCRexKSLhIjbFiQl3E/FGcS7CnfZ0EdeCFyIcBo5yQu2HIwOMI+FeP35a2/gyhPvw1Y/7z+8wfy8S7u1iO8J9+eE7/o35uZFwESFehHCf3+nA9/df/7og3ONtx4jXhReUcIL330QJtwnGcTz3JRxiSxvOaBauvvKM00Xcg3G8RMZtSDjxUlWpfvkhEu7lMY6Xybg1xDjcK0Ak3Oane9u4UMJtqVK3Pt0bxzP49oJEjYR7vXgO37YVjZFwbxrbK+NIuDeNFyVcVKkRS0TCRWyLaMNFrOOleLF1OCUS7jpwkYG2exBV6vXiQkO7dyMS7npxlYRbRSTcVSASbrP3jSDRrpFvUaVeJYxq18e3SLirxOtRpopIuAvHIwl38dyMhLtwPI5wa/valu2pGFXqVeLRfFvsPdmAWzMuEu5icScXHqdQl7waZ3j6JZ4KkXAXgJNxIRJuq9NdNU5EBpziiEZ9BuGecWFRpV4oTkM4Pceqz/AMG+45VxYJd6F4GOHu2eP4SZ7jpZ5eE0fCPQknfQjjMDyIb3fu8+jwyUP3i4S7AJz0KciphHHrJPBa8t4nv7rDsSMefP3PIlxUqafCSb/37mRrp8SmYXr1HhE3DMPKqe94y4de3UN2XEEk3KnwEoRbOyf5Rn3rX3a7rLw993zQZT7m+k+rUCPhnoQXJNzstAHhTPG6HWY7BptmF3USwp0akXBPwUmfV6BRTX/6VwZCt4FvRrk5Y2yTe21x4sPrdDQ+1fUfRVSpp8NJ5cMkoYY5RcaAb0tx5/dzTJ32DE98lG8PJ9yTP2sk3GXjQKkGDNvfTbih7+3Fg1MevIuXmgd733FZz/lcc0TCXRLmqnIYAtWnKrPvh6UNR7px+4OkFtjW618zIh1j1antvUi4c+DA1gp+DIikzHAvKP+m390x4Fs3+ODxXexQZYoD8MdsQ2PwQVAluKKnES6q1NPi6d/7+SOcm22hKwBiBBJNhdKh2sRuXdcN4+G5D95XFWoH0ilFzeUIuLxyrZFwF4CjMuEBRy4stTXGmWk2BAJo6VME19EL4fr14Mh0WucuDE6tTlajs+yOXe2TPucqIuGeiOMy4QGHHiec/9lYYMZ9ECBZcQyUb/1wPAUWMmui2OR+3EG4E4d+I+GeiLse0cG+d2UAZr8Fv4zKNRNrR/nGHXvwre+PEs5I5f52J59E3N7O/9i7cCeiSj0lHkG4Awr4537wcsgX1YJKin7onUDarxCYfmrfewKtXsGS2fM4zOn5Fgl3WqzLhNWnvZLlDIO0wTEHhFEV6CyuYKfFxfTmYKzyLSwQONgY8nsDRMI9GUf4drhtRRSOIYH8gUvCOMk2zKTpGquGXo24w7c3mbgijI+x82URCfd0HLOVltJnmLsXaybTGFpp00YGzHT7dIYVsUQrbjVqYlvOQrioUp+Bhz2Z+TN0bJhLOIqyQTWg28s2MVgRnEwVpZdx48z0cqcedU8E4o5kUxfm2/zFx9+KByMS7uk48mxW5YkTOlPWPZRmqjuRHOj64BAlnGchMKgrgC3MDnjazPiGl5XA/UKShmdfF2bbK9RIuIfh+ANb12CeZcvEp/2iqYEpjDGY0Os78Mp29IRTWeerk4bRZR8cxRzhxv7QO5kIvUFB0gMQCfcQ3KGSDhln/wSmW7iTpgwsihGGwpgvMBHnhZ6wcnBn69VIc96G8lbfYlCFvBKosw13FCS9nJiLKvXJeDjhppeUIv2ScZYgNQ04L6nsgo0aDWk1mmungvhzSXenmbmDc0KOfgMWXrGn7IsacpFwT8dxjXqEcExXKqtmR6v28/LPCywnh5wpxtoQkXjORhs6058u6a4HW0IrJM/qBc1fCTh+x2d4GUTCPQyrD+X4s3KEOxA8TtFOBeP9REnKr4lxAxQqS49GR7R+6Ixxug9tvvH+C5rxyhR28PdK+uKl8EKE+/LDDXFkPeirI9wkhQ43r+8+eEyEG0PLblQTP0ymW3Vk7wkHLwKs8/sZje1HF6O79zrn2bRVwr2AoNtyzfub7/SHj+6HZ53u7His7pk45PhEqeYJ5x1Zs8gGjfGGNFXfomMZCD3U3sk12aRW3tAHZ5ve+7CPf5yysvare2N3aS8SBd6OcF9+8DT78PWvzz7d2WHP5WGPZAxisyZ/wmo2x0E+dkZrSTg1/1V0+Viv7NC2rdPMcECmiFvXwaFYibwNw5JxTl/76x8Hn3l1GbqXINwqXoRwn9997378OFeqNw4/Cf2v5884/vTTMOi/D9l3dPuOwbG2zf0Z5E/fT6/hZ3es37/76ae2lde66f3xO35uWj3HsLgmvDbbNs7fF9v8++7nr42b3M/TE+6tSrhJR03VR5M29icYXZFu27kichFlXedbrybVOnYq47y5BqHYImzcNDhiGXmbvN/JmguvYAgyFEFJ+rg+aeKZ2NSGMxH3Kmy4MaxUvHM/i74tS4lmRZQaU5M/DTgzWNyj7xx/zHqz6Aloyb3AThyM3xv5pW243crQpyt15t9Uq+T/HdYI5zT8C3ipW8bhPr9TzXlEvl0V4Ywx9z4SPlZNiPp8wTyZSTIKhYRoQrC2qquu98n3ttVQG0MhzLV2lpKQF8ZeXu4sViJcI9/aVp0Nz7hJMFpnVtgnEwZ/A+6ttbO+JGIc7g6EGun+PR2ltGlvmAdW9blqt0tTV00r8q2W/3v1H+l7Ctc6Mk9A/vUkDl7pe+pfMhCv4i8RdEJEk4y8Cke3PTVv37psV9D5NVHTK9Sl2/GyiIQ7jrlGundPrzU1PxD2RGlJLnklkqkG45qqbpu67lxwzoSaEEjp2DIismcwDiwE5VqmthiYExVbt73RDx2Co2X4VbbiYDmHD9oFF7l24S9z/2Jq63GYacOHOAvjOBWEm93mDCSwpCNxmrYWwgmlRL4JOo3DWU8CVKWwUKhSN+CXyD8kUGnhkXA+3zVogE7ULc7XjzDooKs1t0rTT06OyPEk41Y+xz0f7nlcjIR7HLw2PKp0vILye472dO1vZx/R1Kf86iDgVH7hB3NNoUpVGTdKyE4EYAX6tFo5B6Y2beeyWshwwcklyeoaChivg6wdo2qQfI1GjZcJ2/kn0JqVI7R6CekXCXeAJY2ONjTNRUdwlLPVB4vqDoMZZpBJwgqGOkYa/lrn67MM4EldU8ZVlTFTGNj21JBavIR6cjkeFIZEFGnZyR5NVcoB8oO1eeG1qSTFNdjMPuBUSrDOrBfRt5FwS8y5c4fXMI4u0jEXgsq4vUsyIUegfKMRr+E3qNdBI2w00TzjQCPhUAVhVeF//VdNOobtKJZUYIJxQtq+pU1YFpRwvZJdnZDeQn4+ODdLfZnxOInAlTvxDMJFlfoQLKTV/k7CuahbKASD3R0lqSmdBQYXs1PTX7uXO+rN3k4nDOJ/pFqZV5VIrhKE0sYs1JaQb22jnmqDoByJWeQ1AiZKOBVuaiBqhYmTZEHqy1KzfVCdfOxWPAWRcOuY39PDu7x6393D0ySAPdi5M+hUW0+CiHsAYjVQjxRxEDtacWmRDt29ge0Fa0z4VmRZkZd5LsJL7DQrCNbAibzcMzhCEddBtsEX0eCxqwvwhSi99UuAgibseKmDFRWvEy7acC+CiR7Tr/PbfJRv+lgpqmaNVePoTDi6kWa/QQO2NWNstalVFUL0XRtY+10HnlHCiY4sikz+T4qiLKqaMRFVgXiR5OJxwr12BJEHoV3nMvFWF7A3QexVdzcEhNs797jzFt7Bd+3Ut/vNE24MMG1Y7jP3GoIiNtrvrCIagg7S0UomOwvzNiqMSCT1UpuGTFUpSM2I08iLYrCVFWIijYg2oizzssLhoEdHnxReRTeob0r7jrkwcNgJWaYjHOGsO6K3UMqUB6GX6rv21z/80xFV6hqMOEvGrcRHg98mC7xnTrPXHLsXID2eeEfJJRQqapVxDG3AC8VmhszU+kMQt6bJVovFVoq3SVK1lbCtyIu6KSueAYwUm064CsuNSQmx3ipegOluRziGUSb6jewHY06Cxw1Tvmtqft2vivdnIBJuDWGt2pQDv8uKGwPDm/YX42Vq6rdq2EOYNCKpilq9TE1lgVaUShrf7VwAA1mHqi7EUqsqqM+y5GF1nedplpc1LDajLOgIAdh1GkZGFK7RiLAF3XiJgyYgeldZqZkMfjHYoR984FGNAh+oewGzbYY3T7hZw5NuObjt81e1MLKzFBJjsp2Gy8Sd7BqtC29hghVlVansar1VT1Ej4ku2UbKCb2Ki1UVZFvgDwhUQcrKpStNM6FVVavlBOuLFsrG4Ss9kRcMsK5Nm7nugKdau99P4e0vKehdhqmCaBi9Fwm0Brx8XAu4Y4dQE78yG1wgb7XfRbuAXA2bQm6VY/KVoSRVuTQVVKS/Cru9Ik4a5UOwL3UkmiTfKOEil8RBQtpQja80jQD1XuWytu8EVnqiXCreFeTINve015do5Q9OcabrG2jIRFuf54O8+2nAvhLlBpjc54JtZ/sEBQx8UZJj4oKzQCBufbqOaEZqsI8FoftUMcpCLwj3XXQ9iNoiQyIEiGPOiyEWUibUnXGphxuUi5Aoozxo+hLmu8E3lhaKES6unak1oaYKisYge4jS9Mc9MBpfiGlzWYZgoFk40n9+K5+GntRO9RcLNvsZr4syX+bhNXgZYOYiG+Tu6Ci1LIxGsACtUwsGCK8oMxphGZ4V90JKajRKAVAjUiheQl2meZ0WZ1yRY18uR4F8NkViJgMO+dQU3Qk5fiB8hm6C42dTVWfFco6dvmaztGW9zOnKwDtbB23Ozb9i4vAMnk3KrJ3qDhFvc4MVt4fMwDTRMGSCNVXnd1GkWvtMMOeIbPe2yRltJezHAGlCqgA4VnsA+a+BPNrD1urYskkw8UPEqyiJLb8U3KOAeMCEhLEuzXZbBh0CQJIejINxEKARKVXyJEl5qa5EOpmopB1HZ2TCf6gX06CpYplLMgyDPStTxFIxbP1Ek3FzBOgtn0OSTC8jzN5bXcioWAmyQKYxxtEqyoYehz0DXIB5qmYnwSrMKrmlbicgSyURXVjYLk5JdkmTZbZKIILxNdnkmrxfcVVCkSSb/JTnUpByLTANEKKQjUlh5bbYifsdXoIXHIiRscA1VzWt0HygokxoPxdnhPTgd4X6KhCPuuKNjb/F/8+l6GyGuXoJOm+laTQ5A2FSMu7bKNwZtKXRqiDQhWJmTRaBQlqZCmq6lLyAiKk93u9tboVoi9lu6S9MEMRBxV8V8E/Wa4MVdVtDUg9eK0DEdB/omIs9ovbWMtsFohIRDul7UbeFHxU01pLMGe+ctrGvRSLgn49htO863wQelepcq5wPrnQJjWB8k7FGeIbYVs+fOjKJTKmqW4ZAiFeKIoJJNRZZlaZYiaCLiTeh0CxF2S4icywrhWyJObVIg8CbSTmQfQN3ZICwiDkZD3xbWoRYwdeapMLoGt6TBN4LuiHW7eoQ0m8m68IYcjUI+5/6/KRvu+I07tt1cPw7A6juX8QG9Oo2ZQoc2LOfpG80KMEPVkW8Foxgw3pGLKssEeXcxxUTyZaJRM5F5QkMh4S4Fz0A4CjlRplWZiAIVugkVRdfu7KU0R9a+0opMrQVu9SpUsLKGszFJh7pfls11qmbNWAsFW7A84YxjwS/jCb3U1RO9XsI9QTVYa4HeebXWtB9edSyLHZkgB8lEVQq/avqrqKasC5hhSH02DSw2Mk4UZM2oSCZ2Wg5mif6k9MqEXLdCvV0iDkVepOAkX9vJfyrgkrSCJysaFSSGmUa1SU/XDDgUabZsBGMUrteEvkvQhwmUiW+HnfbTLyeTbsAbi8M9gXAWInU/907iecK1rDgzwpWVdif07OJrxCsVIwzGf9lWaQ4hl9MNQMCkEp0pVlwBd0FVaVqKTyHbMtCtgCGXQrWScdkukb/FrBOqNUx38c2Q1arR+cDQivyhfUjCNQwHavEKCy/7YapOsruxD+M961r04J49i36RcPcf46NverC2UmlOgSUeCKHVneZKS43L+ihcg2oi4Uwm5lQjYgtRtBI1HQ0iuuIXMBWfq4C7FQdBFK5IsSLb7WC55eJY5FkKLoqcRNAE8RCxB3P6EfRe4T3QYITDK/4r4iVaitJoW+uoKXprax08Y/TjuDGZbssQvrh2z04q8BSvl3CPvVvceXAzUi2xPtjYXVZGqkpl3QYrH6tSRZyWfNcFsqCpiLgcig5R3EYDsQiSiJQSPoqaFRMNfNuJBIRUE1+ChpxYclCtIvSEfjnq4DIQlt4usw51rcnWpgKhYLwxkU83RbvxVaJpf1ivqdS5V9DrxDmvR6eW+yNZ5Kd8Z+/DKybcvfpgqTz4pR/cTF17RDpoqNe+KaFRw4gve/Cgz4QJVKoIuIrCK5AzKKHqmDrFIfhBBFYNDUuO0SXYZSKzcnint85bLREAEW2a5aJu4X6guBwsFLrBFdHf87r1xQEgYV7RkdDic8YRNRzshmdOqtL6+X3K7qj7sLwnT73/b0yl7u9j3OxmDj7V6CZlMSBiuUfVoQjbQqYhyVl1zGWxWAjWExRni3QWSibrCoFfOqwNY77immYoO4JKTWnB4dcKbsKtJ5zwU44SCZnRy4WDK6epYQdW7FyQsxail7XfEB6EaGW4KGC805SDBgstPu0I41qtu2AQyTjMGLd2yyLhHoe779b8m61Es6Cv+aZ4bbBSC6gtpBZqZNbTAoVILcK7aHCpWHEE5wASTNxRIYqwTJzMGhmrdJfkojmFgFCsjOnuEHWrxK7LHOFg+jGgsstShvHEsc1w7oolw/JuwqFKNLa8ypx/w1w/EvksOwm6FAa3YoN3G9zw4Kmyd+88iCXhHnMHn4RXTLh7vp+mQUef0h7cYvCKoHiEYgNuKQ114RQCao0GRiBp2kGbREXBMroGrzO5Ze4gEe9UPE7ab7DxcqHW7U7OUGSiP8V0Mx8iQTq1KalkMxYmiS5F0h5WYu+yCgmCK4yNiFhDp0PFOuEm0J1acKyfYyqFH13/ax94RaHDevwmnfahvDHCLa1jV+w72MhTJxkCwrkabOjMsqZaFG7QZaTqzFkR0g2sHmoKxmvTpGR8AyE1/AU2ZeIRyFEZftntRLVmKBJJjG+3dGIzvAoPtioSKGGERcR+a9k3I4STYxBbqbUPDPE5pNNkh7C33sQWS4762WDVURtUJzd8OFxG4pR4ayr1kHD+9/AhmPGmSxHZTOd+WkLejB80k4qJVmt4LUNEVzgjdhjCbgjtCyfKplQNmSbyn6OS8Ed4gvhcIp5CliDJlcGwyxG08zbcLiFVeVRS5npIXpgbygE4MOsgCFkhgIoT1NsVludiz/Mkq0lB83immrfB5Vj3L6IuF3hrhDu4pa4SzNdMuB4rC7j1uqbLyHS4Mo79dtosj5RmQaFTiagS1yARcVRmBSo3OF2rc3wTYkFvTu5AUiDcJtvThAGQVDknhEtSzziybmfkE42bQg4i9CFaVd681DTrLkVLjg5ZKrSmCWWfTWdjHVjj0nszbkBH10FKK7g9L0u5Fbxmwi10xfT9dvfdSTmtO3L6B09Je1DYbaKllk3DSAfSoSzflWed0PSin8pQv0gbH9RF0ZEXXVma5EnOaBvpuMNPKN1FfNc4OqNdeiuKM9/t8DZQqTh1hrxEXqS7gj0MKKtDnWZa0tZrtLcazTNaSG6MY9OM/5T3lAJugldNuBm8WzYv0XF6SO02U689whCtCYuWVY2sEtLgmgiUku4AS4iEOaiwhGPp8qQIZuQuOY/KthTW2YxVIgXFrKvMS52CI+7fHHFiZP/zmmNGKB9TJMEqrfIUecoonZxG+KzFI4PNHLGwHE0B2Jfj7AO/aFw3xJtTqXNMbtncmLO0trYuDRYf1cJwG3fEOBhcUmovlIg0Ve6t/UzDvCh9K7XmKM1pcJl6FDWY7YqZ5jTGFaIW56Jtl+a05USblnnFHGujhEOBiahlOqY6G7hDaV0pVp1odvQS9jq4sDW+Mc+lvYXdRLjDKrhIuJeCjdh1v4zBP/hJe+g6awvWpvaO4zvY/meTjNqmYJVRmXmmpPgVqSiE2xhky5iIym0PqMJyxiund5EpTdRw22nSXrwQqOIE0k8EmMg4FCSJSEW9ZspGG7jKLUdxIZeGsif4EWXFEgNNMXTWjj0MTIgI4farM+5emnCreDuE0wbUcEM4pErnGlkf86DZyZbirWrYxMI+K1bsIpkAhbpToQR9VmrNpOapEmRTK0TidIfdbXIg30BE5CmynfMU5EQ7UdrCWyFeyfqQksJUOF/XoDICdTXivWIzkkdCe3jMqBlAlV6wpK9bMoRZfXg/g5aNLnAtNhzW/Xh/fBmt077vyRDO6x59vmcaKTiw5IKqSRsANfiA8skM/VfIJ4gh16BcHGVFZJyQA+wq02QywMRLyMBAx7JVugkti7pwLkOKrplC2CPugihOUZ7CLOS25H3pIAiVxT2pbFohawIQK4HeZeyk7nSgiY/CacBnsLFMWuY3s95m/74MTqZS33+///j1rx+PjsR/5Ok2ggtO7cMwnHNcR8Y/OHmXQQdz+TifgTGzskLCVNQYiirThJEPtCWIohO5w3jIFHi7RXzW/xps3wWqNc2rOlXNjBhdlgiRmZhguXndorwuFcJBj4tK3uUov+x1bFKrViZ9FdYK1G7I2z4M+iCT303Zk9MXkd+NUxHu87/6Zf/hO/7zdGxOOFtfyk9PG7QyvPWx+EEHOrNXj+NzdQR0y5KjsmA6Ux59toMtDxm304AafIZiKb9Ayd1yo3JPBCCrem9TOc7UaYG8RZ7AA0gRq0NtSYNCpQwJU3FAcjRBlEUlGpUhGxXHbA5EoqPu3Nq+4yTKfd5kSbiz2G4OTyPcl3//49UQznlnrPgYRhcE0UmUna4Fo8F4zMoV9mgtd9Mw3ls3nNKm82UYa4O5D5ONFbq7JCkrVF0u1GaCfOmKIgXPkM+CmkXSwrZmPGWiNM5S+p9ocEDspCTjM9SoI61RaZsWIn+oikPV8ZQmVcLpLML93hZldXUi/UzABX3em+IJhPvyw/ef/lSE3DebvO9zYSFeS1hpUQiHiuuA3M6KY1lQ0WhBJfRmpfmipqkytLIUaHcvEPLN9eknKRqVc2hAEi+dyzOq3ClTuiCd5r0SIZLbPcWbMMRxi6Z7eTMenuxSFMYJC8sdAshpKm/aujkP7OJvOFtzRjhtcNRPrx+YseCgGmG+YNJL4WQ23Kdvb77/8sOzTLjNCGfq0ldL8AFwFQMIuLa3xay0CwDpqVYcUcQfOJeG090QouDUhgYVuSkqwRNkRFHlFmhKVZa2gfn6PL9NDsWca8mCYLudqpOgU3Mo0ZKGWVWIRkWvNN7tWRMAACAASURBVDISqMoUToOnGRJdo5vaq7N0Ord2iHKIVOx7le2Da+sO5ZsFHV+acW8yDuddA3tE5JtKOCWcWkNNRbtNJyWwWJxD6zXQm5fCMkz5KFO2uoiXmkGN5vksd5CWeSDEWCGSQSseEM5vSSYHlkNqUGaOLvsatUmwC5MMwjWjJyHc20HHih+tEwAwLKTj3HJtYrDRFDbj3JeJBOMT9YaMbq7vWcy4JxFORNzNVz9u877PxFSR2PU2qWpkjrHV2n92xyAtyZoLm7RVs8cZnTAs8UZxiNCOsVg8ec7dTfJsoTCzJN9ZqyksOAF6ApdBkV2Y4Zo8i6xkcxaUaYkqT5YGJwnqn1IU2KHjK09g7FWtJelb4Zd1Qg/86ogRCrmmi0LM4iOBkzBMq4FdDeG46G6wCO8KPtzc6AqWH46E655OuMdpglGlG2NSU3swdE5rg+V78g1FIJzXwSryhs5qhQJelK2Js4jgWAYzH7306HHJwb05l5LC5eIR7E3gHyxJeQD3emrrelQtF0dCC7WoVPA93e2sTwK+CSSc2mAMFtKx1gHn+ObINwiEs3UxR6tRCp1SN0a634Bxp1KpcFEFn3533Ij7IPLv8zt4FScn3KM8el0GRit5NXLAitd+aqpHZKSCLkNxJYYP6fjAmtMmUcwBOwoWPerT0gytfXnBLqysyJfsyZzUczRKsvQuxiW04hAjSTIUk3NcifaxFgXcjgId+QmqRPKy7fAFKNDoOrglVyELRSBrvV7Ndp5Olz3y8+BcP5C/e55uw2Pu5FNwyjjc9M8adEVo+hWnJtz9MaQwoG6j9tyELdWibt0CVwfHx8uBga2udKWLWqEkCMGPFLExhCyKnM4pSnwbIR5L2WZ0SkTELQVYcZRwO0aOU/ifKICDgGsbLshAFpUZakNyBlCSFBXpFd61qNxEMPKN/TxVjdFN6MJn/LC38dFjUPAX3Bxt2AgqSLbFi0g4p27ff/3r5oSbqY/BGGeuKKZuDBOwnYNgWDnO+Wq1tjajKwCpSviGJfqobjFZhiNmUgrDokgPZFcCZuzyKaU1RUBWIIq5ZEk5Ct9YV4d6cQQBG86/RF9DhcJf5W2mg3/lMnX+oVhwA+fpoIcQKwk2MAkaXWDLN20tinx9YfmsRmtbvIgN59e8f//NhoQbl6VuFmlXt6zhghy12m0W7IWV3XN5P3TDsOiNqyooSSvm6DOG3VKoP62AS4QHKJ28Xcg3EG23gxicJJ6IsSw50LwAyn1TpORTFZWYJMeKFPCMY3G4ehYdX5SRoG2aQ6drLujQ9zYduMoLN1ez4zzDYWaiLVzUsOH+5Ql3urDIvV6qo9nnd8dy/Ke34SzCO07/mjTTQd20zipbZH7UzTo6FY2lHIRU0V1goIvzkaosYZtpsWNc4tbqQ2BSWUg3SCdogdHOu51Is+LwstwtEq23Wl9ZV+ywSdAhiKlJGJHJzCj7uwpt6y8pSJnNQEMDYnSNmyRG2YyJYVxMCf/XnGPjTDRNEs9c1P2sIuvSbbjP/9Jz7ON9pSIf1EcVWTff88bjoe97gLv4Noc1mNpkeK46pAM4NCTqZvTCQSh1eHijy8bYgLhKXNOco40wTGuy/924Bog1F2Y7CH8wEoyme+jFfJFzQJ5CazjxAguFM85WKnPabrgYtgBWaI7A4kcYkSlmJNax0U5nLnTD2tDWLUrC6avGtUmwHefVGRTq4wj37sZls+4l3Onedw1r31ilmO/8NcYxqTjOJ37r/lr+xqmSXAEGfTE60FLX9cBrGMyQoF0vTVzLvKOS+zFxwd9imVOAPkWFR41IcZBr1b6sonJTB1EIt0MTK4voMurwArxHTrdGej9DtyACziVnpLPNQimnS0SQbzb3ekWwLWf6nhePIty/+dYU6cMI502557zvCsLvbHBbpxUX3G+9v/2uxn9wY3vVjdCpV6hyw2yGgkaQDluDZm0wqhLZzCLFBCNXVT4Lvwnh4ByIzl1JYrFtQdTijiNqFjrVKjjRxYpeLLTDlMJCjE4SEddy+Bsq7eAyiDEA97iBP4PlK1tb3IufqrWZr64IIeiEPLxfW+LZKpV1lxRyZyVcaO0GP8/tYz+aygg3OCfCvcg0VmuME0eP0wUrLi7ZMHefMze/w1i3EkNDqswokpkp5wQW9e1BBkuLgVMOfmOCazdTq5MGThDtE/GVc4aN7M7sPVbdhZ5HviGtardMNGrkrfZAY4q9m9Q5uKKkgGaH92v2wkvjFIQTfwFcu0TCze3j0WRa2LGko95cEypWimw1rYq6N8z9E5rBuRDbLeMYkFRET8pICOYaFSDfzoy1xKtHkXDoa16NfuRZleq/KDBZ22PHOV1ofEbxCAYAp8h6cP4bFH3OqDPX29Lx1Qwu6ohrrUmwnsClO7p+v/bnk3eGxxJuL0Luu8sk3IG488PddM6gzr7vlG06fatnpzC3thwhw0UV0GmQQsrlZNcuzTTJlSXIpucH1EpyZJ08hW69iZfufKoL4blVxiVY9ahEbTlSaCXIjqG/LZNcnAGHoXAqiDurq9TU/eAi2N4Rcubr8ft15urL/VMIByH3Py/Phpv/4hbQ62x+pYXkdMVSZ2rrGsssiRsHzZgzvVRi3EyKnBGibQyDsEchvWW7/AppMMDBkw3ht90kBXWPJDkkKo/AOH0OyEw0VsIJOGle68Ryq1jRosvOLyLec/1A+1Zpum427m2lHXD2yzaEO4lKJZ7bQfOY913DUYvEf8P1sXRTEJQWD1dkxoIwTevi9Vr0i6nlDQQa5rkh/iAGF5qxdAkFjvRgWjRF8a0LtQV8spiwzR5fSWfRGJwkYPACaoYxxQYWnxBbi1F2qBNo6BigUazVBSJ6J8IGG/RmK9vPTNiAd8fu17UQLgAqfp+HFylPGl1ARLPUtjSQrdRMwjWVhnepTQeKupZhN0wjQounjnfm+grIPqAND6PeMvihCOZm2ZpiTKYpSCriDiVZQLDEjuFfKNS01lQWpgDkJ9b+0Io3/W7Mxgtq6NoNq9l7J90W4xzuYNX12HDned9HgDc9fCraF2xpHmqiWmdYIgAsalTd1JbLd7MiKIPtzqU5Cq5c2qALleVvtPlTP25mSSdXJLJeVB6QbpeisBe/4W8E6DT5Cgkn5ENNirJ2lwnRNAusC1QGa3k4EWZphSmlZxPuhrsId554r8crIpzd8knEjWOra9faJnaio/HEhuLqnGg2sgvhEJCAZMt1GmBWcY5HWQof4LMy3+nmhazLr2xduM2JKVRGZ1aSozOVi85kO8u6ZsissoQO5xO626hXpkjDkMcYMG7onavgTLqJcqe/x4/Cay8xDwnnZtQwKOo8OMTfWE9Ov1RHQ3PNZmpWTGtAKRDLuzEpBNwrqxxDtjif3AYmrehJry1XO7WmvbXltMwxDAS1lFmJ1gj2au1u0c/P+idMlxP6FTqDq7OR+EujTEmmixz6Xxzj5jVJ58J1E+7+L+w00JJc651O9b3PnL7R6BoaqBxBlUhd6CLhIukQkIDljhWuqkyHTcJrQJIqQ2a9EOF0B+Fu11pmFjugt7liel4nEhYoXafPwOq3jBOCG+RwhewoCxl6ywDPGvtcQ7crv7LuwGGy4IbDUSKXgWsh3ENMXdztbnCxA+ud034lJ/2GlvMDazY9VzV9CBSRoNAM/gHtOE6nSXfoFS0ofJCkalAZPBuCtDv4OdutKtyQkSh84wx8DOOSN8RylPBLUfHLYUhZiek1IGKtMTbXOhsOILebMYbaM5wksH63zq9k91dDuGP3cL6P9WZZLZwuKglPdPBzHgYszcxu9aZprLeZP1LScKEFTpApueAkFKoNqMHa4GV2p8pEoDdZj+56Wu5YackVAvFGHP7WcDFVrqjF5du4oDiWNOq8U8BWWijP3paRCOxUNx/FBX8Oxg7O7uHjbvvzcM0q9WGEG307sG8A1mXPXBXc2NTs/2T/sK2ui07ilqNjdMxWKcoNZRroTUbNr07/EJ0qBx4jkg+K7A7dVGRZkylaLGdtdYlLMQwb1pLDP0ZJEpcQ1wZaLhk39JO86rX5tPcJ+sA1dTqU/PQexPzOnCPF8HYIt1eNyhFcNR1TttZhlVOMqcQaHMxsYVQS21MxEAuL5hZlw57QDPqV3fC6dMeOLQ2zXEESqM+pCnNlUBJ7F1LXELhLkSiFf8yluth+CCMuY/6qtfWLEBacGn32bO7rWJQU6Ex3W1yzc2DQHfBtPCr3tsZ1EG4c73bz3e13w9GQqGcpEkZB02wjD/coWczSXVFpb5ZOwx04shljnNFLwNmCCJaxt77GwpKUYIuYBwMkrmBkImKyolMTzNRC1l8FXFE1XAOw5Yr2RY4EA9U55jNZ9dTgxqY6jmgTULOsQdJQ91R02a+RapzhUff9BXAVhFPFcSffHONMqzjrp2dzSaWr6qKEpCkKTFPAYuEGSEDVnUKzpskrtOdlVgiJ1bGWOSkO7g2FXVhCnh02BiZFyaUCU44nz3Tkfm06HUVP6G8QvYqGC/s8tlqWX91wHHSFe0e4cBKND7+N43qGwTEt2nAPxX3fzfB145uPSPUdBUmrA/tEVWERLJS+NWw4hrotaaztOFgBdb8JB3ncIiiWccVd9VQnAmW5rqkQ6Ey3x66guYYKOcfOHTQ1ZtJkyS3d3pwmW8251eL3ipOKYEnOVJa5BNrWODrCqQ3XWW/tgjkuvXCUVKHJ94i7/ny8CcKZ5xbk7IVx1q+JX3VptoIFvSWX6NN5SODQLuMckZStLcKONE+gZnM28k2qNLHlw126Psn8fFX2dqHETYRalXEuF5L26CstM1QeFZxPA8blDZeHK3VUeck2LQ4cd9Z/70aLqdftqnvDCdGEfbW8WbEaDjm/KnW4YsLNOXZIOFT/+2YGLoiGhXQ5/A3/17qELgrIsT5HyuojUbc51wYHdyrOVkAPlbyWOoMM1eS7QMVihrR4sLTeEvAJkxkq1IhzdD7yWLtcx1RWRYIFQegQl7UIrEavoNLhJmzAnhpnRwvv+Jl2boLv7HYEhcx33cBH3O6XxTUQbv0rGnzTZ6+bWOjV4rGKWFtcBj1aWFEGHVEVVw7iOmoZlvDLOEgV3Z8p5tfvYHsh2Zmj4z31g5JSDpkJPFOd5FVayiB3uX/0uaqHu+MaRshUcfBcidGqwlGueam9WVilsOZA/L7rnQMwxXJHJ+qUcP2CcM7QuzhcrUpd/YraQzhQJKO2m5vZ7Se3sFSJU6NrrDxZ6TxwLBIJBmRIpKP3FBF++WHH+VhcJwGLSLbV1M4MKwxac2dBEO3Marqu0sWbUc0kYhJ6u0Kxpuybs/Ov1jWkKznXDnzTNS9bkr+tYUvCkXF+gX0Y45sVXlnty8H365IkWIDrJdwxw2Rwrtl8sw3kslYTG9zX6fS+qsK03gZVmC1ir6hAgtJk0zPEGQQVJlrmiS0bnhV1V+TTHCTUE+0wwUEHbyVJAeoK4TKOMUScD/PIC3UGdrdI0mOFVc7HaTDIgauyNaIiUX3MRTExoYaDt7qm6yeBRa97opOuOTcswmwXy7d1XDbhVjRm8JIbDjRMqzA6ucfZVSi00BGXHDTfdwOG+JYlJUoj6kzkWcspcKo1oUIRAUa2AX0M+JdzlaB4UzfhHl1WyW6a7JbkFee0YvIzi5qwJFtBxanjWdH+lXPJooarnBbyVwliqYTDKuU2jqZudZG2wBydTT5ipe+Ba3BVfLtswinTjvsMOiiNxrTXsZYzRR0SFwHsjG9aNgujjQoQfKvoOzCxWXP4ICfaVBwng2FFsk9ObQtbz6K+6Q4RtSKMyiWaEYOlxugH6Cb+BurE812awGKEH1pxPnqTc5GRquMYdV4bbTim2OpKay3DXNQQWmtWBHIlQu3qVOo4w+rLvnHBXLlpsKrOHaUp1zLy27FWpKw4joOrakCZcl45xzxw8RelHybEQM0K4QpdqhkOJgPAGN1Vzhed3KWoXUL1pKbmkSMVP4RDgBHiEy7Ro4Ad1+gFQKKZB92ywLLRAhZEcFwt+cEXzf9+wWbbDK+NcHvWgFm+QK05jYZYJJRjHfAP15tEscVANtFmo4RDJqvWWb4ak+Oabljjiuv0oVWVMQzG7TTIcatFusFyqFwDCxkDdCsgB19hsSTm/kXo8fRYuojTzjFvEBdQm7+pQ09YEtroMCStUV7/3O7XayHcKq6AcHdoEHoHNsZ71FQqF8/jBI5ew6hoYUeoqwMfMZerovqsOA2rrDX4i1VPodg44Rd1uAlXitSFtZDsLERqIQefsIdLBJ+mVuGrwrdosDgRu1kzrBBdc+QW5Kc292MU+q2LlmCKLyf0WgmLto616kPbuJ1gTMr8hoT35SpxyYQLv9LrO9Bh4GhbMs5mQ46uWVNJiFQpREunC6Ih4gsNR95xik3FFlRrb0ejoPigMPdRIplzHRjEabGCYMaQR46MF0ehImSccQplUbAnhjITK8SAr2XFWjt4nxiDhNldmFKjJmSrfcwqljsG5di92PrB18fLdq+Eb1enUu93wDRv3ZkiteUy3OJSfCrMbcEtrWEkteI2YL5krlOkKxaloR2QAklsL8RLuAglMlZpyoCJsIsL+7nUasWOLuanSjkb/Q6MCU6xngzLKK3sqOE0MIwJaTGJCXUhFd6gsQWnXVh3cEOIrXpFZbUXcitlC1fBt2sk3H0ws821A45uyXc/aYPPVOO9bGRHIA7pS4oulr5xMlxDAQdvAuo35VhB5Lvon7I2V/jC4Aay7nJEwT8lUgRyFJa7zzh8EGUo2iCBYBtrdzuN8KJnIsfgaJHHnFTXtvO5gSwQ5UB7TKXoei/pLqEf5nS4bsJpGwnUkXWmU6H29oNjHEosochUvyFKAfOKWUxFUetYXUyRKTHCJslo5TNAK2oY0gttLSLTkCxoKMUqnSanQ79aVBJDvMHVZN04ZvZ26jJDz7ct15dpOK+yob3Wmowb/WSQaUVNfou0xO2hjLsOqfcKCGdFFBBzU+7BCsRc+ptrZdhwLjGURE5xgi7cgrJQM87CZdCtLB/KoXehcTGPlfPGKRXhxCpra+2J6HhujtYqbeoRC3p1VVM3uA11dxUdlE5LKVn47idW+uSVS6QyXN2PjyDcBdp1V6NSH3LnJofNWW6dEs6JtZHRYAsHm1rjGnyceclZWFhlBhEShEi44hGyqrpaZA7VCDLSjS0x4AFhtbxudU1mrdpFfUdH0dnqDM1aNWWv851tDSxeVmdr69ba+0fC9YFStU8TEi4Yw3P/DTnquZ6RhtdCuId8VwP/tXcBVF+44zqYXEOqLu+sgWAmk7ikFqf/FVj3oO/hHkIJ6iLMFdUh2w5YCEKfM8uxeikEGD0I8LXR1d+084tLX9aM/YEsjXb320KlXDMG9l2rS2hyqonOTZ0PR1Wdup8WB/RT7h9yQy69Fg64PMLdHeqd7bNXndoP1vCsVpCNUPMPatCRkZ3aejTnWkaDS1j5ePCcMQLGYJhvxQwUZ8ahkqNpKAcR9s25N+N3ICqztTWL69xpSXtm1NxSzIMbjNpx8JZyTBdns+WJAgmnAhvfE6t721v1y/3388gtu7yQ3aUSbrVpZqKZ+0ln46skCePzQyA84E7QeqP70PeaSmJCq9QRqyqnbPyz9oayhI7tNxUbazBSCY4sJSEJx4WGGvqsqGCXnXWQCT0YF5gZ3NK5vVWv2OLmOizRJUP6qR7JPrgbDv1w3CHgzkW4K1GpZoSt3Ci3fZaD8LGDqYsTz7B1FjmbU1uTcMwkscm46dg11dqSozDIOlQUidfA0BkLNrU9H+kHFppj3gPdU5h7IuEGGz9d1eRyq4sSDb0VtKtu720RQ2hYLgvhGKcL0sPC62118DFIoD6eJ8csuEi4+07nBdziRjkLxzNuKkZiBM63QPdcBNWaGnpTqNwB7gMDsw1boRvsxOmrnNgMJSumHe09DldquGg0B+iXmFovlluDhmXxInJWP+FQ0NfX3HWaHDUFP2pCV0Vtr+9lJaHwCPR74GoqZ6njkxn7l6ZRL5Fwx6y4kHBTAY82Y6q2HM3DY6FZozKOsqRt/QItEGbo1YJd35jqa7nyOMpuET9r6UjCPqvZ6AI5hyXIc6wyxJLwAhkDpUqna8Oo0tSVIPRfLSbg0pmjn8XgJp4wSr3vdRLXzBq4c7LbU3BhfLtIwgHHNOrMtHFb9jpVpHcN6AyCtVo8q3Kvd42DaI3W4AQCGDbUnKENRmR1wVLmmBpyS5tHGQgRrYqeQw6+QRUbbTBmL5zg0iI3DjvsO18n5a/YqXuObQAdWSzQ+Hb7I1+0q8W1qFTFym2fbDi/xUWxXGMgFWqnk0MYmDDPwWbqDzZ2taGFhl2McRZnhSbWbHuPQC3cBSSvaq7Sgf3ZlIAMGNZM0JVJu2lhTK0daFXeTZ2KYQnl3kbu8GJIOBOHofV2srt8XlwX4dYw+/rzp8GlTd24W/7A4lmuKaOyw5f7DG6QdI/pHbU2gjKVZE8dTMGKt0I8benK4CU03LkTgqAWvSxLpi00PKsxXKcnLQyixW6uAyu84L0uWWLGQNvqAF9XN/5quHYcl0u4e+6+FweDi2b1PgTXs6m+10HzvhjdPArrROk1+aSpS2s83u9Htf86i5pU7LaC9mw0h8DwnS3RYaUqcFR1sJauT9p7c7GfZozvvXymitXYh7+Ywavcx93EayToxRJOn89dL5tF5APy5kdYqqvRpT86mxZnz171mS74ZmsL7q0GsudkD5WA8BOaKsMqkkXZMJQBlxaWX12VqotVS5OfrbVauQvSdQxpCCrl3ecZXDm8qlnPyfVy5vvodOki8TpUqlM83h84+jSUZL6RznuvrmRJwx+d2+LGwgzKLN/liUkxjcZ6cRYGcHWxXmRSK/QkjDZMRqMk8Dpcsl0J17mQzORs6pokrTrCljGgZWdDkYJPcdcnvOsWXryDcRWEc/fQ57Hn99T/EhhvwSFme3fmZtZqXjmzisl8H8mzKjpwxiIgfKXjuresoKtZ3QY7b2914EyS4mXX56KrEPU+2ObiGppaaFg6YosUDSuECz7SkjpzOq0R6+IJt4oLI5y/ib5QYqZx/B0OhiC4MJdLcwfJ+tqet7PjwxzFwGRUSyuMS6ZqX1ev6YNW222QjmcagDVI4NzAV+nSKqxuYAyuyAk5jS23FpzpJ+KvmAoH3JnRaZVZkXAH+PTt98deuo9we28MhXb3EMQ4/Pg9xzlHTq0GarUflQLKlQX3wZDzgTn7nnoPeVTMn9HALDMIDaolkciyfjC2HFAKNhpV9u+twyqDax1NzvYWnfHDrXvdZ4VvK6m8kE5HqHXpfNtOpX5+Ny01/rg174Nb6yw0wF4NPIRJlHh7zlVYaEaJKwRqelMPsMSlS45DkNWtpafqtiosJYqGeGEWqtcqBsk69Ssw6kgTV1rM6SUcQyCdd00DmdTZEnIuKmfXuSbehmFhO8zodEyWXTbftrThPt5wHcHHS7jZt3b0esp+96RyGYdxqh3xDqDWyHU62sHFxoxvrGlUC07lWsuF+lBVqfWROqeeLQjUyOgXHYxY2vaFPgWnRM0pdtpy6AP1j5etNYH92X3fH5upNR6kUPwZgpty2eR6MF5IpX5+9/WvTyLc4lurD9R/0XsnKA4tu6F3sTQ9SNufXP7eStD8kO99z6ySFt725ihwmciBbVaW3u9cxytFpE6aw6Gdayq1vjH3NkvSOAE8aNLj+Ee+p8zy9fDt5Wy491/9+CTCLTCuSriFZlI7jvUg00E4zuKvg6q+LiyjBeMaTykOKoSranO+tDWZUpGCSxcdMfpppZvjCLNpx2rBjScsWbqTcHcGHS9eea5j47DIh5vvTkQ4f7dDP3B/oHNCa095qgQL2rd6dwaNUWjWkzZaD5Wq9KP5p0aXrVNqb9p3oTvKPIEm05x0PSCNNzKp8I9w5ki16fVj6zjcp29vbpaEm5yJB55kZr54L3Uy3aY95xJmcLVAnqJaat756J3ThFbJPXB6G+eydr1bTE1p6WIgmnR3JuS0ELjj3oGMchfvKpCPBtweVEX+OvCSYZEvPxwQ7gGnWxpx7pktOba0pBdV2TbuwRWTkAxBb8rgxZ6ngVUa9a5qUtXlYAnXMPQHacdpW21nWdTeUrkHH8URbmL2Qpq9JofgIXhZwj1hzfvVBxIkIOauQki42e8UKiw8GlyYa+9SmZOUnGQLPVutv3XL8ulZOpco3Tt+GlFtXoMVrq94mWEY23uhB/x6xYTbPLX1FMId3n/Pt7XcTyhVluJPuwa66fBBGbegqRNx6sX21vbutlruyo8BHEe3ynfX1TqAzpfw3hGa9YV8DyHca+HfhRPuyANxrx1uHZf1mEvxN8kzTzgdlhmewytVywZwvRqffiLhUIs0XYTmOAbrVR585mzVDpt9BdY/yRrfXgnj1nAxhHPK5+GEW0sITQcYu2Y5iUlTjuFuRhUXQTECuTe2FP8+YJx6CX3bu1UK1f099lkPJdrxl1+1jgUuhXD+Nq/f7Tu2rj8b8i1Ir+puw2JE7oxwe1O3ljZwO7jR4ftQu2vlZO8tOnfKB1z7fWR6PYS76PKk6TYfE1kPFnz6Cu0srzDDvYKjXHTO0cnXoc+MuLBu15mOtn6pLo7lAi+r34vHEigS7pE7Pu1099/m5etjILnWdyY1jAdH3orRXFch6bzQoQ/CuNbwOj/cFaU7EzLk24qp+TgCvRa+reNSCHfvbV4+N/1tXSgGMsd2PfBm3bG69IFji09D2GBqjWgEaXfPckueTqLyqMfzeIn1mvl2OYS77zYvnttcTB2KsCBbNLpqdfcmnm+OOVOp7hRnm/yNQKH6dwqjwEevcXnQW8NFq9R7sJBZC0NsRfbNFtTwnoHtOFHLlW1a8sFlVmeEm1HXnWAYh+Ul7Y9x62Cfx332q8UVE24uswL55F48JNwsths6q6b8fIZrElVDsN8wkIYbAQAABcVJREFU49uCcNNZlvn6+9n0ZuWd4SoIN5dZ80jH/YSbrcnnRdyUF/XEGmbMDHNR8zMHvF1LaD3go7xhxl0R4ewpBaQIX17uPjt+mcg0eeY92CXh3GmCf4Izh4LyCH2OcuotEe56VWr4lJzim72+otjmPJlqQiairHiu8xKn9SvZP4Bwx0kVCffQo89uwzm5s0a4w2d4oAn9j+tHGJPu4dvyhEfocxer3g7f1nEdhJvpT5cRDV9c4c84I9cKIVff5mGlkF6E3iHg7lCqD3iHV4srIVwAMm6x5fGEezbsnMcsuDcux4grVqkzrKvPjQl390kj34DXQrhDHLHhhmMG26ne8vhZI9+O4VUQbu35LiPFJ0bUmk/E6yDcGl6YEpFv9+L1qlRi+fxfWgZFvt2H1024O/2GJ5zsJBcVcYDXQrhjnuq9Rx092emuLSLAKybc/XLqSNj2eG9OxGPwqlXqUxTo+jGrw9oinoBXTbinqMFVwo3rw9oiToRXQ7hHGvrjuN7PH1YuRbwAXg/hHgVl2rpGHe8b1hbxMLxulfooONm26jNE++1EiITzuNPFWH0hkvBEiIR7+AEvdz1vCG+TcI8lUEzVPwVRpQZ4tE8bCfdoRMI9GZFwJ0Mk3IMQ+XYqRMI9DJFvj0dUqRGbIhIu4vyIhIvYFJFwES+FN6BSo2l/SXj9hIvBi8vHayJcDM9eASLhIl4Kr16lRsJdFl494aINdwV4VYSLXurl43URLuKS8PpVasRFIRIu4vyIhIvYFJFwES+Fy1KpEa8eP61uPRPhNsG5r/nM73/dH//cV/8UnPuaI+HOdvR5cO5rjoQ729HnwbmvORLubEefB+e+5ki4sx19Hpz7miPhznb0eXDua46EO9vR58G5rzkS7mxHnwfnvuZIuLMdHRHxSETCRWyKSLiITREJF7EpIuEiNkUkXMSmiISL2BSRcBGbIhIuYlNEwkVsiki4iE0RCRexKSLhIjbFNRLu07c3N9+c9xLef/3rud76yw83NzffnevdP97cfPXjc05whYT7KA/787uzMu7jzdkI9+UHeeAfzvWF+yhv/vFZjLs+wn35AV/vD7/55XyX8Pnd+Qj36dvv92f7+Hrv3z+H7ddHuE///Fki/RT48PXfnE+lEs+TMk/GCdh+fYT7+Ju/f3dGI2ZPyp/RhiPen0fC6Zf949si3Icb+bxffjifDQe9cmbCfTzTF04F67PE6xUS7qtnf8ueeQFCtvMS7uM5fYa3RzhSTa2Jc4Bq5ayEO5d8e3sq9QMiUPpxz+I68P0/2Hyq7Qn/QQNwH85nwL5Jp+HzO3zoM6pU4IwS7sMZqO7wJsMitKH0k58P5yPcp2/P+cnfYuCX6ZWzhkX25yScafTzxOH49m8utRVxzYiEi9gUkXARmyISLmJTRMJFbIpIuIhNEQkXsSki4SI2RSRcxKaIhIvYFJFwEZsiEi5iU0TCRWyKSLiITREJF7EpIuEiNkUkXMSmiISL2BSRcBGbIhIuYlNEwkVsiki4iE0RCRexKSLhnoPP77RL9MxdsteESLjn48O5upKvEZFwz8Z5hy9cGyLhnosvP5x5GuZ1IRLuuYgK9VGIhHsmokJ9HCLhnoeoUB+JSLjnISrURyIS7llwK+JgNaavfsTfN99xft35plReOCLhngW3XsKn3/26//j1//kd1OunP/3lElYvuVBEwj0HH50kA+E+/c4I97to1R1HJNxz8N4mmn9jEk5UKhZxuDnvxOuLRiTcSWA2nJNtn99Fyh1BJNxJ8GmpTD/E6Nw6IuFOgpBwH7kWWHRT1xEJdxLMJNyHWLB0HJFwEZsiEi5iU0TCRWyKSLiITREJF7EpIuEiNkUkXMSmiISL2BSRcBGbIhIuYlNEwkVsiki4iE0RCRexKSLhIjZFJFzEpoiEi9gUkXARmyISLmJTRMJFbIpIuIhNEQkXsSki4SI2RSRcxKaIhIvYFP8fiN3BNBiE/C8AAAAASUVORK5CYII=" alt="Standardized log-rank statistics at the final look." />
 <p class="caption">
 Standardized log-rank statistics at the final look.
 </p>
 </div>
+</div>
+<div id="other-models-of-pfs-and-os" class="section level2">
+<h2>Other models of PFS and OS</h2>
+<p>The Fleischer model fixes the dependence of PFS and OS once their
+medians are given. <code>pfsos_fast()</code> gives the arguments of
+<code>simdata_fast()</code> from the medians of PFS and OS for this
+model and for two models with a chosen dependence: the Markov
+illness-death model with a given Pearson correlation of PFS and OS, in
+which the hazard of death changes at progression
+(<code>h12.hazard</code>), and a Gumbel copula (the Gumbel-Hougaard
+copula of Hougaard, 1986, and Nelsen, 2006, Section 4.2) of the latent
+times of progression and death with a given Kendall’s tau, in which OS
+is the latent time of death whether or not progression comes first
+(<code>gumbel.theta</code>). For the Fleischer model it gives the
+hazards used above, and its table shows the Pearson correlation of PFS
+and OS implied by the medians.</p>
+<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a>medians <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">median.pfs =</span> <span class="fu">c</span>(mst_PFS_C, mst_PFS_T), <span class="at">median.os =</span> <span class="fu">c</span>(mst_OS_C, mst_OS_T))</span>
+<span id="cb20-2"><a href="#cb20-2" tabindex="-1"></a>models <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb20-3"><a href="#cb20-3" tabindex="-1"></a>  <span class="at">Fleischer =</span> <span class="fu">do.call</span>(pfsos_fast, medians),</span>
+<span id="cb20-4"><a href="#cb20-4" tabindex="-1"></a>  <span class="at">Markov_corr_0.7 =</span> <span class="fu">do.call</span>(pfsos_fast, <span class="fu">c</span>(medians, <span class="at">model =</span> <span class="st">&quot;markov&quot;</span>, <span class="at">corr =</span> <span class="fl">0.7</span>)),</span>
+<span id="cb20-5"><a href="#cb20-5" tabindex="-1"></a>  <span class="at">Gumbel_tau_0.7 =</span> <span class="fu">do.call</span>(pfsos_fast, <span class="fu">c</span>(medians, <span class="at">model =</span> <span class="st">&quot;gumbel&quot;</span>, <span class="at">tau =</span> <span class="fl">0.7</span>))</span>
+<span id="cb20-6"><a href="#cb20-6" tabindex="-1"></a>)</span>
+<span id="cb20-7"><a href="#cb20-7" tabindex="-1"></a>models<span class="sc">$</span>Fleischer</span>
+<span id="cb20-8"><a href="#cb20-8" tabindex="-1"></a><span class="co">#&gt; Arguments of simdata_fast() from pfsos_fast(model = &quot;fleischer&quot;)</span></span>
+<span id="cb20-9"><a href="#cb20-9" tabindex="-1"></a><span class="co">#&gt;   h01.hazard = list(0.06601, 0.03851)</span></span>
+<span id="cb20-10"><a href="#cb20-10" tabindex="-1"></a><span class="co">#&gt;   h02.hazard = list(0.04951, 0.03851)</span></span>
+<span id="cb20-11"><a href="#cb20-11" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb20-12"><a href="#cb20-12" tabindex="-1"></a><span class="co">#&gt;  group median.pfs median.os     h01     h02     h12   corr prob.progression</span></span>
+<span id="cb20-13"><a href="#cb20-13" tabindex="-1"></a><span class="co">#&gt;      1          6        14 0.06601 0.04951 0.04951 0.4286           0.5714</span></span>
+<span id="cb20-14"><a href="#cb20-14" tabindex="-1"></a><span class="co">#&gt;      2          9        18 0.03851 0.03851 0.03851 0.5000           0.5000</span></span>
+<span id="cb20-15"><a href="#cb20-15" tabindex="-1"></a><span class="fu">max</span>(<span class="fu">abs</span>(<span class="fu">unlist</span>(models<span class="sc">$</span>Fleischer[<span class="fu">c</span>(<span class="st">&quot;h01.hazard&quot;</span>, <span class="st">&quot;h02.hazard&quot;</span>)]) <span class="sc">-</span></span>
+<span id="cb20-16"><a href="#cb20-16" tabindex="-1"></a>          <span class="fu">c</span>(lam_TTP_C, lam_TTP_T, lam_OS_C, lam_OS_T)))</span>
+<span id="cb20-17"><a href="#cb20-17" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span>
+<span id="cb20-18"><a href="#cb20-18" tabindex="-1"></a>models<span class="sc">$</span>Gumbel_tau_0<span class="fl">.7</span></span>
+<span id="cb20-19"><a href="#cb20-19" tabindex="-1"></a><span class="co">#&gt; Arguments of simdata_fast() from pfsos_fast(model = &quot;gumbel&quot;)</span></span>
+<span id="cb20-20"><a href="#cb20-20" tabindex="-1"></a><span class="co">#&gt;   h01.hazard = list(0.1127, 0.07321)</span></span>
+<span id="cb20-21"><a href="#cb20-21" tabindex="-1"></a><span class="co">#&gt;   h02.hazard = list(0.04951, 0.03851)</span></span>
+<span id="cb20-22"><a href="#cb20-22" tabindex="-1"></a><span class="co">#&gt;   gumbel.theta = list(3.09, 2.881)</span></span>
+<span id="cb20-23"><a href="#cb20-23" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb20-24"><a href="#cb20-24" tabindex="-1"></a><span class="co">#&gt;  group median.pfs median.os tau theta     h01     h02 prob.progression</span></span>
+<span id="cb20-25"><a href="#cb20-25" tabindex="-1"></a><span class="co">#&gt;      1          6        14 0.7 3.090 0.11273 0.04951           0.9271</span></span>
+<span id="cb20-26"><a href="#cb20-26" tabindex="-1"></a><span class="co">#&gt;      2          9        18 0.7 2.881 0.07321 0.03851           0.8642</span></span></code></pre></div>
+<p>The three models are simulated with the same design, analyses, and
+bounds, with 2,000 trials each, and <code>graphtest_fast()</code> gives
+the powers of the sequential procedure. The medians of PFS and OS are
+the same in the three models, and so are the powers, up to the
+simulation error (OS is not exponential in the Markov model), while the
+correlation of the log-rank statistics of PFS and OS at the final look
+increases with the dependence of the endpoints.</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a>run_model <span class="ot">&lt;-</span> <span class="cf">function</span>(args, seed, <span class="at">nsim_m =</span> <span class="dv">2000</span>) {</span>
+<span id="cb21-2"><a href="#cb21-2" tabindex="-1"></a>  d <span class="ot">&lt;-</span> <span class="fu">do.call</span>(simdata_fast, <span class="fu">c</span>(<span class="fu">list</span>(<span class="at">nsim =</span> nsim_m, <span class="at">n =</span> <span class="fu">c</span>(n_control, n_treat),</span>
+<span id="cb21-3"><a href="#cb21-3" tabindex="-1"></a>                                    <span class="at">a.time =</span> a_time, <span class="at">a.rate =</span> a_rate,</span>
+<span id="cb21-4"><a href="#cb21-4" tabindex="-1"></a>                                    <span class="at">d.hazard =</span> eta, <span class="at">seed =</span> seed), args))</span>
+<span id="cb21-5"><a href="#cb21-5" tabindex="-1"></a>  cut <span class="ot">&lt;-</span> d <span class="sc">|&gt;</span> <span class="fu">cutoff_fast</span>(<span class="at">event.looks =</span> d_PFS, <span class="at">tte.col =</span> <span class="st">&quot;e1_tte&quot;</span>, <span class="at">event.col =</span> <span class="st">&quot;e1_event&quot;</span>)</span>
+<span id="cb21-6"><a href="#cb21-6" tabindex="-1"></a>  an <span class="ot">&lt;-</span> <span class="cf">function</span>(e) {</span>
+<span id="cb21-7"><a href="#cb21-7" tabindex="-1"></a>    d <span class="sc">|&gt;</span> <span class="fu">analysis_fast</span>(<span class="at">control =</span> <span class="dv">1</span>, <span class="at">cutoff.looks =</span> cut, <span class="at">side =</span> <span class="dv">1</span>,</span>
+<span id="cb21-8"><a href="#cb21-8" tabindex="-1"></a>                       <span class="at">tte.col =</span> <span class="fu">paste0</span>(e, <span class="st">&quot;_tte&quot;</span>), <span class="at">event.col =</span> <span class="fu">paste0</span>(e, <span class="st">&quot;_event&quot;</span>))</span>
+<span id="cb21-9"><a href="#cb21-9" tabindex="-1"></a>  }</span>
+<span id="cb21-10"><a href="#cb21-10" tabindex="-1"></a>  pfs <span class="ot">&lt;-</span> <span class="fu">an</span>(<span class="st">&quot;e1&quot;</span>)</span>
+<span id="cb21-11"><a href="#cb21-11" tabindex="-1"></a>  os <span class="ot">&lt;-</span> <span class="fu">an</span>(<span class="st">&quot;e2&quot;</span>)</span>
+<span id="cb21-12"><a href="#cb21-12" tabindex="-1"></a>  z_pfs <span class="ot">&lt;-</span> pfs<span class="sc">$</span>logrank.z[pfs<span class="sc">$</span>look <span class="sc">==</span> L]</span>
+<span id="cb21-13"><a href="#cb21-13" tabindex="-1"></a>  z_os <span class="ot">&lt;-</span> os<span class="sc">$</span>logrank.z[os<span class="sc">$</span>look <span class="sc">==</span> L]</span>
+<span id="cb21-14"><a href="#cb21-14" tabindex="-1"></a>  gt <span class="ot">&lt;-</span> <span class="fu">graphtest_fast</span>(<span class="fu">list</span>(<span class="at">PFS =</span> pfs, <span class="at">OS =</span> os), g_seq, <span class="at">alpha =</span> alpha_total,</span>
+<span id="cb21-15"><a href="#cb21-15" tabindex="-1"></a>                       <span class="at">sf.eff =</span> <span class="st">&quot;user&quot;</span>, <span class="at">param.eff =</span> <span class="fu">list</span>(prop_PFS, prop_OS),</span>
+<span id="cb21-16"><a href="#cb21-16" tabindex="-1"></a>                       <span class="at">info.frac =</span> <span class="fu">list</span>(t_PFS, t_OS),</span>
+<span id="cb21-17"><a href="#cb21-17" tabindex="-1"></a>                       <span class="at">futility =</span> <span class="fu">list</span>(<span class="at">hypothesis =</span> <span class="st">&quot;PFS&quot;</span>, <span class="at">bound =</span> <span class="fu">c</span>(<span class="sc">-</span>fut1, <span class="cn">NA</span>)))</span>
+<span id="cb21-18"><a href="#cb21-18" tabindex="-1"></a>  p <span class="ot">&lt;-</span> stats<span class="sc">::</span><span class="fu">setNames</span>(gt<span class="sc">$</span>summary<span class="sc">$</span>probability, gt<span class="sc">$</span>summary<span class="sc">$</span>quantity)</span>
+<span id="cb21-19"><a href="#cb21-19" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">cor_Z_final =</span> stats<span class="sc">::</span><span class="fu">cor</span>(z_pfs, z_os, <span class="at">use =</span> <span class="st">&quot;complete.obs&quot;</span>),</span>
+<span id="cb21-20"><a href="#cb21-20" tabindex="-1"></a>    <span class="at">PFS_power =</span> p[[<span class="st">&quot;PFS&quot;</span>]], <span class="at">OS_power_hierarchical =</span> p[[<span class="st">&quot;OS&quot;</span>]])</span>
+<span id="cb21-21"><a href="#cb21-21" tabindex="-1"></a>}</span>
+<span id="cb21-22"><a href="#cb21-22" tabindex="-1"></a>oc_models <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">vapply</span>(<span class="fu">seq_along</span>(models), <span class="cf">function</span>(i) <span class="fu">run_model</span>(models[[i]], seed <span class="sc">+</span> i),</span>
+<span id="cb21-23"><a href="#cb21-23" tabindex="-1"></a>                      <span class="fu">numeric</span>(<span class="dv">3</span>)))</span>
+<span id="cb21-24"><a href="#cb21-24" tabindex="-1"></a><span class="fu">rownames</span>(oc_models) <span class="ot">&lt;-</span> <span class="fu">names</span>(models)</span>
+<span id="cb21-25"><a href="#cb21-25" tabindex="-1"></a><span class="fu">round</span>(oc_models, <span class="dv">3</span>)</span>
+<span id="cb21-26"><a href="#cb21-26" tabindex="-1"></a><span class="co">#&gt;                 cor_Z_final PFS_power OS_power_hierarchical</span></span>
+<span id="cb21-27"><a href="#cb21-27" tabindex="-1"></a><span class="co">#&gt; Fleischer             0.598     0.973                 0.462</span></span>
+<span id="cb21-28"><a href="#cb21-28" tabindex="-1"></a><span class="co">#&gt; Markov_corr_0.7       0.638     0.978                 0.460</span></span>
+<span id="cb21-29"><a href="#cb21-29" tabindex="-1"></a><span class="co">#&gt; Gumbel_tau_0.7        0.732     0.984                 0.467</span></span></code></pre></div>
+<p>PFS and OS are exponential with the given medians in the Fleischer
+model and with the Gumbel copula, but OS is not exponential in the
+Markov model, in which the hazard of death changes at progression. The
+information fractions of OS are those of the Fleischer model above; the
+numbers of OS events at the looks of the Markov model differ from them
+slightly, which <code>graphtest_fast(info.type = &quot;observed&quot;)</code>
+would take into account trial by trial.</p>
 </div>
 <div id="remarks" class="section level2">
 <h2>Remarks</h2>
@@ -850,7 +1017,7 @@ matures. This cross-endpoint correlation is the input a sequential
 PFS-then-OS procedure needs to characterize its joint operating
 characteristics, and the simulation estimates it together with the power
 of the procedure. The within-endpoint correlations match the canonical
-group-sequential form to simulation error, which serves as a check on
+group sequential form to simulation error, which serves as a check on
 the event-driven timing and the shared-cutoff OS analysis.</p>
 <p>The simulation uses the validated Rcpp primitives behind
 <code>analysis_fast</code> for every log-rank computation, so the entire
@@ -859,6 +1026,9 @@ seconds. Raising <code>nsim</code> tightens the correlation and power
 estimates at a proportional cost.</p>
 <div id="references" class="section level3">
 <h3>References</h3>
+<p>Bretz, F., Maurer, W., Brannath, W., &amp; Posch, M. (2009). A
+graphical approach to sequentially rejective multiple test procedures.
+<em>Statistics in Medicine</em>, 28, 586-604.</p>
 <p>Fleischer, F., Gaschler-Markefski, B., &amp; Bluhmki, E. (2009). A
 statistical model for the dependence between progression-free survival
 and overall survival. <em>Statistics in Medicine</em>, 28(21),
@@ -866,8 +1036,15 @@ and overall survival. <em>Statistics in Medicine</em>, 28(21),
 <p>Glimm, E., Maurer, W., &amp; Bretz, F. (2010). Hierarchical testing
 of multiple endpoints in group-sequential trials. <em>Statistics in
 Medicine</em>, 29(2), 219-228.</p>
+<p>Hougaard, P. (1986). A class of multivariate failure time
+distributions. <em>Biometrika</em>, 73(3), 671-678.</p>
 <p>Lan, K. K. G., &amp; DeMets, D. L. (1983). Discrete sequential
 boundaries for clinical trials. <em>Biometrika</em>, 70(3), 659-663.</p>
+<p>Maurer, W., &amp; Bretz, F. (2013). Multiple testing in group
+sequential trials using graphical approaches. <em>Statistics in
+Biopharmaceutical Research</em>, 5(4), 311-320.</p>
+<p>Nelsen, R. B. (2006). <em>An Introduction to Copulas</em> (2nd ed.).
+Springer.</p>
 <p>O’Brien, P. C., &amp; Fleming, T. R. (1979). A multiple testing
 procedure for clinical trials. <em>Biometrics</em>, 35(3), 549-556.</p>
 <p>Pocock, S. J. (1977). Group sequential methods in the design and
